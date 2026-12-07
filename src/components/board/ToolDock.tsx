@@ -1,8 +1,12 @@
 import { Panel, useStore } from '@xyflow/react'
-import { FileText, ImagePlus, MoveUpRight, Redo2, SquareDashed, StickyNote, Type, Undo2, type LucideIcon } from 'lucide-react'
+import { FileText, ImagePlus, MoveUpRight, Redo2, Shapes, SquareDashed, StickyNote, Type, Undo2, type LucideIcon } from 'lucide-react'
 import { Tip } from '@/components/Tip'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import type { ShapeKind } from '@/db/schema'
 import { cn } from '@/lib/utils'
+import { ShapeGlyph } from './ShapeGlyph'
+import { SHAPE_GROUPS, diagramLabel } from './shapes'
 import { TOOL_KEYS, type Tool } from './use-board-shortcuts'
 
 /**
@@ -17,6 +21,9 @@ export function ToolDock({
   onTool,
   onUndo,
   onRedo,
+  shapeMenuOpen,
+  onShapeMenuOpenChange,
+  onShape,
 }: {
   /** The arrow tool is on (waiting for its first or second item) */
   arrowMode: boolean
@@ -25,6 +32,10 @@ export function ToolDock({
   onTool: (tool: Tool) => void
   onUndo: () => void
   onRedo: () => void
+  /** The Shapes menu (opened from its button, or with its key through onTool) */
+  shapeMenuOpen: boolean
+  onShapeMenuOpenChange: (open: boolean) => void
+  onShape: (kind: ShapeKind | 'class' | 'usecase') => void
 }) {
   const hasSelection = useStore((s) => s.nodes.some((n) => n.selected))
 
@@ -53,6 +64,23 @@ export function ToolDock({
         {tool('sticky', 'Sticky note', StickyNote)}
         {tool('image', 'Image…', ImagePlus)}
         {tool('frame', hasSelection ? 'Frame around selection' : 'Frame', SquareDashed)}
+        <DropdownMenu open={shapeMenuOpen} onOpenChange={onShapeMenuOpenChange}>
+          <Tip label="Shapes and UML" shortcut={TOOL_KEYS.shape}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant={shapeMenuOpen ? 'secondary' : 'ghost'}
+                size="icon-sm"
+                className="pointer-coarse:size-10"
+                aria-label="Shapes and UML"
+                aria-keyshortcuts={TOOL_KEYS.shape}
+                data-testid="board-tool-shape"
+              >
+                <Shapes />
+              </Button>
+            </DropdownMenuTrigger>
+          </Tip>
+          <ShapeMenuContent onShape={onShape} />
+        </DropdownMenu>
         {/* Touch screens draw arrows from the dots on an item, or with "Connect to…" in its menu */}
         {tool('arrow', 'Arrow', MoveUpRight, { pressed: arrowMode, className: 'pointer-coarse:hidden' })}
         <div aria-hidden className="mx-0.5 h-5 w-px bg-border" />
@@ -68,5 +96,33 @@ export function ToolDock({
         </Tip>
       </div>
     </Panel>
+  )
+}
+
+/** The Shapes menu: the flowchart shapes and the UML ones as little pictures, four to a row */
+function ShapeMenuContent({ onShape }: { onShape: (kind: ShapeKind | 'class' | 'usecase') => void }) {
+  return (
+    // Focus goes to the new item's text field, not back to the Shapes button (that would take it from the field, and
+    // what is typed next would land on the board's shortcut keys)
+    <DropdownMenuContent side="top" align="center" sideOffset={8} className="w-80" data-testid="board-shape-menu" onCloseAutoFocus={(e) => e.preventDefault()}>
+      {SHAPE_GROUPS.map((group) => (
+        <div key={group.label} role="group" aria-label={group.label}>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">{group.label}</DropdownMenuLabel>
+          <div className="grid grid-cols-4 gap-0.5">
+            {group.kinds.map((kind) => (
+              <DropdownMenuItem
+                key={kind}
+                data-testid={`board-shape-${kind}`}
+                className="flex-col gap-1 px-1 py-2 text-center text-[11px] leading-tight"
+                onSelect={() => onShape(kind)}
+              >
+                <ShapeGlyph kind={kind} />
+                {diagramLabel(kind)}
+              </DropdownMenuItem>
+            ))}
+          </div>
+        </div>
+      ))}
+    </DropdownMenuContent>
   )
 }

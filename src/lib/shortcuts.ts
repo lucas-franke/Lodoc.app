@@ -27,7 +27,7 @@ export const SHORTCUT_GROUPS: { title: string; items: [keys: string[], what: str
   {
     title: 'On a board',
     items: [
-      [['N'], 'Add a note card (T text, S sticky note, I image, F frame)'],
+      [['N'], 'Add a note card (T text, S sticky note, I image, F frame, D shapes and UML)'],
       [['A'], 'Draw an arrow: click where it starts, then where it points'],
       [['Ctrl', 'Z'], 'Undo'],
       [['Ctrl', 'Shift', 'Z'], 'Redo (also Ctrl Y)'],

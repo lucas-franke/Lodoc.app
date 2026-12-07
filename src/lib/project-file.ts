@@ -10,8 +10,9 @@ import { boardEdgeSchema, boardNodeSchema, cardViewSchema } from './board-schema
 
 // Version 2 adds boards and the images they use; version 3 adds note covers and card views; version 4 adds
 // the theme and appearance settings; version 5 the style of images on boards (plain or Polaroid); version 6 sticky
-// notes, frame colours and curved arrows. Older files still import (and leave the current settings as they are).
-const FORMAT_VERSION = 6
+// notes, frame colours and curved arrows; version 7 diagram shapes, UML classes and arrow ends, line styles and end
+// labels. Older files still import (and leave the current settings as they are).
+const FORMAT_VERSION = 7
 const LAST_EXPORT_KEY = 'localnotes:lastExport'
 
 const folderSchema = z.object({

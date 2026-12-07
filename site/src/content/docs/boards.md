@@ -1,6 +1,6 @@
 ---
 title: Boards
-description: An endless canvas for a topic, with your notes as cards, text, images, arrows and frames.
+description: An endless canvas for a topic, with your notes as cards, text, images, arrows, frames and diagrams.
 order: 4
 ---
 
@@ -13,7 +13,7 @@ A board is a canvas you can pan and zoom, to lay out a topic: your notes as card
 
 ## Adding things
 
-- The **tool bar** at the bottom of the board adds a note card, some text, a sticky note, images or a frame. Each has its own key: `N`, `T`, `S`, `I` and `F`.
+- The **tool bar** at the bottom of the board adds a note card, some text, a sticky note, images, a frame or a [shape](#diagrams-and-uml). Each has its own key: `N`, `T`, `S`, `I`, `F` and `D`.
 - **Right-click** the board (on a phone or tablet: press and hold) to add something right where you clicked.
 - Drag a note from the sidebar onto the board to place it right there.
 - On a phone or tablet, tap an item before dragging it: a swipe that starts on an item you haven't tapped moves the board instead.
@@ -37,6 +37,34 @@ Cards show your notes as they are: editing a note anywhere updates every board i
 - Drag from one of the dots on an item's sides to another item to draw an arrow. You can also press `A` (or the arrow in the tool bar), click the item it starts at and then the one it points to, or use **Connect to…** in an item's menu.
 - Select an arrow to label it, make it **curved**, reverse it or delete it. Drag one of its ends onto another item to attach it there; **Change start…** and **Change end…** in its menu do the same with the keyboard.
 - A **frame** groups what lies on it, like "To do" or "Ideas". With items selected, a new frame is drawn around them. Moving a frame moves everything on it, and while you drag an item, the frame it will land in lights up. A frame can have a colour, from **Colour** in its menu.
+
+## Diagrams and UML
+
+Boards can hold flowcharts and UML diagrams. The shapes button in the tool bar (or `D`, or **Shape** when you right-click the board) opens the shapes:
+
+- **Flowchart:** rectangle, rounded box, ellipse, decision, input / output, preparation, database and document.
+- **UML:** class, actor, use case, package, comment, lifeline, and the start and end dots.
+
+Double-click a shape to write in it. **Shape** in its menu turns it into another one and keeps the text.
+
+A **class** has three parts: its name, its attributes and its operations, one per line. Double-click a part to edit it; `Tab` goes on to the next part. A line like `<<interface>>` above the name is shown small, as a stereotype.
+
+Arrows become UML relations: select an arrow and pick one from the relation button in its toolbar (or **Relation** in its menu):
+
+| Relation | Looks like |
+|---|---|
+| Association | a plain line |
+| Directed association | a line with an open arrow |
+| Inheritance | a line with a hollow triangle |
+| Realization | a dashed line with a hollow triangle |
+| Dependency | a dashed line with an open arrow |
+| Aggregation | a hollow diamond at the whole |
+| Composition | a filled diamond at the whole |
+| Both ways | arrowheads at both ends |
+
+The triangle and the diamond sit at the end the arrow points to: draw from the child to the parent, or from the part to the whole. **Reverse** turns an arrow around.
+
+You can also set each end (arrow, open, hollow triangle, hollow or filled diamond, circle, none) and the line (solid, dashed, dotted) on its own. **Label at the start…** and **Label at the end…** add small labels at the ends, such as a multiplicity like `1..*`. Arrows meet ellipses and diamonds at their outline, and messages meet a lifeline at its dashed line.
 
 ## Keeping it tidy
 

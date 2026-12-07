@@ -34,7 +34,7 @@ import type { DndData } from '@/components/sidebar/tree-dnd'
 import { isImageFile } from '@/db/assets'
 import { putBackBoardItems, updateBoard } from '@/db/boards'
 import { db } from '@/db/db'
-import type { ArrowShape, Board, BoardColor, BoardNode, Note, NoteCardView } from '@/db/schema'
+import type { ArrowShape, Board, BoardColor, BoardNode, Note, NoteCardView, ShapeKind } from '@/db/schema'
 import { cn } from '@/lib/utils'
 import { align as alignItems, bringToFront, carryAlong, distribute as distributeItems, sendToBack, topLevel, type Alignment, type Item, type Moves } from './arrange'
 import { ArrowEdge } from './ArrowEdge'
@@ -65,6 +65,9 @@ import { ImageNode } from './nodes/ImageNode'
 import { NoteNode } from './nodes/NoteNode'
 import { StickyNode } from './nodes/StickyNode'
 import { TextNode } from './nodes/TextNode'
+import { ShapeNode } from './nodes/ShapeNode'
+import { ClassNode } from './nodes/ClassNode'
+import { CLASS_INFO, SHAPES, type ArrowStyle } from './shapes'
 
 // The editor is the heaviest part of the app; it is only loaded once a card is edited (or a note is opened)
 const NoteEditor = lazy(() => import('@/components/editor/NoteEditor').then((m) => ({ default: m.NoteEditor })))
@@ -75,10 +78,12 @@ const renderEditor = (note: Note) => (
   </Suspense>
 )
 
-const nodeTypes = { note: NoteNode, text: TextNode, sticky: StickyNode, image: ImageNode, frame: FrameNode }
+const nodeTypes = { note: NoteNode, text: TextNode, sticky: StickyNode, image: ImageNode, frame: FrameNode, shape: ShapeNode, class: ClassNode }
 const edgeTypes = { arrow: ArrowEdge }
 const NO_NOTES = new Map<string, Note>()
-const KIND_NAMES: Record<BoardNode['type'], string> = { note: 'Note', text: 'Text', sticky: 'Sticky note', image: 'Image', frame: 'Frame' }
+const KIND_NAMES: Record<BoardNode['type'], string> = { note: 'Note', text: 'Text', sticky: 'Sticky note', image: 'Image', frame: 'Frame', shape: 'Shape', class: CLASS_INFO.label }
+/** What screen readers call an item: a shape by its kind ("Decision: Paid?") */
+const kindName = (d: BoardNode) => (d.type === 'shape' ? SHAPES[d.shape].label : KIND_NAMES[d.type])
 
 /** The board canvas. Loaded lazily, so React Flow is its own chunk. */
 export default function BoardPage({ board }: { board: Board }) {
@@ -302,6 +307,14 @@ function Canvas({ board }: { board: Board }) {
     [patch, setEditingId],
   )
 
+  const updateNode = useCallback((id: string, change: (data: BoardNode) => BoardNode) => patch(id, change), [patch])
+
+  /** Only ever grows, and only on screen: the next saved change stores the height */
+  const growTo = useCallback(
+    (id: string, height: number) => setNodes((ns) => ns.map((n) => (n.id === id && (n.height ?? n.data.height) < height ? { ...n, height } : n))),
+    [setNodes],
+  )
+
   /** Quick clicks through the colours are one undo step */
   const setColor = useCallback(
     (id: string, color: BoardColor | undefined) => {
@@ -309,7 +322,7 @@ function Canvas({ board }: { board: Board }) {
         id,
         (d) => {
           if (d.type === 'sticky') return color ? { ...d, color } : d
-          if (d.type !== 'frame') return d
+          if (d.type !== 'frame' && d.type !== 'shape' && d.type !== 'class') return d
           const data = { ...d }
           if (color) data.color = color
           else delete data.color
@@ -333,9 +346,11 @@ function Canvas({ board }: { board: Board }) {
       if (edgesRef.current.some((e) => e.source === source && e.target === target)) return
       const id = nanoid()
       commitEdges([...edgesRef.current.map((e) => (e.selected ? { ...e, selected: false } : e)), { ...toFlowEdge({ id, source, target }), selected: true }])
+      // Only the new arrow stays selected: the toolbar of an item it joins would cover the arrow's own on a short arrow
+      setNodes((ns) => ns.map((n) => (n.selected ? { ...n, selected: false } : n)))
       drawIn(id)
     },
-    [commitEdges, drawIn, edgesRef],
+    [commitEdges, drawIn, edgesRef, setNodes],
   )
 
   const setEdgeLabel = useCallback(
@@ -354,6 +369,20 @@ function Canvas({ board }: { board: Board }) {
   const setEdgeShape = useCallback(
     (id: string, shape: ArrowShape) => commitEdges(edgesRef.current.map((e) => (e.id === id ? { ...e, data: { ...e.data, shape } } : e))),
     [commitEdges, edgesRef],
+  )
+
+  const setEdgeStyle = useCallback(
+    (id: string, style: Partial<ArrowStyle>) => commitEdges(edgesRef.current.map((e) => (e.id === id ? { ...e, data: { ...e.data, ...style } } : e))),
+    [commitEdges, edgesRef],
+  )
+
+  const setEdgeEndLabel = useCallback(
+    (id: string, end: 'source' | 'target', text: string) => {
+      setEditingId(null)
+      const key = end === 'source' ? 'sourceLabel' : 'targetLabel'
+      commitEdges(edgesRef.current.map((e) => (e.id === id ? { ...e, data: { ...e.data, [key]: text.trim() || undefined } } : e)))
+    },
+    [commitEdges, edgesRef, setEditingId],
   )
 
   /** One end of an arrow on another item; not onto the item at its other end, nor where the same arrow exists */
@@ -415,6 +444,18 @@ function Canvas({ board }: { board: Board }) {
   const [notePicker, setNotePicker] = useState<{ at?: XYPosition } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const imageAt = useRef<XYPosition | undefined>(undefined)
+  // The Shapes menu in the tool dock (also opened with D), and where a shape picked from it goes
+  const [shapeMenu, setShapeMenu] = useState(false)
+  const shapeAt = useRef<XYPosition | undefined>(undefined)
+  /** A shape, a use case or a class box from the Shapes menus */
+  const addDiagramItem = useCallback(
+    (kind: ShapeKind | 'class' | 'usecase', at?: XYPosition) => {
+      setArrowMode(null)
+      if (kind === 'class') add.addClass(at)
+      else add.addShape(kind, at)
+    },
+    [add],
+  )
 
   const applyTool = useCallback(
     (tool: Tool, at?: XYPosition) => {
@@ -431,6 +472,9 @@ function Canvas({ board }: { board: Board }) {
           return fileInput.current?.click()
         case 'frame':
           return add.addFrame(at)
+        case 'shape':
+          shapeAt.current = at
+          return setShapeMenu(true)
         case 'arrow': {
           if (arrowMode) return setArrowMode(null)
           // From the one selected item: pick where it points from a list (also the keyboard way)
@@ -509,6 +553,7 @@ function Canvas({ board }: { board: Board }) {
     addSticky: (at) => applyTool('sticky', at),
     addImage: (at) => applyTool('image', at),
     addFrame: (at) => applyTool('frame', at),
+    addShape: addDiagramItem,
     copy: () => void clipboard.copySelection(),
     duplicate: clipboard.duplicate,
     bringToFront: (ids) => commit(bringToFront(nodesRef.current, new Set(ids))),
@@ -583,16 +628,20 @@ function Canvas({ board }: { board: Board }) {
       setImageStyle,
       setImageCaption,
       setColor,
+      updateNode,
+      growTo,
       connectFrom: setConnectingFrom,
       setEdgeLabel,
       reverseEdge,
       setEdgeShape,
+      setEdgeStyle,
+      setEdgeEndLabel,
       reconnectEdge,
       pickEdgeEnd: (id, end) => setEdgeEnd({ id, end }),
       removeEdges,
       beginInteraction: () => doc.setInteracting(true),
     }),
-    [notes, editingId, setEditingId, editNote, removeNodes, setCardView, resizeEnd, growText, commitText, setTextSize, renameFrame, setImageStyle, setImageCaption, setColor, setEdgeLabel, reverseEdge, setEdgeShape, reconnectEdge, removeEdges, doc],
+    [notes, editingId, setEditingId, editNote, removeNodes, setCardView, resizeEnd, growText, commitText, setTextSize, renameFrame, setImageStyle, setImageCaption, setColor, updateNode, growTo, setEdgeLabel, reverseEdge, setEdgeShape, setEdgeStyle, setEdgeEndLabel, reconnectEdge, removeEdges, doc],
   )
 
   const [minimap, setMinimap] = useMinimapSetting()
@@ -615,7 +664,7 @@ function Canvas({ board }: { board: Board }) {
     () =>
       nodes.map((n) => ({
         ...n,
-        ariaLabel: `${KIND_NAMES[n.data.type]}: ${itemLabel(n.data, notes)}`,
+        ariaLabel: `${kindName(n.data)}: ${itemLabel(n.data, notes)}`,
         ...(touch && !n.selected ? { draggable: false } : {}),
         ...(n.id === dropFrameId ? { className: 'frame-drop-target' } : {}),
       })),
@@ -735,6 +784,7 @@ function Canvas({ board }: { board: Board }) {
                 const d = n.data as BoardNode
                 if (d.type === 'sticky') return `var(--c-${d.color}-soft)`
                 if (d.type === 'frame') return d.color ? `var(--c-${d.color}-soft)` : 'var(--muted)'
+                if (d.type === 'shape' || d.type === 'class') return d.color ? `var(--c-${d.color}-soft)` : 'var(--muted-foreground)'
                 return 'var(--muted-foreground)'
               }}
               nodeBorderRadius={4}
@@ -782,6 +832,12 @@ function Canvas({ board }: { board: Board }) {
             canUndo={doc.canUndo}
             canRedo={doc.canRedo}
             onTool={(tool) => applyTool(tool)}
+            shapeMenuOpen={shapeMenu}
+            onShapeMenuOpenChange={(open) => {
+              setShapeMenu(open)
+              if (!open) shapeAt.current = undefined
+            }}
+            onShape={(kind) => addDiagramItem(kind, shapeAt.current)}
             onUndo={() => {
               finishTidy()
               doc.undo()

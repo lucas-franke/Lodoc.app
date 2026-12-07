@@ -2,7 +2,8 @@ import { useReactFlow, type XYPosition } from '@xyflow/react'
 import { nanoid } from 'nanoid'
 import { useCallback, type RefObject } from 'react'
 import { addImageAsset } from '@/db/assets'
-import { BOARD_COLORS, type BoardColor, type BoardNode, type NoteCardView } from '@/db/schema'
+import { BOARD_COLORS, type BoardColor, type BoardNode, type NoteCardView, type ShapeKind } from '@/db/schema'
+import { CLASS_INFO, SHAPES, USE_CASE } from './shapes'
 import { motionMs } from '@/lib/joy'
 import { notify } from '@/lib/notify'
 import { HEADER_HEIGHT } from './board-context'
@@ -205,7 +206,31 @@ export function useAddItems(
     [addNode, place, nodesRef, setEditingId],
   )
 
-  return { viewportCenter, place, addNode, focusNode, addNote, addText, addSticky, addImages, addFrame }
+  /** A diagram shape (or a use case, a wider ellipse); one that holds text is edited right away */
+  const addShape = useCallback(
+    (kind: ShapeKind | 'usecase', at?: XYPosition) => {
+      const shape: ShapeKind = kind === 'usecase' ? 'ellipse' : kind
+      const info = SHAPES[shape]
+      const size = kind === 'usecase' ? USE_CASE.size : info.size
+      const id = nanoid()
+      addNode({ id, type: 'shape', shape, text: info.text ?? '', ...place(size, at), ...size })
+      if (!info.noText && !info.text) setEditingId(id)
+    },
+    [addNode, place, setEditingId],
+  )
+
+  /** A UML class box, its name edited right away */
+  const addClass = useCallback(
+    (at?: XYPosition) => {
+      const id = nanoid()
+      const size = CLASS_INFO.size
+      addNode({ id, type: 'class', name: '', attributes: '', methods: '', ...place(size, at), ...size })
+      setEditingId(id)
+    },
+    [addNode, place, setEditingId],
+  )
+
+  return { viewportCenter, place, addNode, focusNode, addNote, addText, addSticky, addImages, addFrame, addShape, addClass }
 }
 
 export type AddItems = ReturnType<typeof useAddItems>

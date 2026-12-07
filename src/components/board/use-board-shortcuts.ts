@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { isTyping, menuOrDialogOpen } from '@/lib/keyboard'
 
 /** The single keys that add something to the board (shown in the tool dock and the shortcut list) */
-export const TOOL_KEYS = { note: 'N', text: 'T', sticky: 'S', image: 'I', frame: 'F', arrow: 'A' } as const
+export const TOOL_KEYS = { note: 'N', text: 'T', sticky: 'S', image: 'I', frame: 'F', shape: 'D', arrow: 'A' } as const
 export type Tool = keyof typeof TOOL_KEYS
 
 export interface BoardShortcuts {

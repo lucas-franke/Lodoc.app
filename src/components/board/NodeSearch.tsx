@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils'
 import { noteText, noteTitle } from '@/db/notes'
 import type { Note } from '@/db/schema'
 import { ITEM_ICONS } from './item-icons'
-import { frameTitle, type BoardFlowNode } from './flow'
+import { frameTitle, itemLabel, type BoardFlowNode } from './flow'
+import { CLASS_INFO, SHAPES } from './shapes'
 
 const MAX_RESULTS = 8
 
@@ -67,6 +68,15 @@ export function NodeSearch({
         // A caption describes the image, so it is found by it
         if (d.type === 'image' && d.alt?.trim()) {
           return [{ id: n.id, type: 'image', title: d.alt.trim(), detail: 'Image', haystack: d.alt.toLowerCase() }]
+        }
+        if (d.type === 'shape' && d.text.trim()) {
+          return [{ id: n.id, type: 'shape', title: d.text.trim().split('\n')[0], detail: SHAPES[d.shape].label, haystack: d.text.toLowerCase() }]
+        }
+        // A class is found by its name and by its members
+        if (d.type === 'class') {
+          const text = [d.name, d.attributes, d.methods].join('\n')
+          if (!text.trim()) return []
+          return [{ id: n.id, type: 'class', title: itemLabel(d, notes), detail: CLASS_INFO.label, haystack: text.toLowerCase() }]
         }
         if (d.type === 'frame' && d.title.trim()) {
           return [{ id: n.id, type: 'frame', title: frameTitle(d.title), detail: 'Frame', haystack: d.title.toLowerCase() }]

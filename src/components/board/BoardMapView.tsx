@@ -7,6 +7,7 @@ import { gradientById } from '@/lib/gradients'
 import { ILLUSTRATION_VIEWBOX, illustrationMarkup } from '@/lib/illustrations'
 import { cn } from '@/lib/utils'
 import { curveControl } from './geometry'
+import { drawShape, dashOf } from './shapes'
 
 /** At most this many images are drawn as pictures; the rest as plain blocks */
 const MAX_PICTURES = 8
@@ -62,7 +63,7 @@ export function BoardMapView({ board, notes, className }: { board: Board; notes:
           const b = center(to)
           const c = e.shape === 'curved' ? curveControl(a, b) : null
           const d = c ? `M${a.x} ${a.y}Q${c.x} ${c.y} ${b.x} ${b.y}` : `M${a.x} ${a.y}L${b.x} ${b.y}`
-          return <path key={e.id} d={d} className="fill-none stroke-muted-foreground/60" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          return <path key={e.id} d={d} className="fill-none stroke-muted-foreground/60" strokeWidth={1} strokeDasharray={dashOf(e.line)} vectorEffect="non-scaling-stroke" />
         })}
         {nodes.map((n) => {
           if (n.type === 'note') return <MapCard key={n.id} node={n} note={notes.get(n.noteId)} clipId={`${uid}-${n.id}`} />
@@ -74,6 +75,33 @@ export function BoardMapView({ board, notes, className }: { board: Board; notes:
             return (
               <g key={n.id} className="board-color" data-color={n.color}>
                 <rect x={n.x} y={n.y} width={n.width} height={n.height} rx={4} style={{ fill: 'var(--board-fill)' }} />
+              </g>
+            )
+          }
+          if (n.type === 'shape') {
+            const d = drawShape(n.shape, n.width, n.height)
+            return (
+              <g key={n.id} transform={`translate(${n.x} ${n.y})`} className={n.color && 'board-color'} data-color={n.color}>
+                <g className="board-shape-svg">
+                  {d.body && <path d={d.body} className="board-shape-body" vectorEffect="non-scaling-stroke" />}
+                  {d.lines && <path d={d.lines} className="board-shape-line" vectorEffect="non-scaling-stroke" />}
+                  {d.dashed && <path d={d.dashed} className="board-shape-line" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />}
+                  {d.solid && <path d={d.solid} className="board-shape-solid" />}
+                </g>
+              </g>
+            )
+          }
+          if (n.type === 'class') {
+            return (
+              <g key={n.id} className={n.color && 'board-color'} data-color={n.color}>
+                <g className="board-shape-svg">
+                  <rect x={n.x} y={n.y} width={n.width} height={n.height} className="board-shape-body" vectorEffect="non-scaling-stroke" />
+                  <path
+                    d={`M${n.x},${n.y + Math.min(40, n.height * 0.3)} h${n.width} M${n.x},${n.y + n.height * 0.62} h${n.width}`}
+                    className="board-shape-line"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
               </g>
             )
           }

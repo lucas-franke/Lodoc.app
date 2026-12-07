@@ -12,6 +12,9 @@ describe('board item schema', () => {
       { ...base, type: 'sticky', text: 'Hi', color: 'mint' },
       { ...base, type: 'frame', title: 'F', color: 'sky' },
       { ...base, type: 'frame', title: 'Before colours' },
+      { ...base, type: 'shape', shape: 'diamond', text: 'Paid?', color: 'peach' },
+      { ...base, type: 'shape', shape: 'lifeline', text: ':Server' },
+      { ...base, type: 'class', name: '<<interface>>\nShape', attributes: '', methods: '+ area(): number' },
     ]) {
       expect(boardNodeSchema.parse(node)).toEqual(node)
     }
@@ -25,6 +28,18 @@ describe('board item schema', () => {
   })
 
   it('refuses items of unknown kinds', () => {
-    expect(boardNodeSchema.safeParse({ ...base, type: 'shape' }).success).toBe(false)
+    expect(boardNodeSchema.safeParse({ ...base, type: 'hologram' }).success).toBe(false)
+  })
+
+  it('reads a shape from a newer version as a rectangle', () => {
+    expect(boardNodeSchema.parse({ ...base, type: 'shape', shape: 'starburst', text: 'New' })).toMatchObject({ shape: 'rectangle', text: 'New' })
+  })
+
+  it('reads arrow ends, line and end labels, and drops ones it does not know', () => {
+    const edge = { id: 'e', source: 'a', target: 'b', head: 'triangle', tail: 'diamond-filled', line: 'dashed', sourceLabel: '1', targetLabel: '0..*' }
+    expect(boardEdgeSchema.parse(edge)).toEqual(edge)
+    const odd = boardEdgeSchema.parse({ id: 'e', source: 'a', target: 'b', head: 'harpoon', line: 'wavy' })
+    expect(odd.head).toBeUndefined()
+    expect(odd.line).toBeUndefined()
   })
 })

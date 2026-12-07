@@ -84,7 +84,30 @@ export type BoardNode = BoardNodeBase &
     | { type: 'sticky'; text: string; color: BoardColor }
     /** An area that groups the items on top of it; moving it moves them along. `color` missing means plain grey. */
     | { type: 'frame'; title: string; color?: BoardColor }
+    /** A diagram shape (flowchart or UML) with text inside; `color` missing means the card colour */
+    | { type: 'shape'; shape: ShapeKind; text: string; color?: BoardColor }
+    /** A UML class: name (a «stereotype» line may come first), attributes and operations, one per line */
+    | { type: 'class'; name: string; attributes: string; methods: string; color?: BoardColor }
   )
+
+/** The outlines a diagram shape can have (board/shapes.ts draws them) */
+export const SHAPE_KINDS = [
+  'rectangle',
+  'rounded',
+  'ellipse',
+  'diamond',
+  'parallelogram',
+  'hexagon',
+  'cylinder',
+  'document',
+  'actor',
+  'package',
+  'comment',
+  'lifeline',
+  'start',
+  'end',
+] as const
+export type ShapeKind = (typeof SHAPE_KINDS)[number]
 
 /** The colours of sticky notes and frames: the app's pastels (--c-*-soft fills, --c-* inks), in palette order */
 export const BOARD_COLORS = ['butter', 'peach', 'rose', 'lilac', 'sky', 'mint'] as const
@@ -92,6 +115,16 @@ export type BoardColor = (typeof BOARD_COLORS)[number]
 
 /** How an arrow runs between its items; missing means straight */
 export type ArrowShape = 'straight' | 'curved'
+
+/**
+ * What an end of an arrow looks like: a filled head (the usual arrow), an open V, a hollow triangle (UML inheritance),
+ * a hollow or filled diamond (UML aggregation, composition), a small circle, or nothing
+ */
+export const ARROW_HEADS = ['arrow', 'open', 'triangle', 'diamond', 'diamond-filled', 'circle', 'none'] as const
+export type ArrowHead = (typeof ARROW_HEADS)[number]
+
+/** How an arrow's line is drawn; missing means solid */
+export type LineStyle = 'solid' | 'dashed' | 'dotted'
 
 /** An arrow from one item on a board to another */
 export interface BoardEdge {
@@ -101,6 +134,15 @@ export interface BoardEdge {
   label?: string
   /** Missing means straight */
   shape?: ArrowShape
+  /** The end at the target; missing means 'arrow' */
+  head?: ArrowHead
+  /** The end at the source; missing means 'none' */
+  tail?: ArrowHead
+  /** Missing means solid */
+  line?: LineStyle
+  /** Small labels at the ends, e.g. a UML multiplicity like "1..*" */
+  sourceLabel?: string
+  targetLabel?: string
 }
 
 /** A topic board: free-form canvas with references to notes, text annotations and images. */

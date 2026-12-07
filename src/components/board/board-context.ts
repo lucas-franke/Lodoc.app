@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import type { ArrowShape, BoardColor, Note, NoteCardView } from '@/db/schema'
+import type { ArrowShape, BoardColor, BoardNode, Note, NoteCardView } from '@/db/schema'
+import type { ArrowStyle } from './shapes'
 
 export interface Box {
   x: number
@@ -12,7 +13,8 @@ export interface Box {
 export interface BoardContextValue {
   /** Notes referenced on this board, by id (a missing entry means the note was deleted) */
   notes: Map<string, Note>
-  /** The one item being edited in place: a text, a note card, a frame name or an arrow label */
+  /** The one item being edited in place: a text, a note card, a frame name or an arrow label ("<arrow id>:source" or
+   *  ":target" for the label at one of its ends) */
   editingId: string | null
   setEditingId: (id: string | null) => void
   /** Open the note editor inside a card (zooms in first if the view is too small to type comfortably) */
@@ -36,7 +38,11 @@ export interface BoardContextValue {
   setImageStyle: (id: string, style: 'plain' | 'polaroid') => void
   /** Image: save its caption, which is also its description (ends editing; empty removes it) */
   setImageCaption: (id: string, caption: string) => void
-  /** Sticky note or frame: its colour (a frame can have none) */
+  /** Change an item's own data as one undo step (a class's parts, …) */
+  updateNode: (id: string, change: (data: BoardNode) => BoardNode) => void
+  /** Grow an item to at least this height while its content needs it (local only; saved with the next change) */
+  growTo: (id: string, height: number) => void
+  /** Sticky note, frame, shape or class: its colour (all but a sticky note can have none) */
   setColor: (id: string, color: BoardColor | undefined) => void
   /** Open the "Connect to…" picker for an arrow starting at this item */
   connectFrom: (id: string) => void
@@ -44,6 +50,10 @@ export interface BoardContextValue {
   setEdgeLabel: (id: string, label: string) => void
   reverseEdge: (id: string) => void
   setEdgeShape: (id: string, shape: ArrowShape) => void
+  /** Arrow: its ends and line (a UML relation, or one part of it) */
+  setEdgeStyle: (id: string, style: Partial<ArrowStyle>) => void
+  /** Arrow: the small label at one end (ends editing; empty removes it) */
+  setEdgeEndLabel: (id: string, end: 'source' | 'target', text: string) => void
   /** Attach one end of an arrow to another item (dragging its end there) */
   reconnectEdge: (id: string, end: 'source' | 'target', nodeId: string) => void
   /** Pick the item for one end of an arrow from a list (the keyboard way to reconnect) */

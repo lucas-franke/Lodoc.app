@@ -1,6 +1,7 @@
 import type { Edge, Node } from '@xyflow/react'
 import { noteTitle } from '@/lib/note-text'
-import type { ArrowShape, BoardEdge, BoardNode, Note, NoteCardView } from '@/db/schema'
+import type { ArrowHead, ArrowShape, BoardEdge, BoardNode, LineStyle, Note, NoteCardView } from '@/db/schema'
+import { CLASS_INFO, SHAPES, classNameLines } from './shapes'
 import type { Rect } from './geometry'
 
 /**
@@ -27,24 +28,44 @@ export function toFlowNode(n: BoardNode): BoardFlowNode {
   }
 }
 
-/** An arrow on the canvas; `data` holds its label and shape */
-export type BoardFlowEdge = Edge<{ label?: string; shape?: ArrowShape }>
+/** What an arrow shows besides its two items: its label, shape, ends, line and the labels at its ends */
+export type ArrowData = {
+  label?: string
+  shape?: ArrowShape
+  head?: ArrowHead
+  tail?: ArrowHead
+  line?: LineStyle
+  sourceLabel?: string
+  targetLabel?: string
+}
+
+/** An arrow on the canvas; `data` holds everything about it but its ends */
+export type BoardFlowEdge = Edge<ArrowData>
 
 export const toFlowEdge = (e: BoardEdge): BoardFlowEdge => ({
   id: e.id,
   source: e.source,
   target: e.target,
   type: 'arrow',
-  data: { label: e.label, shape: e.shape },
+  data: { label: e.label, shape: e.shape, head: e.head, tail: e.tail, line: e.line, sourceLabel: e.sourceLabel, targetLabel: e.targetLabel },
 })
 
-export const toBoardEdge = (e: BoardFlowEdge): BoardEdge => ({
-  id: e.id,
-  source: e.source,
-  target: e.target,
-  ...(e.data?.label ? { label: e.data.label } : {}),
-  ...(e.data?.shape === 'curved' ? { shape: 'curved' as const } : {}),
-})
+/** Only what differs from the defaults is stored, so plain arrows stay as small as before */
+export const toBoardEdge = (e: BoardFlowEdge): BoardEdge => {
+  const d = e.data
+  return {
+    id: e.id,
+    source: e.source,
+    target: e.target,
+    ...(d?.label ? { label: d.label } : {}),
+    ...(d?.shape === 'curved' ? { shape: 'curved' as const } : {}),
+    ...(d?.head && d.head !== 'arrow' ? { head: d.head } : {}),
+    ...(d?.tail && d.tail !== 'none' ? { tail: d.tail } : {}),
+    ...(d?.line && d.line !== 'solid' ? { line: d.line } : {}),
+    ...(d?.sourceLabel ? { sourceLabel: d.sourceLabel } : {}),
+    ...(d?.targetLabel ? { targetLabel: d.targetLabel } : {}),
+  }
+}
 
 /** Frames first, so they stay behind the items on top of them */
 export const framesFirst = <T extends { data: BoardNode }>(nodes: T[]) => [
@@ -130,6 +151,10 @@ export function itemLabel(n: BoardNode, notes: Map<string, Note>): string {
       return frameTitle(n.title)
     case 'image':
       return n.alt || 'Image'
+    case 'shape':
+      return n.text.trim().split('\n')[0] || SHAPES[n.shape].label
+    case 'class':
+      return classNameLines(n.name).find((l) => !l.stereotype)?.text || CLASS_INFO.label
   }
 }
 

@@ -76,6 +76,13 @@ function Canvas() {
         done()
       },
       setColor: (id, color) => patch(id, (d) => ({ ...d, color }) as BoardNode),
+      updateNode: patch,
+      growTo: (id, height) => setNodes((ns) => ns.map((n) => (n.id === id && (n.height ?? 0) < height ? { ...n, height } : n))),
+      setEdgeStyle: (id, style) => setEdges((es) => es.map((e) => (e.id === id ? { ...e, data: { ...e.data, ...style } } : e))),
+      setEdgeEndLabel: (id, end, text) => {
+        setEdges((es) => es.map((e) => (e.id === id ? { ...e, data: { ...e.data, [end === 'source' ? 'sourceLabel' : 'targetLabel']: text.trim() || undefined } } : e)))
+        done()
+      },
       connectFrom: nothing,
       setEdgeLabel: (id, label) => {
         setEdges((es) => es.map((e) => (e.id === id ? { ...e, data: { ...e.data, label: label.trim() || undefined } } : e)))

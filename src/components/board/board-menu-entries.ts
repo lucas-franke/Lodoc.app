@@ -21,6 +21,8 @@ import {
   MousePointerSquareDashed,
   Palette,
   Pencil,
+  Shapes,
+  Waypoints,
   Redo2,
   SendToBack,
   Spline,
@@ -35,11 +37,12 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import type { MenuEntry } from '@/components/ItemMenu'
 import { CARD_VIEW_INFO } from '@/components/note/card-views'
-import { NOTE_CARD_VIEWS, type BoardColor, type Note } from '@/db/schema'
+import { ARROW_HEADS, NOTE_CARD_VIEWS, SHAPE_KINDS, type BoardColor, type Note, type ShapeKind } from '@/db/schema'
 import type { Alignment } from './arrange'
 import type { BoardContextValue } from './board-context'
 import { BOARD_COLORS, BOARD_COLOR_NAMES, boardFill } from './colors'
 import { cardView, type BoardFlowEdge, type BoardFlowNode } from './flow'
+import { ARROW_HEAD_NAMES, LINE_STYLE_NAMES, RELATIONS, SHAPES, SHAPE_GROUPS, arrowStyle, diagramLabel, relationOf } from './shapes'
 
 /** What the board's menu is about: the canvas (at a point), one or more items, or an arrow */
 export type MenuTarget = { kind: 'pane'; at: XYPosition } | { kind: 'nodes'; ids: string[] } | { kind: 'edge'; id: string }
@@ -57,6 +60,8 @@ export interface MenuActions {
   addSticky: (at?: XYPosition) => void
   addImage: (at?: XYPosition) => void
   addFrame: (at?: XYPosition) => void
+  /** A diagram shape, a use case or a UML class box */
+  addShape: (kind: ShapeKind | 'class' | 'usecase', at?: XYPosition) => void
   copy: () => void
   duplicate: () => void
   bringToFront: (ids: string[]) => void
@@ -108,6 +113,19 @@ function paneEntries(at: XYPosition, a: MenuActions): MenuEntry[] {
     { type: 'item', label: 'Sticky note', icon: StickyNote, shortcut: 'S', onSelect: () => a.addSticky(at) },
     { type: 'item', label: 'Image…', icon: ImagePlus, shortcut: 'I', onSelect: () => a.addImage(at) },
     { type: 'item', label: 'Frame', icon: SquareDashed, shortcut: 'F', onSelect: () => a.addFrame(at) },
+    {
+      type: 'sub',
+      label: 'Shape',
+      icon: Shapes,
+      entries: SHAPE_GROUPS.flatMap((group, i) => [
+        ...(i ? [{ type: 'separator' as const }] : []),
+        ...group.kinds.map((kind) => ({
+          type: 'item' as const,
+          label: diagramLabel(kind),
+          onSelect: () => a.addShape(kind, at),
+        })),
+      ]),
+    },
     { type: 'separator' },
     { type: 'item', label: 'Select all', icon: MousePointerSquareDashed, shortcut: 'Ctrl A', onSelect: a.selectAll },
     { type: 'item', label: 'Undo', icon: Undo2, shortcut: 'Ctrl Z', disabled: !a.canUndo, onSelect: a.undo },
@@ -164,6 +182,30 @@ function ownEntries(n: BoardFlowNode, notes: Map<string, Note>, board: BoardCont
         { type: 'item', label: 'Rename', icon: Pencil, onSelect: () => board.setEditingId(n.id) },
         { type: 'sub', label: 'Colour', icon: Palette, entries: colorEntries(d.color, (c) => board.setColor(n.id, c), true) },
       ]
+    case 'shape': {
+      const dot = d.shape === 'start' || d.shape === 'end'
+      return [
+        ...(SHAPES[d.shape].noText ? [] : [{ type: 'item' as const, label: 'Edit text', icon: Pencil, onSelect: () => board.setEditingId(n.id) }]),
+        {
+          type: 'sub',
+          label: 'Shape',
+          icon: Shapes,
+          // A shape with text becomes another shape with text (the dots have none, so they only swap with each other)
+          entries: SHAPE_KINDS.filter((k) => !!SHAPES[k].noText === !!SHAPES[d.shape].noText).map((k) => ({
+            type: 'item' as const,
+            label: SHAPES[k].label,
+            checked: k === d.shape,
+            onSelect: () => board.updateNode(n.id, (x) => (x.type === 'shape' ? { ...x, shape: k } : x)),
+          })),
+        },
+        ...(dot ? [] : [{ type: 'sub' as const, label: 'Colour', icon: Palette, entries: colorEntries(d.color, (c) => board.setColor(n.id, c), true) }]),
+      ]
+    }
+    case 'class':
+      return [
+        { type: 'item', label: 'Edit class', icon: Pencil, onSelect: () => board.setEditingId(n.id) },
+        { type: 'sub', label: 'Colour', icon: Palette, entries: colorEntries(d.color, (c) => board.setColor(n.id, c), true) },
+      ]
   }
 }
 
@@ -196,8 +238,30 @@ function nodeEntries(nodes: BoardFlowNode[], notes: Map<string, Note>, board: Bo
 
 function edgeEntries(edge: BoardFlowEdge, board: BoardContextValue): MenuEntry[] {
   const curved = edge.data?.shape === 'curved'
+  const style = arrowStyle(edge.data)
+  const current = relationOf(style)?.id
+  const ends = (which: 'head' | 'tail'): MenuEntry[] =>
+    ARROW_HEADS.map((h) => ({ type: 'item' as const, label: ARROW_HEAD_NAMES[h], checked: style[which] === h, onSelect: () => board.setEdgeStyle(edge.id, { [which]: h }) }))
   return [
     { type: 'item', label: edge.data?.label ? 'Edit label' : 'Add label', icon: Tag, onSelect: () => board.setEditingId(edge.id) },
+    {
+      type: 'sub',
+      label: 'Relation',
+      icon: Waypoints,
+      entries: [
+        ...RELATIONS.map((r) => ({ type: 'item' as const, label: r.label, checked: r.id === current, onSelect: () => board.setEdgeStyle(edge.id, r.style) })),
+        { type: 'separator' as const },
+        { type: 'sub' as const, label: 'End', entries: ends('head') },
+        { type: 'sub' as const, label: 'Start', entries: ends('tail') },
+        {
+          type: 'sub' as const,
+          label: 'Line',
+          entries: (['solid', 'dashed', 'dotted'] as const).map((l) => ({ type: 'item' as const, label: LINE_STYLE_NAMES[l], checked: style.line === l, onSelect: () => board.setEdgeStyle(edge.id, { line: l }) })),
+        },
+      ],
+    },
+    { type: 'item', label: 'Label at the start…', onSelect: () => board.setEditingId(`${edge.id}:source`) },
+    { type: 'item', label: 'Label at the end…', onSelect: () => board.setEditingId(`${edge.id}:target`) },
     { type: 'item', label: 'Curved', checked: curved, onSelect: () => board.setEdgeShape(edge.id, curved ? 'straight' : 'curved') },
     { type: 'item', label: 'Reverse direction', icon: ArrowLeftRight, onSelect: () => board.reverseEdge(edge.id) },
     { type: 'item', label: 'Change start…', onSelect: () => board.pickEdgeEnd(edge.id, 'source') },
