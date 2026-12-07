@@ -22,5 +22,7 @@ export const SETTINGS_INDEX: { key: string; label: string; section: SettingsSect
   { key: 'autoBackup', label: 'Automatic backup', section: 'backup', keywords: 'folder sync' },
   { key: 'import', label: 'Import Markdown', section: 'backup', keywords: 'obsidian notion zip md' },
   { key: 'storage', label: 'Keep data safe', section: 'backup', keywords: 'storage persist browser space' },
+  { key: 'syncServer', label: 'Sync with your own server', section: 'sync', keywords: 'couchdb self-hosted devices livesync cloud' },
+  { key: 'syncStatus', label: 'Sync status', section: 'sync', keywords: 'sync now disconnect' },
   { key: 'version', label: 'Version', section: 'about', keywords: 'release changelog' },
 ]

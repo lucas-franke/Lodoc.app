@@ -1,0 +1,216 @@
+# Self-hosted sync: how it works
+
+Lodoc can sync notes, folders, boards and images between devices through an [Apache CouchDB](https://couchdb.apache.org/)
+server the user runs themselves, the way Obsidian's Self-hosted LiveSync does. This page is for people working on the
+code. The user-facing guide (setting up a server, connecting) is `site/src/content/docs/sync.md`.
+
+Without a server set up, none of this runs: no request is made, no listener does anything, and Lodoc stays as local as
+before.
+
+## Contents of the change
+
+| Where | What |
+|---|---|
+| `src/sync/couch.ts` | A small client for the parts of CouchDB's HTTP API sync needs, on plain `fetch` |
+| `src/sync/engine.ts` | The sync algorithm: pull, merge, push, conflicts. No Dexie, no browser APIs |
+| `src/sync/stable.ts` | Stable JSON stringify and a fast hash (cyrb53), for record fingerprints |
+| `src/sync/db-store.ts` | The engine's storage over the Dexie database, plus app hooks (validation, conflict losers, open editors) |
+| `src/sync/runner.ts` | When sync runs, its status for the UI, connect and disconnect |
+| `src/sync/memory-store.ts`, `*.test.ts` | Tests: the engine against a fake CouchDB; one integration test against a real server |
+| `src/db/db.ts` | Database version 7 (two new tables) and a middleware that announces writes |
+| `src/db/versions.ts`, `NoteEditor.tsx` | Telling an open editor that its note was replaced from outside, without saving it back |
+| `src/components/settings/SyncSettings.tsx` | *Settings › Sync* (plus wiring in the settings files) |
+| `server/couchdb/` | Server setup: Docker Compose, or a script for a Proxmox LXC / any Debian 12 box |
+| `site/src/content/docs/sync.md`, `privacy.md` | User docs |
+
+## Why CouchDB, and why without PouchDB
+
+CouchDB is made for this job. Every document carries a revision, writes based on an old revision are refused as a
+conflict, and the `_changes` feed lists everything changed since a sequence number. It is free, it runs on a Raspberry
+Pi, and many people already run it for Obsidian. That means Lodoc needs no server code of its own: the "server" is a
+stock CouchDB with a config file.
+
+PouchDB would bring its own local database next to Dexie, plus Node polyfills, and the app would have to keep the two
+in step. The few API calls needed (`GET /db`, `GET /db/_changes`, `POST /db/_bulk_docs`, attachments) are about 150
+lines with `fetch`. The Dexie database stays the one place the app reads and writes.
+
+## Data on the server
+
+One CouchDB document per record, with the id `<kind>:<record id>`:
+
+```jsonc
+{
+  "_id": "note:0b6c…",
+  "_rev": "3-a1f…",
+  "kind": "note",        // folder | asset | note | board
+  "lodoc": 1,            // the document format, so a later format can be told apart
+  "updatedAt": 1796570200681,
+  "data": { /* the record exactly as in Dexie */ }
+}
+```
+
+An image (`asset:`) keeps its metadata in `data`, and its bytes as a CouchDB attachment named `blob`. Attachments are
+deduplicated and streamed by CouchDB, and they don't show up in the `_changes` feed (only as stubs).
+
+Deleting a record deletes its document. CouchDB keeps a tombstone, so other devices learn about the deletion.
+
+Not synced: settings and the look, Activity, the Trash, and note history. These are per device by design, and the
+history is where conflict losers go (see below).
+
+## Local sync state (Dexie version 7)
+
+Two new tables, purely additive:
+
+- `syncDocs`, keyed by document id, holds `{ key, rev, hash }` for each record. `rev` is the server revision this device
+  last saw or wrote. `hash` is a fingerprint of the record as it was at that moment, or `null` if the record did not
+  exist then (deleted, or never on this device).
+- `syncMeta` holds `seq` (where the `_changes` feed was read up to) and `target` (the server URL and database the state
+  belongs to). When the target changes, the state is cleared and everything is compared afresh.
+
+The fingerprint is `cyrb53(stableStringify(record))`. For an image, the blob counts only by its size and type, because
+an asset's bytes never change.
+
+### Why fingerprints instead of `updatedAt`
+
+Not every write path in the app bumps `updatedAt` (moving a note, reordering, tags, a backup import…), and folders have
+no `updatedAt` at all. Comparing a record's current fingerprint with the one stored at the last sync tells for certain
+whether it changed here, whatever code changed it. `updatedAt` is used only to decide which side wins a conflict.
+
+### Knowing what to look at
+
+A Dexie DBCore middleware (`onTableWrite` in `src/db/db.ts`) announces every write to every table, with the keys
+written, or `null` for a range delete such as a backup replacing everything. The runner turns writes to `notes`,
+`folders`, `boards` and `assets` into a set of dirty document ids, so a round only fingerprints what was touched. On
+start, or after a range write, the set is `'all'` and every record is compared once.
+
+Writes made by sync itself (applying a change from the server) happen inside `dexieStore.atomic`. That sets the
+`applyingRemote` flag, so those writes aren't counted as local edits.
+
+## One sync round (`syncOnce`)
+
+1. **Pull.** Read `_changes?since=<seq>&include_docs=true&style=main_only`, 100 at a time. For each page:
+   - Fetch the bytes of new images first, because an IndexedDB transaction can't wait for the network.
+   - Then, in one transaction, apply every document (rules below) and store the new `seq`.
+   - Hooks run after the transaction: a note's history entry for a conflict loser, telling an open editor.
+2. **Push.** For each dirty id, fingerprint the record. If it differs from the stored `hash`, send it: the record with
+   the stored `_rev`, or a deletion if the record is gone. Documents go out with `_bulk_docs` in batches of up to 100
+   documents or about 2 MB (notes can hold images as data URLs). For each document that is accepted, store the new
+   `rev` and the fingerprint of what was sent. If the record changed again meanwhile, it still differs and goes next
+   round.
+3. **Conflicts.** If a document is refused with `conflict`, someone else wrote it since this device's last pull. Pull
+   again, which resolves the conflict, and push what is still ours. This happens at most three times per round.
+
+Records are applied in the order folder, asset, note, board, so notes arrive in folders that exist and images before the
+notes that show them.
+
+### Rules for a document from the server (`applyChange`)
+
+Here `changedHere` means the local fingerprint differs from the stored one.
+
+| Situation | Result |
+|---|---|
+| Same `_rev` as stored | Our own write coming back: nothing to do |
+| Not changed here | Take the server's version (or delete locally if it was deleted there) |
+| Deleted there, edited here | **The edit wins**: the record stays and is pushed again on top of the deletion |
+| Changed on both sides, same content | Nothing to do, just remember the revision |
+| Changed on both sides, different content | **Conflict**: the newer `updatedAt` wins, and ties go to the server. The loser goes to `keepLoser` |
+| Not valid for this version (zod), or a newer format | **Skipped**: left alone on both sides and counted in the UI. Its revision is remembered, so an unchanged local copy isn't sent over it |
+
+`keepLoser` (in `db-store.ts`) puts a losing note into the note's history (`keepVersion`), where the user can compare it
+and bring it back, and adds an Activity entry. For boards and folders the newer change wins, with an Activity entry.
+Folders have no `updatedAt`, so for them the tie rule applies: the version that reached the server first wins.
+
+Validation uses the backup schemas (`noteSchema`, `folderSchema`, `boardSchema` from `src/lib/project-file.ts`, now
+exported), plus a small asset schema. Fields the schema doesn't know are kept, so data from a newer Lodoc survives an
+edit made on an older one.
+
+## When sync runs (`runner.ts`)
+
+- About 1.5 s after the last edit, and at most 10 s after the first one, so typing doesn't start a round per key.
+- On start, when the tab comes back to the front, and when the device goes online.
+- When another device writes. While the tab is visible, a long-poll on `_changes` (50 s timeout, like LiveSync) waits
+  for the next change and then starts a round. It backs off after errors (5 s doubling to 5 min) and stops on 401/403
+  until the settings change.
+- When the tab goes to the background, one more round runs so what was just typed reaches the server. The long-poll is
+  not kept open in the background.
+- Pending note saves are flushed before each round (`flushPendingSaves`).
+- One tab at a time: rounds run under a Web Lock (`lodoc-sync`), because all tabs share the database and the sync state.
+
+The status (`off | idle | syncing | offline | error`, last sync time, refused and skipped documents) is a small store
+read with `useSyncExternalStore` by the settings page.
+
+### Open editors
+
+A note can arrive while it is open in an editor. The `applied` hook calls `announceNoteReplaced` (the event a restore
+from history already used), and the editor replaces its content. `NoteEditor` now ignores the `onChange` that this
+replacement fires. Before, it saved again with a new `updatedAt`, and two devices with the same note open would have
+sent it back and forth forever.
+
+The overview scratchpad is created per device on first use. When another device's one arrives, an empty local one is
+deleted (`dropEmptyOverviewCopies`), so the overview doesn't end up with two.
+
+## Connect and disconnect
+
+- **Connect** checks the server (`ensure` creates the database if the account may, then `info`), saves the settings in
+  `localStorage` (`lodoc:sync`), and runs a full round. With no stored state, every local record counts as changed and
+  every server document as new, so the two sides are **merged**: nothing is deleted by connecting. Records that exist on
+  both sides with different content go through the conflict rule.
+- **Disconnect** stops everything, forgets the sync state and the password, and keeps the address and name for next
+  time. The data stays on the device and on the server.
+
+The password is kept in `localStorage` so sync can run without asking. It is sent as Basic auth in a header with
+`credentials: 'omit'`, never as a cookie, which works across sites in every browser (including Safari's cookie rules).
+The docs tell users to use a separate, non-admin account.
+
+## Browser constraints, and the server setup they lead to
+
+- **HTTPS is required**, also at home: lodoc.app is an HTTPS page, so the browser blocks requests to
+  `http://192.168.…` (mixed content). The settings form says so before trying.
+- **CORS**: the server must allow the page's origin and the `Authorization` header, and answer preflights.
+  `server/couchdb/lodoc.ini` does this for `https://lodoc.app` and `http://localhost:5173`. It also requires a valid user
+  for everything, and raises the document size limit for notes with images.
+- Chrome may ask whether lodoc.app may access devices on the local network. The docs tell users to allow it.
+
+`server/couchdb/install-lxc.sh` (Debian 12, e.g. a Proxmox LXC made by `proxmox-create-lxc.sh`) installs CouchDB from
+Apache's repository, bound to localhost, and puts [Caddy](https://caddyserver.com/) in front for HTTPS in one of three
+ways:
+
+- `HTTPS=local` (default): Caddy's own CA (`tls internal`) for the container's LAN address. Each device trusts the CA
+  once; it is served at `http://<address>/lodoc-ca.crt`. No domain or internet access needed.
+- `HTTPS=domain`: a Let's Encrypt certificate via Cloudflare DNS-01, for a domain pointing at the LAN address.
+- `HTTPS=none`: CouchDB on port 5984 for an existing reverse proxy.
+
+`TAILSCALE=1` adds `tailscale serve` on the tailnet's HTTPS name for access away from home (optional; the container gets
+`/dev/net/tun`). `setup.sh` creates the database, a `lodoc` user and the database's `_security` members, and is shared
+with the Docker setup.
+
+## Tests
+
+- `src/sync/engine.test.ts`: 10 tests of the engine against an in-memory fake CouchDB (revisions, conflicts,
+  `_changes`, `_bulk_docs`), using `memory-store.ts` as local storage. They cover new notes, edits and deletions between
+  two devices, nothing to do once both sides agree, a conflict with the loser handed over, edit-beats-delete, the same
+  record imported on two devices (no conflict), images with their bytes, leaving unreadable documents alone, reading the
+  feed in pages and resuming, looking only at dirty records, and the stable fingerprint.
+- `src/sync/couch.integration.test.ts`: two devices syncing through a real server, with an image and a conflict.
+  Skipped unless `COUCHDB_URL` is set:
+
+  ```sh
+  COUCHDB_URL=http://admin:password@127.0.0.1:5984 npx vitest run src/sync/couch.integration.test.ts
+  ```
+
+The integration test passed against `pouchdb-server` (CouchDB-compatible). Also tested by hand: two browsers syncing
+live through Apache CouchDB in a Proxmox LXC set up with `proxmox-create-lxc.sh` (`HTTPS=local`).
+
+## Known limits
+
+- **No background sync on iOS**: an iOS Home Screen app only syncs while it is open.
+- **Deletions while disconnected can come back**: disconnect forgets the sync state, so after reconnecting, a note that
+  another device deleted in the meantime counts as edited here and is uploaded again (edit beats delete). Nothing is
+  lost; something deleted may return.
+- **Whole-record conflicts**: two devices editing different paragraphs of the same note at the same moment don't merge
+  paragraph by paragraph. The newer version wins and the other goes into history. Merging (e.g. with Yjs) would be a
+  separate, larger step.
+- **No end-to-end encryption**: the data on the server is protected by HTTPS and the account only. The docs say to keep
+  the server inside the home network or tailnet. Encrypting the `data` field client-side would fit the document format
+  (`lodoc: 2`) if it's wanted later.
+- **Images are never changed**, only added and deleted, which the fingerprint relies on.

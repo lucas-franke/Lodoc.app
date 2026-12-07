@@ -142,7 +142,12 @@ export async function restoreVersion(id: string) {
   await keepVersion(version.noteId, { force: true })
   await db.notes.update(version.noteId, { title: version.title, content: version.content, updatedAt: Date.now() })
   logChange('Restored an earlier version', { type: 'note', id: version.noteId, title: version.title })
-  window.dispatchEvent(new CustomEvent(RESTORED, { detail: { noteId: version.noteId, title: version.title, content: version.content } }))
+  announceNoteReplaced(version.noteId, version.title, version.content)
+}
+
+/** Tells an open editor that its note was replaced from outside (a restore, or sync bringing an edit from another device) */
+export function announceNoteReplaced(noteId: string, title: string, content: StoredBlock[]) {
+  window.dispatchEvent(new CustomEvent(RESTORED, { detail: { noteId, title, content } }))
 }
 
 export function onNoteRestored(handler: (restored: { noteId: string; title: string; content: StoredBlock[] }) => void) {

@@ -1,6 +1,7 @@
 # Idea: an optional home server (sync, voice notes, smart home)
 
-**Status: parked.** Not built. Only to be started when asked for explicitly and once the hardware exists.
+**Status: sync built** (branch `feat/sync`), with CouchDB instead of the SQLite service sketched below: see `docs/sync.md` (how it works), `src/sync/`,
+`server/couchdb/` and the docs page `site/src/content/docs/sync.md`. Voice notes and Home Assistant are still ideas.
 
 ## The idea
 

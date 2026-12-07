@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { DBCoreMutateRequest } from 'dexie'
 import type { ActivityEntry, Asset, Board, Folder, Note, NoteVersion, TrashEntry, VersionImage } from './schema'
+import type { DocState } from '@/sync/engine'
 
 // The database keeps its original name (from before the app was called Lodoc), or existing notes would vanish.
 // Nothing outside the app may open it under another name or decide its name: the components page (src/gallery) has
@@ -13,6 +15,8 @@ export const db = new Dexie('localnotes') as Dexie & {
   activity: EntityTable<ActivityEntry, 'id'>
   versions: EntityTable<NoteVersion, 'id'>
   versionImages: EntityTable<VersionImage, 'hash'>
+  syncDocs: EntityTable<DocState, 'key'>
+  syncMeta: EntityTable<{ key: string; value: string }, 'key'>
 }
 
 db.version(1).stores({
@@ -55,6 +59,50 @@ db.version(5).stores({
 db.version(6).stores({
   versions: 'id, noteId, at',
   versionImages: 'hash',
+})
+
+// v7: self-hosted sync (sync/): per record the server's revision and a fingerprint of what was last synced, and
+// where the server's changes feed was read up to. Purely additive.
+db.version(7).stores({
+  syncDocs: 'key',
+  syncMeta: 'key',
+})
+
+// Writes to the tables that sync carries are announced (with the keys written, or null when a whole range went, e.g.
+// a backup replacing everything), so sync knows what to look at and can start soon after. Every write path goes
+// through here, also ones that don't change updatedAt.
+export type TableWrite = { table: string; keys: string[] | null }
+const writeListeners = new Set<(write: TableWrite) => void>()
+export function onTableWrite(listener: (write: TableWrite) => void) {
+  writeListeners.add(listener)
+  return () => void writeListeners.delete(listener)
+}
+function writtenKeys(req: DBCoreMutateRequest): string[] | null {
+  if (req.type === 'deleteRange') return null
+  if (req.type === 'delete') return req.keys.map(String)
+  if (req.keys) return req.keys.map(String)
+  return req.values.map((v) => String((v as { id?: unknown }).id))
+}
+db.use({
+  stack: 'dbcore',
+  name: 'table-writes',
+  create: (down) => ({
+    ...down,
+    table(name) {
+      const table = down.table(name)
+      return {
+        ...table,
+        async mutate(req) {
+          const result = await table.mutate(req)
+          if (writeListeners.size) {
+            const write = { table: name, keys: writtenKeys(req) }
+            for (const listener of writeListeners) listener(write)
+          }
+          return result
+        },
+      }
+    },
+  }),
 })
 
 // A newer version of the database can only open once every tab with an older one has closed it. A tab with the old app

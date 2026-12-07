@@ -1,10 +1,12 @@
 ---
 title: Privacy and your data
-description: Your notes stay on your device. No account, no tracking, nothing sent anywhere.
+description: Your notes stay on your device. No account, no tracking, nothing sent anywhere unless you sync with your own server.
 order: 9
 ---
 
 Lodoc has no server for your notes. Everything you write, every image and every setting is stored in your browser, on your device, and nothing is sent anywhere.
+
+The one exception is one you set up yourself: [sync with your own server](../sync/). Then notes, folders, boards and images also go to that server, and only there.
 
 ## What Lodoc doesn't do
 

@@ -132,6 +132,8 @@ const CONTENT_TYPES: Record<string, string> = {
  */
 async function withBuildLock(run: () => Promise<void>) {
   const lock = path.join(import.meta.dirname, 'site/node_modules/.lodoc-site-build.lock')
+  // On a fresh checkout Astro hasn't made site/node_modules yet: without it mkdir fails at once, again and again
+  mkdirSync(path.dirname(lock), { recursive: true })
   for (;;) {
     try {
       mkdirSync(lock)
