@@ -111,6 +111,8 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
   }, [title])
   const [startedUntitled] = useState(!note.title)
   const { save, isPending } = useDebouncedSave(note.id)
+  /** The content is being replaced from outside (onNoteRestored) */
+  const replacing = useRef(false)
 
   // Pick up renames made elsewhere (e.g. the sidebar), unless a local edit is still unsaved
   useEffect(() => {
@@ -195,7 +197,14 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
       onNoteRestored(({ noteId, title: restoredTitle, content }) => {
         if (noteId !== note.id) return
         setTitle(restoredTitle)
-        editor.replaceBlocks(editor.document, content.length ? (repairContent(content) as never) : [{ type: 'paragraph' }])
+        // Already in the database: not saved again (with a new time, which sync would carry back and forth between
+        // two devices that both have the note open)
+        replacing.current = true
+        try {
+          editor.replaceBlocks(editor.document, content.length ? (repairContent(content) as never) : [{ type: 'paragraph' }])
+        } finally {
+          replacing.current = false
+        }
       }),
     [note.id, editor],
   )
@@ -285,8 +294,9 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
         slashMenu={false}
         theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
         onChange={() => {
-          save({ content: editor.document as unknown as StoredBlock[] })
           if (!compact) updateOutline()
+          if (replacing.current) return
+          save({ content: editor.document as unknown as StoredBlock[] })
           syncWrittenTags()
         }}
         // A tag counts once the caret leaves it, so moving away (without typing) also adds it

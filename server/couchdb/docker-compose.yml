@@ -1,0 +1,17 @@
+# CouchDB for Lodoc's sync (Settings › Sync). The whole setup: site/src/content/docs/sync.md (lodoc.app/docs/sync/).
+#   cp .env.example .env   # set a password
+#   docker compose up -d
+#   ./setup.sh             # database + a sync account for Lodoc
+services:
+  couchdb:
+    image: couchdb:3
+    restart: unless-stopped
+    environment:
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?Set COUCHDB_PASSWORD in .env}
+    volumes:
+      - ./data:/opt/couchdb/data
+      - ./lodoc.ini:/opt/couchdb/etc/local.d/lodoc.ini
+    # Only on this machine: reach it through Tailscale (tailscale serve) or a reverse proxy with HTTPS
+    ports:
+      - "127.0.0.1:5984:5984"

@@ -36,7 +36,7 @@ export function AboutSettings() {
       <SettingsPanel title="Your notes">
         <SettingRow
           label="Stored on this device"
-          hint={`In this browser${used ? `, using ${used}` : ''}. No account, and nothing is sent to a server.`}
+          hint={`In this browser${used ? `, using ${used}` : ''}. No account, and nothing is sent anywhere unless you set up sync with your own server.`}
         >
           <Lock aria-hidden className="size-(--icon) shrink-0 text-muted-foreground" />
         </SettingRow>

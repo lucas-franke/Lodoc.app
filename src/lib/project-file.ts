@@ -315,3 +315,6 @@ export async function undoReplace(state: ReplacedState) {
   forgetOverviewNote()
   logChange('Undid the replace: everything is back as it was')
 }
+
+/** The record shapes, also used to check what sync brings from the server (sync/db-store.ts) */
+export { boardSchema, folderSchema, noteSchema }

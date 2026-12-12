@@ -7,6 +7,7 @@ import { AppearanceSettings } from '@/components/settings/AppearanceSettings'
 import { BackupSettings } from '@/components/settings/BackupSettings'
 import { SECTION_META } from '@/components/settings/section-meta'
 import { ShortcutsSettings } from '@/components/settings/ShortcutsSettings'
+import { SyncSettings } from '@/components/settings/SyncSettings'
 import { useEscapeToLeave } from '@/hooks/useEscapeToLeave'
 import {
   SETTINGS_SECTIONS,
@@ -23,6 +24,7 @@ const BODY: Record<SettingsSection, ComponentType> = {
   appearance: AppearanceSettings,
   accessibility: AccessibilitySettings,
   backup: BackupSettings,
+  sync: SyncSettings,
   shortcuts: ShortcutsSettings,
   about: AboutSettings,
 }

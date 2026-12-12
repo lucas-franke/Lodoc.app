@@ -1,4 +1,4 @@
-import { ArchiveRestore, Info, Keyboard, Palette, type LucideIcon } from 'lucide-react'
+import { ArchiveRestore, Cloud, Info, Keyboard, Palette, type LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { UniversalAccess } from '@/components/icons/UniversalAccess'
 import type { SettingsSection } from '@/hooks/useRoute'
@@ -30,6 +30,12 @@ export const SECTION_META: Record<
     description: 'A backup file, automatic backups, and notes from other apps',
     icon: ArchiveRestore,
     keywords: 'export restore markdown storage',
+  },
+  sync: {
+    title: 'Sync',
+    description: 'Your notes on all your devices, through a server of your own',
+    icon: Cloud,
+    keywords: 'couchdb self-hosted server devices livesync obsidian cloud',
   },
   shortcuts: {
     title: 'Keyboard shortcuts',

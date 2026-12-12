@@ -20,6 +20,7 @@ import { collectShared, markArrived, takeShared } from '@/lib/collect'
 import { openTodaysJournal, takeJournalFromUrl } from '@/lib/journal'
 import { notify } from '@/lib/notify'
 import { createFromUrl } from '@/lib/new-from-url'
+import { startSync } from '@/sync/runner'
 
 // Images in notes, covers and boards come from the database
 setAssetSource((id) => db.assets.get(id).then((asset) => asset?.blob))
@@ -38,6 +39,8 @@ void discardLeftoverNotes(openNoteId ? decodeURIComponent(openNoteId) : null)
 void startAutoBackup()
 // Images added to notes before uploads were compressed are shrunk once, in the background
 void shrinkNoteImages()
+// Sync with the user's own server, if one is set up (Settings › Sync)
+void startSync().catch(() => undefined)
 // Note history: versions past their time, or of notes that are gone, are cleared a little after start
 window.setTimeout(() => void pruneVersions().catch(() => undefined), 5000)
 
