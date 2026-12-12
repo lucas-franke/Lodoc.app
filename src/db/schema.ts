@@ -35,8 +35,15 @@ export interface Note {
   cover?: NoteCoverValue | null
   /** A daily journal note: the day it is for ("2026-10-20"), so "Today's journal" finds it again */
   journal?: string
-  /** Offered under "From template": new notes start as a copy of it (the note itself stays an ordinary note) */
+  /**
+   * Offered under "From template": new notes start as a copy of it (the note itself stays an ordinary note).
+   * Missing = only if its title leaves the title open ("{{title}}"); read it with isTemplate (lib/templates.ts)
+   */
   template?: boolean
+  /** A template from another app, whose title is only its name: new notes from it ask for a title of their own */
+  templateAsks?: boolean
+  /** The template "Today's journal" uses: how the day is written as the title (a Moment format; '' = Lodoc's way) */
+  journalTemplate?: string
   /**
    * The overview's own note, pinned there in place of a list entry (lib's getOverviewNote): not shown in the
    * sidebar, folders, the overview's lists or pickers, but searchable, with history, and in backups

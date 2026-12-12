@@ -50,6 +50,14 @@ Every note gets a colour gradient as its cover. Click the cover to pick another 
 
 Any note can be a template of its own: choose **Use as template** in its menu (`…`). It appears under *Your templates*, and new notes from it start as a copy.
 
+A template can leave things open, written as in Obsidian. They are filled in when you use it:
+
+- `{{title}}`: the new note's title. Lodoc asks for it first.
+- `{{date}}` and `{{time}}`: today's date and the time, also in a format of your own, such as `{{date:DD.MM.YYYY}}` or `{{date:dddd}}`.
+- `{{yesterday}}` and `{{tomorrow}}`: the days around it.
+
+To put a template into a note you already have, type `/` and its name. To have **Today's journal** start from one, choose **Use for Today's journal** in its menu.
+
 ## History
 
 Lodoc keeps earlier versions of each note: when you change a note, the version it had before is kept, at most every 10 minutes. Choose **History…** in a note's menu to see them and put one back. What the note said just before is kept too, so restoring can be undone. History stays on this device for 90 days and isn't part of backups.

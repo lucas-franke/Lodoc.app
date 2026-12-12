@@ -36,6 +36,8 @@ const noteSchema = z.object({
   cover: z.union([z.object({ assetId: z.string() }), z.object({ gradient: z.string() }), z.object({ illustration: z.string() })]).nullable().optional(),
   journal: z.string().optional(),
   template: z.boolean().optional(),
+  templateAsks: z.boolean().optional(),
+  journalTemplate: z.string().optional(),
   overview: z.boolean().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),

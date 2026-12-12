@@ -150,9 +150,9 @@ function collectInline(content: unknown, parts: string[], blockParts: string[]) 
     )
     return
   }
-  for (const item of content as { type?: string; text?: string; content?: unknown; props?: { title?: string } }[]) {
+  for (const item of content as { type?: string; text?: string; content?: unknown; props?: { title?: string; alias?: string } }[]) {
     if (typeof item.text === 'string') parts.push(item.text)
-    else if (item.type === 'noteLink' && item.props?.title) parts.push(item.props.title) // a link to another note
+    else if (item.type === 'noteLink' && item.props?.title) parts.push(item.props.alias || item.props.title) // a link to another note
     else if (item.content) collectInline(item.content, parts, blockParts) // e.g. link text
   }
 }

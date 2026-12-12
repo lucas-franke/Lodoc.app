@@ -6,6 +6,7 @@ import { noteTitle, renameNote } from '@/db/notes'
 import type { Note } from '@/db/schema'
 import { useNoteMenuEntries } from '@/hooks/useItemMenus'
 import { canReorderNote } from '@/lib/reorder'
+import { isTemplate } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { RenameInput } from './RenameInput'
 import { rowActionButtonClass, rowActionsClass, rowClass, rowLinkClass, rowStatusClass } from './row-styles'
@@ -67,7 +68,7 @@ export function NoteItem({
         <DropLine position={indicator} indent={indentLeft} />
         {renaming ? (
           <div className="flex h-full min-w-0 flex-1 items-center gap-2" style={indent}>
-            <NoteIcon collecting={collecting} template={!!note.template} />
+            <NoteIcon collecting={collecting} template={isTemplate(note)} />
             <RenameInput
               initial={note.title}
               onDone={(title) => {
@@ -86,7 +87,7 @@ export function NoteItem({
             draggable={false}
             onClick={(e) => selectClick(e, selectKey)}
           >
-            <NoteIcon collecting={collecting} template={!!note.template} />
+            <NoteIcon collecting={collecting} template={isTemplate(note)} />
             <span className="min-w-0 flex-1 truncate">
               {noteTitle(note)}
               {hint && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{hint}</span>}

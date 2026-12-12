@@ -170,7 +170,18 @@ export async function toggleFavorite(id: string) {
 
 /** Offers the note under "From template", or stops offering it */
 export async function setTemplate(id: string, template: boolean) {
-  await db.notes.update(id, { template: template || undefined })
+  // Off is kept as false: a note called "{{title}}" would count as a template without it
+  await db.notes.update(id, { template, ...(template ? {} : { journalTemplate: undefined }) })
+}
+
+/** Makes "Today's journal" start from this template (and no other), or go back to Lodoc's own */
+export async function setJournalTemplate(id: string, on: boolean) {
+  await db.transaction('rw', db.notes, async () => {
+    for (const other of await db.notes.filter((n) => n.journalTemplate !== undefined).toArray()) {
+      await db.notes.update(other.id, { journalTemplate: undefined })
+    }
+    if (on) await db.notes.update(id, { template: true, journalTemplate: '' })
+  })
 }
 
 export async function togglePinned(id: string) {

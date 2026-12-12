@@ -32,10 +32,13 @@ import { templateHintsExtension } from './template-hints'
 import { inlineTags, inlineTagsExtension, tagMenuShouldOpen } from './inline-tags'
 import { tagMenuItems } from './tag-menu'
 import { slashItems } from './slash-items'
+import { templateItems } from './template-items'
 import { ABOVE_FORMAT_BAR } from './touch-menus'
 import { useWideScreen } from '@/hooks/useWideScreen'
 import { NoteTags } from '@/components/note/NoteTags'
 import type { Note, StoredBlock } from '@/db/schema'
+import { repairContent } from '@/lib/repair-content'
+import { isTemplate } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 const SAVE_DELAY = 400
@@ -118,7 +121,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
 
   const editor = useCreateBlockNote({
     schema: editorSchema,
-    initialContent: note.content.length ? (note.content as PartialBlock<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>[]) : undefined,
+    initialContent: note.content.length ? (repairContent(note.content) as PartialBlock<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>[]) : undefined,
     uploadFile,
     dictionary: pad ? padDictionary : dictionary,
     extensions: [arrowsExtension, emptyLinesExtension, templateHintsExtension, inlineTagsExtension],
@@ -198,7 +201,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
         // two devices that both have the note open)
         replacing.current = true
         try {
-          editor.replaceBlocks(editor.document, content.length ? (content as never) : [{ type: 'paragraph' }])
+          editor.replaceBlocks(editor.document, content.length ? (repairContent(content) as never) : [{ type: 'paragraph' }])
         } finally {
           replacing.current = false
         }
@@ -302,7 +305,10 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
         <SuggestionMenuController
           triggerCharacter="/"
           floatingUIOptions={formatBar ? ABOVE_FORMAT_BAR : undefined}
-          getItems={async (query) => slashItems(editor, query, formatBar && !wide)}
+          getItems={async (query) => [
+            ...slashItems(editor, query, formatBar && !wide),
+            ...(await templateItems(editor, query, { noteId: note.id, title })),
+          ]}
         />
         {/* "@" links to another note (or creates one with the typed name) */}
         <SuggestionMenuController
@@ -310,7 +316,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
           floatingUIOptions={formatBar ? ABOVE_FORMAT_BAR : undefined}
           getItems={(query) =>
             noteLinkItems(query, note.id, (noteId, linkTitle) =>
-              editor.insertInlineContent([{ type: 'noteLink', props: { noteId, title: linkTitle } }, ' ']),
+              editor.insertInlineContent([{ type: 'noteLink', props: { noteId, title: linkTitle, alias: '' } }, ' ']),
             )
           }
         />
@@ -346,7 +352,7 @@ function PageInfo({ note, title, outline }: { note: Note; title: string; outline
         ) : (
           <>
             {/* Edits here change what new notes from it start with */}
-            {note.template && <span title="New notes from this template start as a copy of it">Template · </span>}
+            {isTemplate(note) && <span title="New notes from this template start as a copy of it">Template · </span>}
             <span title={formatDateTime(note.updatedAt)}>Edited {formatRelative(note.updatedAt)}</span> ·{' '}
             {plural(noteWordCount(note), 'word')}
           </>

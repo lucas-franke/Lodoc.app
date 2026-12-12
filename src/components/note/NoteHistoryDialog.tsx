@@ -16,6 +16,7 @@ import { listVersions, loadVersion, restoreVersion } from '@/db/versions'
 import { formatDateTime, formatRelative, plural } from '@/lib/format'
 import { openNoteHistory } from '@/lib/note-history'
 import { notify } from '@/lib/notify'
+import { repairContent } from '@/lib/repair-content'
 import { cn } from '@/lib/utils'
 
 type Blocks = PartialBlock<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>[]
@@ -106,7 +107,7 @@ function VersionPreview({ id }: { id: string }) {
   return (
     <div className="py-4">
       <p className="mb-2 px-(--page-gutter) font-page text-2xl font-bold tracking-tight">{version.title || 'Untitled'}</p>
-      <ReadOnlyBlocks content={version.content as unknown as Blocks} />
+      <ReadOnlyBlocks content={repairContent(version.content) as unknown as Blocks} />
     </div>
   )
 }

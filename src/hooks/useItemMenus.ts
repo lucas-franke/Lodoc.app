@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  CalendarDays,
   Check,
   Copy,
   Download,
@@ -22,6 +23,7 @@ import {
   StarOff,
   Trash2,
 } from 'lucide-react'
+import { isTemplate } from '@/lib/templates'
 import { notify } from '@/lib/notify'
 import { openNoteHistory } from '@/lib/note-history'
 import { isInstalledApp, setCollectNoteId, useCollectNoteId } from '@/lib/collect'
@@ -31,7 +33,7 @@ import { holdKeyboard } from '@/lib/keyboard'
 import { boardTitle, createBoard, duplicateBoard, moveBoard, toggleBoardFavorite, toggleBoardPinned } from '@/db/boards'
 import { duplicateFolder, duplicateNote } from '@/db/duplicate'
 import { createFolder, descendantIds, moveFolder } from '@/db/folders'
-import { createNote, moveNote, noteTitle, setTemplate, toggleFavorite, togglePinned } from '@/db/notes'
+import { createNote, moveNote, noteTitle, setJournalTemplate, setTemplate, toggleFavorite, togglePinned } from '@/db/notes'
 import { shiftFolder, shiftNote } from '@/db/order'
 import { restoreTrash, trashBoard, trashFolder, trashNote } from '@/db/trash'
 import type { Board, Folder, Note } from '@/db/schema'
@@ -122,6 +124,8 @@ export function useNoteMenuEntries(
   const route = useRoute()
   const collectNoteId = useCollectNoteId()
   const collecting = collectNoteId === note.id
+  const template = isTemplate(note)
+  const forJournal = template && note.journalTemplate !== undefined
 
   return [
     renameEntry(onRename),
@@ -147,18 +151,34 @@ export function useNoteMenuEntries(
     },
     {
       type: 'item',
-      label: note.template ? 'Stop using as template' : 'Use as template',
+      label: template ? 'Stop using as template' : 'Use as template',
       icon: LayoutTemplate,
       onSelect: async () => {
-        await setTemplate(note.id, !note.template)
+        await setTemplate(note.id, !template)
         notify(
-          note.template
+          template
             ? `"${noteTitle(note)}" is no longer a template`
             : `"${noteTitle(note)}" is now under From template. New notes from it start as a copy.`,
           { level: 'success' },
         )
       },
     },
+    ...(template
+      ? [
+          {
+            type: 'item' as const,
+            label: forJournal ? "Stop using for Today's journal" : "Use for Today's journal",
+            icon: CalendarDays,
+            onSelect: async () => {
+              await setJournalTemplate(note.id, !forJournal)
+              notify(
+                forJournal ? "Today's journal starts from Lodoc's own template again" : `From now on, Today's journal starts from "${noteTitle(note)}"`,
+                { level: 'success' },
+              )
+            },
+          },
+        ]
+      : []),
     { type: 'item', label: 'History…', icon: History, onSelect: () => openNoteHistory(note.id) },
     { type: 'item', label: 'Download as .md', icon: Download, onSelect: () => void downloadNoteAsMarkdown(note.id) },
     // Text and links shared to the installed app from other apps land in one note (lib/collect.ts)

@@ -5,18 +5,24 @@ import { NoteLinkChip } from './NoteLinkChip'
 
 /**
  * A link to another note, inserted with "@". It shows the linked note's current title (so renames carry over)
- * and keeps the title it had when linked as a fallback, for search and for exports ("[[Title]]").
+ * and keeps the title it had when linked as a fallback, for search and for exports ("[[Title]]"). An `alias` is shown
+ * in its place ("[[Title|alias]]" in an imported note).
  */
 export const NoteLink = createReactInlineContentSpec(
   {
     type: 'noteLink',
-    propSchema: { noteId: { default: '' }, title: { default: '' } },
+    propSchema: { noteId: { default: '' }, title: { default: '' }, alias: { default: '' } },
     content: 'none',
   } as const,
   {
-    render: ({ inlineContent }) => <NoteLinkChip noteId={inlineContent.props.noteId} fallback={inlineContent.props.title} />,
+    render: ({ inlineContent }) => <NoteLinkChip noteId={inlineContent.props.noteId} fallback={inlineContent.props.title} alias={inlineContent.props.alias} />,
     // Markdown export: a wiki-style link, which other note apps understand too
-    toExternalHTML: ({ inlineContent }) => <span>[[{inlineContent.props.title || 'Untitled'}]]</span>,
+    toExternalHTML: ({ inlineContent }) => (
+      <span>
+        [[{inlineContent.props.title || 'Untitled'}
+        {inlineContent.props.alias ? `|${inlineContent.props.alias}` : ''}]]
+      </span>
+    ),
   },
 )
 

@@ -7,6 +7,7 @@ import { descendantIds } from '@/db/folders'
 import { noteTitle } from '@/db/notes'
 import type { Note } from '@/db/schema'
 import { flushPendingSaves } from './pending-saves'
+import { repairContent } from './repair-content'
 import { safeFileName, saveFile } from './save-file'
 
 // Loaded only when a download starts (import('./export-markdown')), so BlockNote's converter and the zip
@@ -18,7 +19,7 @@ let converter: BlockNoteEditor<typeof editorSchema.blockSchema, typeof editorSch
 /** A note as Markdown: its title as a heading, then the content (lossy: e.g. colors are dropped). */
 export function noteToMarkdown(note: Note): string {
   converter ??= BlockNoteEditor.create({ schema: editorSchema })
-  const body = note.content.length ? fixCalloutMarkdown(converter.blocksToMarkdownLossy(note.content as never)) : ''
+  const body = note.content.length ? fixCalloutMarkdown(converter.blocksToMarkdownLossy(repairContent(note.content) as never)) : ''
   return `# ${noteTitle(note)}\n\n${body}`.trimEnd() + '\n'
 }
 
