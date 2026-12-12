@@ -37,10 +37,14 @@ It's a copy, not a sync: after that, each device carries on on its own. A note d
 **Import Markdown…** in the backup menu brings in `.md` files or a `.zip`, such as a Notion export. On a computer, **Import a Markdown folder…** takes a whole folder, such as an Obsidian vault. Both are also under **Import** in **Settings → Backup & import**.
 
 - Folders become folders.
-- A first heading becomes the title.
+- A first heading becomes the title. In an Obsidian vault it's the file name, as in Obsidian.
 - Tags from the file's front matter are kept.
 - Images that come along end up in the notes.
 - `[[Wiki links]]` and links between the files become links between notes.
+
+From an Obsidian vault, templates and daily notes keep working too: the notes in its template folder appear under *Your templates*, with `{{title}}`, `{{date}}` and the simple Templater fields filled in when you use them, and **Today's journal** finds your daily notes and starts new ones from your template. If you already keep a journal in Lodoc, it stays as it is. Templater scripts don't run; they stay in the text.
+
+Notes you imported before stay as they are. To bring a vault in anew, import it again: it lands in a folder of its own, and you can then delete the old one.
 
 ## The other way round
 

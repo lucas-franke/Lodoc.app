@@ -19,6 +19,7 @@ import { rememberLastNote } from '@/lib/last-note'
 import { useNoteHistoryOpen } from '@/lib/note-history'
 import { ActivityView } from '@/components/activity/ActivityView'
 import { TagView } from '@/components/tags/TagView'
+import { TemplateTitleDialog } from '@/components/TemplateTitleDialog'
 import { ShortcutsDialog } from '@/components/ShortcutsDialog'
 import { Sidebar } from '@/components/sidebar/Sidebar'
 import { Tip } from '@/components/Tip'
@@ -305,6 +306,7 @@ export default function App() {
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} newNoteFolderId={newNoteFolderId} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <TemplateTitleDialog />
       {markdownImport.element}
       {historyFor && (
         <Suspense fallback={null}>

@@ -19,6 +19,8 @@ function copyOfNote(note: Note, overrides: Partial<Note> = {}): Note {
     ...structuredClone(note),
     id: nanoid(),
     favorite: false,
+    // Only one template is the journal's
+    journalTemplate: undefined,
     // Keep the look: a note without a stored cover shows a gradient derived from its id, which a copy would not share
     cover: note.cover === undefined ? { gradient: defaultGradient(note.id).id } : note.cover,
     createdAt: now,

@@ -48,7 +48,8 @@ import { isTouchScreen } from '@/lib/keyboard'
 import { openGuideNote } from '@/lib/guide'
 import { markStep, showFirstSteps } from '@/lib/first-steps'
 import { openTodaysJournal } from '@/lib/journal'
-import { createFromNote, createFromTemplate, TEMPLATES } from '@/lib/templates'
+import { newFromOwnTemplate } from '@/lib/template-title'
+import { createFromTemplate, isTemplate, templateName, TEMPLATES } from '@/lib/templates'
 import { exportProject } from '@/lib/project-file'
 import { SETTINGS_INDEX } from '@/lib/settings-index'
 import { excerptAround, hasAllTerms, rankNotes, searchTerms, splitMatches } from '@/lib/search'
@@ -111,7 +112,7 @@ export function CommandPalette({
     { id: 'new-note', label: 'New note', icon: FilePlus, shortcut: 'Ctrl Alt N', run: async () => openNote(await createNote(newNoteFolderId)) },
     { id: 'journal', label: "Today's journal", icon: CalendarDays, keywords: 'daily diary today date', shortcut: 'Ctrl Alt J', run: async () => openNote(await openTodaysJournal()) },
     ...TEMPLATES.map((t) => ({ id: 'template-' + t.id, label: 'New ' + t.name.toLowerCase(), icon: t.icon, keywords: 'template ' + t.name, run: async () => openNote(await createFromTemplate(t.id, newNoteFolderId)) })),
-    ...(data?.notes ?? []).filter((n) => n.template).map((n) => ({ id: 'own-template-' + n.id, label: `New from "${noteTitle(n)}"`, icon: LayoutTemplate, keywords: 'template', run: async () => openNote(await createFromNote(n.id, newNoteFolderId)) })),
+    ...(data?.notes ?? []).filter(isTemplate).map((n) => ({ id: 'own-template-' + n.id, label: `New from "${templateName(n)}"`, icon: LayoutTemplate, keywords: 'template', run: () => void newFromOwnTemplate(n, newNoteFolderId) })),
     { id: 'new-folder', label: 'New folder', icon: FolderPlus, run: async () => openFolder(await createFolder('New folder', null, true)) },
     { id: 'new-board', label: 'New board', icon: LayoutGrid, keywords: 'canvas', run: async () => openBoard(await createBoard()) },
     ...(onBoard ? [{ id: 'tidy-board', label: 'Tidy up this board', icon: LayoutGrid, keywords: 'arrange grid align layout clean order', run: () => emitAppEvent('tidy-board') }] : []),

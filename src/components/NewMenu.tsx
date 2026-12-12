@@ -12,10 +12,11 @@ import {
 import { createBoard } from '@/db/boards'
 import { db } from '@/db/db'
 import { createFolder } from '@/db/folders'
-import { noteTitle, sortNotes } from '@/db/notes'
+import { sortNotes } from '@/db/notes'
 import { openBoard, openFolder, openNote } from '@/hooks/useRoute'
 import { holdKeyboard } from '@/lib/keyboard'
-import { createFromNote, createFromTemplate, TEMPLATES } from '@/lib/templates'
+import { newFromOwnTemplate } from '@/lib/template-title'
+import { createFromTemplate, isTemplate, templateName, TEMPLATES } from '@/lib/templates'
 
 /**
  * "New… ▾" next to "New note" (overview, folder pages): a folder, a board, or a note with a ready-made structure, all
@@ -23,7 +24,7 @@ import { createFromNote, createFromTemplate, TEMPLATES } from '@/lib/templates'
  * of a row of buttons, so the page starts with what's in it.
  */
 export function NewMenu({ folderId = null }: { folderId?: string | null }) {
-  const own = useLiveQuery(async () => sortNotes(await db.notes.filter((n) => !!n.template).toArray()), [], [])
+  const own = useLiveQuery(async () => sortNotes(await db.notes.filter(isTemplate).toArray()), [], [])
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -56,8 +57,8 @@ export function NewMenu({ folderId = null }: { folderId?: string | null }) {
           <>
             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Your templates</DropdownMenuLabel>
             {own.map((note) => (
-              <DropdownMenuItem key={note.id} onSelect={async () => openNote(await createFromNote(note.id, folderId))}>
-                <FileText /> <span className="truncate">{noteTitle(note)}</span>
+              <DropdownMenuItem key={note.id} onSelect={() => void newFromOwnTemplate(note, folderId)}>
+                <FileText /> <span className="truncate">{templateName(note)}</span>
               </DropdownMenuItem>
             ))}
           </>

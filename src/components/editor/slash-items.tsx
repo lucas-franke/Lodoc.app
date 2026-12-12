@@ -4,7 +4,7 @@ import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from '
 import { Lightbulb } from 'lucide-react'
 import type { editorSchema } from './schema'
 
-type Editor = BlockNoteEditor<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>
+export type Editor = BlockNoteEditor<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>
 
 /** The "/" menu: BlockNote's own items with a callout after the quote */
 function allItems(editor: Editor): DefaultReactSuggestionItem[] {
