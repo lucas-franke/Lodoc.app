@@ -5,7 +5,7 @@ import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs'
 const from = 'site/dist'
 const to = 'dist'
 /** What the site may put into dist: replaced on every build; anything else must not clash with the app's files */
-const SITE_ENTRIES = new Set(['_astro', 'changelog', 'docs', 'about'])
+const SITE_ENTRIES = new Set(['_astro', 'changelog', 'docs', 'about', 'impressum'])
 
 if (!existsSync(to)) throw new Error('Build the app first (dist/ is missing).')
 for (const entry of readdirSync(from)) {

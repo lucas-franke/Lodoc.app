@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
+          # The Impressum (site/src/lib/imprint.ts). Secrets, so the logs of this public repository mask them.
+          IMPRINT_ADDRESS: ${{ secrets.IMPRINT_ADDRESS }}
+          IMPRINT_EMAIL: ${{ secrets.IMPRINT_EMAIL }}
           # GitHub Pages serves the repository under /<name>/; the website's links need to know (site/astro.config.mjs).
           # Cloudflare (lodoc.app) builds without it, at the root.
           SITE_BASE: /${{ github.event.repository.name }}/

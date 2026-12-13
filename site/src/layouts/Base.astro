@@ -2,6 +2,7 @@
 import '../styles/site.css'
 import '../styles/text-size.css'
 import { APPEARANCE_KEY } from '../../../src/lib/appearance'
+import { hasImprint } from '../lib/imprint'
 import { siteLookAttributes } from '../lib/site-look'
 import SiteMenu from '../components/SiteMenu.astro'
 import ThemeToggle from '../components/ThemeToggle.astro'
@@ -13,8 +14,10 @@ interface Props {
   wide?: boolean
   /** The picture shown when the page is shared (a path inside the site, like "about/overview-light.png") */
   image?: string
+  /** Keeps the page out of search results */
+  noindex?: boolean
 }
-const { title, description, wide = false, image } = Astro.props
+const { title, description, wide = false, image, noindex = false } = Astro.props
 // The header and footer keep one width on every page, so moving between pages doesn't make them jump
 const frame = 'max-w-5xl'
 const width = wide ? 'max-w-5xl' : 'max-w-3xl'
@@ -36,6 +39,7 @@ const nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -125,6 +129,7 @@ const nav = [
           <a href={`${base}docs/`} class="text-link underline underline-offset-4 hover:no-underline">Docs</a>
           <a href={`${base}changelog/`} class="text-link underline underline-offset-4 hover:no-underline">What's new</a>
           <a href={`${base}docs/privacy/`} class="text-link underline underline-offset-4 hover:no-underline">Privacy</a>
+          {hasImprint && <a href={`${base}impressum/`} class="text-link underline underline-offset-4 hover:no-underline">Impressum</a>}
           <a href={`${base}changelog/rss.xml`} class="text-link underline underline-offset-4 hover:no-underline">RSS</a>
         </nav>
       </div>

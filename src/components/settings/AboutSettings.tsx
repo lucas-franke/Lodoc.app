@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, BookText, Info, ListChecks, Lock, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, BookText, Info, ListChecks, Lock, Scale, Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { SettingRow, SettingsPanel } from '@/components/settings/controls'
 import { useStorageUsed } from '@/components/settings/useStorageUsed'
@@ -77,6 +77,7 @@ export function AboutSettings() {
         </button>
         <LinkRow href="./docs/privacy/" icon={<Lock />} label="Privacy" hint="What Lodoc does and doesn't do with your data" />
         <LinkRow href="./about/" icon={<Info />} label="About Lodoc" hint="A short page on what Lodoc is, to show others" />
+        {__LODOC_IMPRINT__ && <LinkRow href="./impressum/" icon={<Scale />} label="Impressum" hint="Who is responsible for Lodoc" />}
       </SettingsPanel>
     </div>
   )

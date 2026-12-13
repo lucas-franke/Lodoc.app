@@ -61,6 +61,8 @@ npm run build    # static build in dist/, host anywhere
 npm run lint
 ```
 
+The website's Impressum is filled from the build variables `IMPRINT_ADDRESS` (lines separated by `|`) and, optionally, `IMPRINT_EMAIL`. Without an address there is no Impressum page.
+
 Stack: Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui, BlockNote, [React Flow](https://reactflow.dev/) (the board canvas, MIT; its small "React Flow" attribution link stays visible), dnd-kit, Dexie (IndexedDB), zod.
 
 ## Where data lives
