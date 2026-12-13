@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro'
+import { hasImprint, imprintAddress, imprintEmail } from '../lib/imprint'
+
+// A dynamic route only so that the page can be left out: it is /impressum/, and only with an address to show
+export function getStaticPaths() {
+  return hasImprint ? [{ params: { imprint: 'impressum' } }] : []
+}
+
+// The address as plain text: readable without JavaScript and by screen readers. The e-mail address is written as
+// character references, which keeps it from the simplest harvesters and still reads normally in every browser.
+const encode = (text: string) => [...text].map((c) => `&#${c.codePointAt(0)};`).join('')
+const emailLink = imprintEmail && `<a href="${encode(`mailto:${imprintEmail}`)}" class="text-link underline underline-offset-4 hover:no-underline">${encode(imprintEmail)}</a>`
+---
+
+<Base title="Impressum · Lodoc" description="Who is responsible for Lodoc and its website." noindex>
+  <div lang="de">
+    <h1 class="font-page text-4xl font-bold tracking-tight">Impressum</h1>
+    <p class="mt-2 text-muted-foreground">Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV</p>
+    <address class="mt-8 not-italic">
+      {imprintAddress.map((line) => <span class="block">{line}</span>)}
+    </address>
+    {
+      emailLink && (
+        <p class="mt-6">
+          E-Mail: <Fragment set:html={emailLink} />
+        </p>
+      )
+    }
+  </div>
+</Base>

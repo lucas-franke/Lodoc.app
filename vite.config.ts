@@ -70,7 +70,7 @@ self.addEventListener('fetch', (event) => {
   // Pages: the network first (so a new version shows up), the cached app when offline
   // The website beside the app (changelog/, docs/, about/ and their files in _astro/) and the components page: from the network, and a
   // copy is kept as they are visited, so a page seen once also opens offline
-  const inSite = /^(changelog|docs|about|_astro|components)(\\/|$)/.test(new URL(request.url).pathname.slice(new URL(self.registration.scope).pathname.length))
+  const inSite = /^(changelog|docs|about|impressum|_astro|components)(\\/|$)/.test(new URL(request.url).pathname.slice(new URL(self.registration.scope).pathname.length))
   if (inSite) {
     event.respondWith(
       fetch(request)
@@ -103,7 +103,7 @@ self.addEventListener('fetch', (event) => {
 }
 
 /** The website's paths (site/, Astro) beside the app, as in the build (scripts/merge-site.mjs) */
-const SITE_PATHS = /^\/(?:about|docs|changelog|_astro)(?:\/|$)/
+const SITE_PATHS = /^\/(?:about|docs|changelog|impressum|_astro)(?:\/|$)/
 /** Changes here change the website: its own files, and what it takes from the app (tokens.css, lib/appearance…) */
 const SITE_SOURCES = /^(?:site\/(?!dist\/|\.astro\/|node_modules\/)|src\/styles\/|src\/lib\/)/
 
@@ -285,6 +285,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), serviceWorker(), siteDev()],
   define: {
     __LODOC_RELEASE__: JSON.stringify(latestRelease()),
+    // Whether the website has an Impressum to link to (site/src/lib/imprint.ts)
+    __LODOC_IMPRINT__: JSON.stringify(Boolean(process.env.IMPRINT_ADDRESS?.trim())),
   },
   resolve: {
     alias: {
