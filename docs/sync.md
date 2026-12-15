@@ -62,7 +62,8 @@ and the history is where conflict losers go (see below).
 Activity's changes and deletions are synced as `activity:<id>` documents (`data` is the `ActivityEntry`), so every
 device shows what was changed where. Each line carries the device it was made on, `device: { id, name, type }`
 (`src/db/device.ts`: an id made once per browser, a name guessed from the user agent and changeable in *Settings ›
-Sync*, and `desktop | phone | tablet | service`). Messages (what a toast said) stay on the device that showed them:
+Sync*, and `desktop | phone | tablet | service`). The device is only stamped, and only shown in Activity, while sync is
+on: without sync it isn't looked up at all, and lines made then have none. Messages (what a toast said) stay on the device that showed them:
 `dexieStore` never offers them to the engine, and `dbHooks.validate` refuses them from the server.
 
 Typing isn't logged without sync. With sync on, editing a note or board adds one "Edited" line per stretch of work

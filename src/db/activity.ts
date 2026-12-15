@@ -7,7 +7,7 @@ import type { ActivityEntry } from './schema'
 
 // Activity: what changed (created, renamed, moved, …), what was deleted, and every message the app showed.
 // Only structural changes are logged, not typing; with sync on, a note or board edited here gets one "Edited" line
-// per stretch of work, so the other devices can see what changed. Each line says which device it was made on.
+// per stretch of work, so the other devices can see what changed. Each line then says which device it was made on.
 // Without sync it stays on this device; with sync, changes and deletions go to the server too (messages don't).
 // Never in backups.
 
@@ -25,8 +25,8 @@ export type ActivityItem = NonNullable<ActivityEntry['item']>
  * inside one that doesn't include the log), so logging can't hold up or break the change itself.
  */
 export function logActivity(entry: Omit<ActivityEntry, 'id' | 'at'>) {
-  const { id, name, type } = thisDevice()
-  const row: ActivityEntry = { id: nanoid(), at: Date.now(), device: { id, name, type }, ...entry }
+  // Which device made it only matters when other devices can see the line, so without sync it isn't looked up
+  const row: ActivityEntry = { id: nanoid(), at: Date.now(), ...(logEdits && { device: deviceStamp() }), ...entry }
   void Dexie.ignoreTransaction(() => db.activity.add(row)).catch(() => {
     // the log is a convenience; losing a line is fine
   })
@@ -42,7 +42,7 @@ export const EDIT_STRETCH = 30 * 60 * 1000
 const EDIT_STEP = 60 * 1000
 
 let logEdits = false
-/** Edits are logged while sync is on, so other devices can see them; turned on and off by sync */
+/** Edits are logged, and lines say which device made them, while sync is on; turned on and off by sync */
 export function setLogEdits(on: boolean) {
   logEdits = on
 }
@@ -51,6 +51,11 @@ export function setLogEdits(on: boolean) {
  * What an edit does to the log, given the item's latest line: nothing (it was made here just now, or the line is
  * fresh enough), move that "Edited" line's time on, or add a new line.
  */
+function deviceStamp(): NonNullable<ActivityEntry['device']> {
+  const { id, name, type } = thisDevice()
+  return { id, name, type }
+}
+
 export function editAction(latest: Pick<ActivityEntry, 'at' | 'kind' | 'text' | 'device'> | undefined, deviceId: string, now: number): 'skip' | 'bump' | 'add' {
   if (!latest || latest.kind !== 'change' || latest.device?.id !== deviceId || now - latest.at > EDIT_STRETCH) return 'add'
   if (latest.text === 'Created') return 'skip'

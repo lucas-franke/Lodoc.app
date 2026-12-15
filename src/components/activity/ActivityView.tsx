@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bot, CircleAlert, CircleCheck, FileText, Folder, History, Info, LayoutGrid, Monitor, RotateCcw, Smartphone, Tablet, Trash2, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { BackLink } from '@/components/BackLink'
 import { Button } from '@/components/ui/button'
 import { markActivitySeen } from '@/db/activity'
@@ -13,6 +13,7 @@ import { useEscapeToLeave } from '@/hooks/useEscapeToLeave'
 import { activityHash, type ActivityTab } from '@/hooks/useRoute'
 import { formatDateTime, formatLongDate, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { syncStatus } from '@/sync/runner'
 import { DeletedList, restoreWithMessage } from './DeletedList'
 
 const TABS: { tab: ActivityTab; label: string }[] = [
@@ -104,7 +105,9 @@ function dayLabel(time: number, now: number) {
 function Timeline({ tab }: { tab: Exclude<ActivityTab, 'trash'> }) {
   const data = useTimeline(tab)
   const [now] = useState(Date.now)
-  const here = useThisDevice()
+  // Devices only matter while sync is on: without it this device isn't even looked up
+  const syncOn = useSyncExternalStore(syncStatus.subscribe, () => syncStatus.get().phase !== 'off')
+  const here = useThisDevice(syncOn)
   const [onlyDevice, setOnlyDevice] = useState<string | null>(null)
   // Opening the page (and anything that arrives while it is open) counts as seen: no more dot in the sidebar
   const newest = data?.entries[0]?.at
@@ -118,9 +121,10 @@ function Timeline({ tab }: { tab: Exclude<ActivityTab, 'trash'> }) {
     )
   }
 
-  // Devices are named only once there is more than one: on a single device it would say the obvious on every line
-  const devices = [...data.devices.values()].map((d) => (d.id === here.id ? { ...d, name: here.name, type: here.type } : d))
-  const showDevices = devices.length > 1 || devices.some((d) => d.id !== here.id)
+  // Devices are named only while sync is on, and only once there is more than one: on a single device it would
+  // say the obvious on every line
+  const devices = here ? [...data.devices.values()].map((d) => (d.id === here.id ? { ...d, name: here.name, type: here.type } : d)) : []
+  const showDevices = !!here && (devices.length > 1 || devices.some((d) => d.id !== here.id))
   const deviceOf = (entry: ActivityEntry) => (showDevices && entry.device ? devices.find((d) => d.id === entry.device!.id) : undefined)
   const shown = onlyDevice && showDevices ? data.entries.filter((e) => e.device?.id === onlyDevice) : data.entries
 
@@ -133,7 +137,7 @@ function Timeline({ tab }: { tab: Exclude<ActivityTab, 'trash'> }) {
 
   return (
     <>
-      {showDevices && <DeviceFilter devices={devices} here={here.id} value={onlyDevice} onChange={setOnlyDevice} />}
+      {showDevices && <DeviceFilter devices={devices} here={here!.id} value={onlyDevice} onChange={setOnlyDevice} />}
       <div className="mt-6 space-y-8">
         {!days.length && <p className="mt-16 text-center text-sm text-muted-foreground">Nothing from this device here.</p>}
         {days.map((day) => (
@@ -148,8 +152,8 @@ function Timeline({ tab }: { tab: Exclude<ActivityTab, 'trash'> }) {
                   lastKnown={entry.item && data.lastKnown.get(entry.item.id)}
                   restorable={!!entry.trashId && data.inTrash.has(entry.trashId)}
                   device={deviceOf(entry)}
-                  elsewhere={!!entry.device && entry.device.id !== here.id}
-                  here={entry.device?.id === here.id}
+                  elsewhere={!!here && !!entry.device && entry.device.id !== here.id}
+                  here={!!here && entry.device?.id === here.id}
                   now={now}
                 />
               ))}
