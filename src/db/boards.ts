@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid'
 import { pruneAssets } from './assets'
-import { logChange, logMove, logRename } from './activity'
+import { logChange, logEdit, logMove, logRename } from './activity'
 import { db } from './db'
 import { putBack } from '@/lib/board-put-back'
 import type { Board, BoardEdge, BoardNode } from './schema'
@@ -53,7 +53,10 @@ export function updateBoard(
   changes: Partial<Pick<Board, 'nodes' | 'edges' | 'viewport' | 'noteView'>>,
   at = Date.now(),
 ) {
-  return db.boards.update(id, 'nodes' in changes || 'edges' in changes ? { ...changes, updatedAt: at } : changes)
+  const edited = 'nodes' in changes || 'edges' in changes
+  const written = db.boards.update(id, edited ? { ...changes, updatedAt: at } : changes)
+  if (edited) void written.then(() => logEdit('board', id), () => {})
+  return written
 }
 
 /**

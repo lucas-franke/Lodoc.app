@@ -20,7 +20,7 @@ When you open lodoc.app, your browser loads the app from its host (Cloudflare, o
 
 - **Notes, folders, boards and images:** in the browser's storage for lodoc.app (IndexedDB).
 - **Settings** like your look, sidebar width and the backup reminder: in the browser's local storage.
-- **Note history and Activity:** on this device only, and not part of backups.
+- **Note history and Activity:** on this device only, and not part of backups. With sync set up, Activity's list of changes (with this device's name) goes to your server too.
 
 Each browser and each device has its own notes. On Android and on computers, the installed app shares them with the browser it was installed from; on iPhone and iPad, the Home Screen app has its own. The two addresses, lodoc.app and the GitHub one, are separate sites to the browser, so they don't share notes either.
 

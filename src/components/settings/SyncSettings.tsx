@@ -4,6 +4,7 @@ import { SettingRow, SettingsPanel } from '@/components/settings/controls'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { renameDevice, useThisDevice } from '@/db/device'
 import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { connectSync, disconnectSync, getSyncConfig, syncNow, syncStatus, type SyncStatus } from '@/sync/runner'
@@ -72,6 +73,7 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
       <SettingRow label="Server" hint={user ? `${server} · as ${user}` : server} setting="syncServer">
         <Server className="size-4 text-muted-foreground" aria-hidden />
       </SettingRow>
+      <DeviceName />
       <SettingRow
         label="Status"
         hint={
@@ -110,6 +112,37 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
         </div>
       </SettingRow>
     </SettingsPanel>
+  )
+}
+
+/** This device's name, shown next to what was changed here in Activity on every device */
+function DeviceName() {
+  const device = useThisDevice()
+  // Starts afresh when the name changes elsewhere (another tab)
+  return <DeviceNameField key={device.name} saved={device.name} />
+}
+
+function DeviceNameField({ saved }: { saved: string }) {
+  const [name, setName] = useState(saved)
+  const commit = () => {
+    if (name.trim()) renameDevice(name)
+    else setName(saved)
+  }
+  return (
+    <SettingRow label="This device" hint="Activity on all your devices shows what was changed here under this name" htmlFor="sync-device" setting="syncDevice">
+      <Input
+        id="sync-device"
+        className="sm:w-56"
+        maxLength={60}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') setName(saved)
+        }}
+      />
+    </SettingRow>
   )
 }
 

@@ -2,10 +2,14 @@ import Dexie from 'dexie'
 import { nanoid } from 'nanoid'
 import { useSyncExternalStore } from 'react'
 import { db } from './db'
+import { thisDevice } from './device'
 import type { ActivityEntry } from './schema'
 
 // Activity: what changed (created, renamed, moved, …), what was deleted, and every message the app showed.
-// Only structural changes are logged, never typing. Kept on this device, not in backups.
+// Only structural changes are logged, not typing; with sync on, a note or board edited here gets one "Edited" line
+// per stretch of work, so the other devices can see what changed. Each line says which device it was made on.
+// Without sync it stays on this device; with sync, changes and deletions go to the server too (messages don't).
+// Never in backups.
 
 const KEEP_DAYS = 90
 const KEEP_ENTRIES = 500
@@ -21,7 +25,8 @@ export type ActivityItem = NonNullable<ActivityEntry['item']>
  * inside one that doesn't include the log), so logging can't hold up or break the change itself.
  */
 export function logActivity(entry: Omit<ActivityEntry, 'id' | 'at'>) {
-  const row: ActivityEntry = { id: nanoid(), at: Date.now(), ...entry }
+  const { id, name, type } = thisDevice()
+  const row: ActivityEntry = { id: nanoid(), at: Date.now(), device: { id, name, type }, ...entry }
   void Dexie.ignoreTransaction(() => db.activity.add(row)).catch(() => {
     // the log is a convenience; losing a line is fine
   })
@@ -29,6 +34,50 @@ export function logActivity(entry: Omit<ActivityEntry, 'id' | 'at'>) {
 
 /** Changes made to the notes: "Created", "Renamed", … */
 export const logChange = (text: string, item?: ActivityItem) => logActivity({ kind: 'change', text, item })
+
+export const EDITED = 'Edited'
+/** Edits this close together are one stretch of work: one "Edited" line */
+export const EDIT_STRETCH = 30 * 60 * 1000
+/** How often that line's time moves on while editing goes on (each move is sent to the server) */
+const EDIT_STEP = 60 * 1000
+
+let logEdits = false
+/** Edits are logged while sync is on, so other devices can see them; turned on and off by sync */
+export function setLogEdits(on: boolean) {
+  logEdits = on
+}
+
+/**
+ * What an edit does to the log, given the item's latest line: nothing (it was made here just now, or the line is
+ * fresh enough), move that "Edited" line's time on, or add a new line.
+ */
+export function editAction(latest: Pick<ActivityEntry, 'at' | 'kind' | 'text' | 'device'> | undefined, deviceId: string, now: number): 'skip' | 'bump' | 'add' {
+  if (!latest || latest.kind !== 'change' || latest.device?.id !== deviceId || now - latest.at > EDIT_STRETCH) return 'add'
+  if (latest.text === 'Created') return 'skip'
+  if (latest.text !== EDITED) return 'add'
+  return now - latest.at >= EDIT_STEP ? 'bump' : 'skip'
+}
+
+let editing: Promise<void> = Promise.resolve()
+
+/** A note's or board's content was edited here */
+export function logEdit(type: 'note' | 'board', id: string) {
+  if (!logEdits) return
+  // One at a time, so quick saves in a row find the line the one before made
+  editing = editing.then(() =>
+    Dexie.ignoreTransaction(async () => {
+      const item = type === 'note' ? await db.notes.get(id) : await db.boards.get(id)
+      if (!item) return
+      const title = item.title.trim() || (type === 'note' ? 'Untitled' : 'Untitled board')
+      const lines = await db.activity.where('item.id').equals(id).toArray()
+      const latest = lines.reduce<ActivityEntry | undefined>((a, b) => (!a || b.at > a.at ? b : a), undefined)
+      const now = Date.now()
+      const action = editAction(latest, thisDevice().id, now)
+      if (action === 'bump') await db.activity.update(latest!.id, { at: now, item: { type, id, title } })
+      else if (action === 'add') logChange(EDITED, { type, id, title })
+    }).catch(() => {}),
+  )
+}
 
 /** Moving into another folder (reordering within one isn't logged) */
 export function logMove(item: ActivityItem, from: string | null | undefined, to: string | null) {

@@ -115,6 +115,24 @@ describe('sync with CouchDB', () => {
     expect(server.docs.get('note:n1')?.deleted).toBe(true)
   })
 
+  it("carries Activity's lines, with the device they were made on", async () => {
+    const server = fakeCouch()
+    const a = device(server.couch)
+    const b = device(server.couch)
+    const line = { id: 'l1', at: 5, kind: 'change', text: 'Edited', item: { type: 'note', id: 'n1', title: 'Hello' }, device: { id: 'dev-a', name: 'Firefox on Windows', type: 'desktop' } }
+    a.table('note').set('n1', note('n1', 'Hello', 10))
+    a.table('activity').set('l1', line)
+    await a.sync()
+    expect(server.docs.get('activity:l1')?.doc).toMatchObject({ kind: 'activity', data: line })
+    await b.sync()
+    expect(b.table('activity').get('l1')).toEqual(line)
+    // A line's time moves on while editing goes on
+    b.table('activity').set('l1', { ...line, at: 9 })
+    await b.sync()
+    await a.sync()
+    expect(a.table('activity').get('l1')?.at).toBe(9)
+  })
+
   it('does nothing once both sides agree', async () => {
     const server = fakeCouch()
     const a = device(server.couch)
