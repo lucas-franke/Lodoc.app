@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid'
 import { addImageAsset, pruneAssets } from './assets'
-import { forgetItem, logChange, logMove, logRename } from './activity'
+import { forgetItem, logChange, logEdit, logMove, logRename } from './activity'
 import { db } from './db'
 import { coverAssetId, type Note } from './schema'
 import { keepVersion, versionDue } from './versions'
@@ -142,17 +142,18 @@ export async function discardLeftoverNotes(openId: string | null) {
  * the write (IndexedDB runs them in order, so the read sees the old state), kept in the background. The write
  * itself starts right away, so nothing waits on the history when the page is closing.
  */
-export function updateNote(id: string, changes: Partial<Pick<Note, 'title' | 'content'>>) {
+export function updateNote(id: string, changes: Partial<Pick<Note, 'title' | 'content'>>, { log = true } = {}) {
   const before = versionDue(id) ? db.notes.get(id) : undefined
   const written = db.notes.update(id, { ...changes, updatedAt: Date.now() })
   if (before) void keepVersion(id, { before })
+  if (log) void written.then(() => logEdit('note', id), () => {})
   return written
 }
 
 /** Renaming from a menu (titles typed on the page itself are edits, not logged as renames) */
 export async function renameNote(id: string, title: string) {
   const before = await db.notes.get(id)
-  await updateNote(id, { title: title.trim() })
+  await updateNote(id, { title: title.trim() }, { log: false })
   if (before) logRename({ type: 'note', id, title: noteTitle({ title: title.trim() }) }, noteTitle(before), before.createdAt)
 }
 

@@ -1,3 +1,4 @@
+import { setLogEdits } from '@/db/activity'
 import { onTableWrite } from '@/db/db'
 import { flushPendingSaves } from '@/lib/pending-saves'
 import { CouchError, createCouch, type Couch, type CouchConfig } from './couch'
@@ -66,7 +67,7 @@ export const syncStatus = {
 
 // ---- what changed here since the last round ----
 
-const KIND_OF_TABLE: Record<string, Kind> = { notes: 'note', folders: 'folder', boards: 'board', assets: 'asset' }
+const KIND_OF_TABLE: Record<string, Kind> = { notes: 'note', folders: 'folder', boards: 'board', assets: 'asset', activity: 'activity' }
 /** Records written here since the last round; 'all' compares every record (after start, or a whole table changed) */
 let dirty: Set<string> | 'all' = 'all'
 
@@ -221,6 +222,7 @@ function listen() {
 function begin(next: SyncConfig) {
   config = next
   couch = createCouch(next)
+  setLogEdits(true)
   dirty = 'all'
   listen()
   setStatus({ phase: 'idle', error: undefined, failed: undefined })
@@ -263,6 +265,7 @@ export async function disconnectSync() {
   if (saved) saveSyncConfig({ ...saved, password: undefined, enabled: false })
   config = null
   couch = null
+  setLogEdits(false)
   await forgetSyncState()
   localStorage.removeItem(LAST_SYNC_KEY)
   setStatus({ phase: 'off', lastSync: undefined, error: undefined, failed: undefined, skipped: undefined })
