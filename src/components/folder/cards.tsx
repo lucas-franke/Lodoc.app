@@ -39,7 +39,7 @@ export function CardShell({
   children: ReactNode
 }) {
   return (
-    <RowContextMenu entries={entries}>
+    <RowContextMenu entries={entries} title={title}>
       <div
         className={cn(
           'card-shell group/card relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-xs transition-colors hover:border-ring/60 hover:bg-accent/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/60',
@@ -66,6 +66,7 @@ export function CardShell({
             <RowDropdownMenu
               align="end"
               entries={entries}
+              title={title}
               trigger={
                 <Button variant="ghost" size="icon-xs" className="pointer-coarse:size-9" aria-label={`Actions for ${title}`}>
                   <MoreHorizontal />
