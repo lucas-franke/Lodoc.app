@@ -1,12 +1,14 @@
 import type { LucideIcon } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Slot } from 'radix-ui'
+import { ActionSheet } from '@/components/ActionSheet'
+import { tidyEntries } from '@/components/menu-entries'
 import {
   ContextMenu,
   ContextMenuCheckboxItem,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuSub,
@@ -19,7 +21,6 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,
@@ -47,17 +48,24 @@ export type MenuEntry =
       swatch?: string
     }
   | { type: 'separator' }
-  | { type: 'sub'; label: string; icon?: LucideIcon; entries: MenuEntry[] }
+  | {
+      type: 'sub'
+      label: string
+      icon?: LucideIcon
+      entries: MenuEntry[]
+      /**
+       * What the phone's sheet (ActionSheet) shows for it instead of `entries`, e.g. the folder picker of "Move to".
+       * `close` closes the sheet. The menus on wider screens keep to `entries`.
+       */
+      page?: (close: () => void) => ReactNode
+    }
 
-/** What a menu shows: its entries, and the name of a submenu laid out inline (see `inlineSubmenus`) */
-type ShownEntry = MenuEntry | { type: 'label'; label: string; icon?: LucideIcon }
 
 const parts = {
   context: {
     Item: ContextMenuItem,
     CheckboxItem: ContextMenuCheckboxItem,
     Shortcut: ContextMenuShortcut,
-    Label: ContextMenuLabel,
     Separator: ContextMenuSeparator,
     Sub: ContextMenuSub,
     SubTrigger: ContextMenuSubTrigger,
@@ -67,7 +75,6 @@ const parts = {
     Item: DropdownMenuItem,
     CheckboxItem: DropdownMenuCheckboxItem,
     Shortcut: DropdownMenuShortcut,
-    Label: DropdownMenuLabel,
     Separator: DropdownMenuSeparator,
     Sub: DropdownMenuSub,
     SubTrigger: DropdownMenuSubTrigger,
@@ -75,52 +82,12 @@ const parts = {
   },
 }
 
-/**
- * Drops what would be useless or look odd when entries are left out conditionally: submenus with
- * nothing in them, and separators at the start, at the end or twice in a row.
- */
-function tidyEntries<T extends ShownEntry>(entries: T[]): T[] {
-  const out: T[] = []
-  for (const entry of entries) {
-    if (entry.type === 'sub' && tidyEntries(entry.entries).length === 0) continue
-    if (entry.type === 'separator' && (out.length === 0 || out[out.length - 1].type === 'separator')) continue
-    out.push(entry)
-  }
-  while (out.length && out[out.length - 1].type === 'separator') out.pop()
-  return out
-}
-
-/**
- * Narrow screens have no room for a submenu beside the menu (on a phone "Move to" opened off the screen), so
- * a submenu's entries follow inline there: set apart by separators, under its name, indented one step.
- */
-function inlineSubmenus(entries: MenuEntry[]): ShownEntry[] {
-  return entries.flatMap((entry): ShownEntry[] =>
-    entry.type === 'sub'
-      ? [
-          { type: 'separator' },
-          { type: 'label', label: entry.label, icon: entry.icon },
-          ...entry.entries.map((e) => (e.type === 'item' ? { ...e, indent: (e.indent ?? 0) + 1 } : e)),
-          { type: 'separator' },
-        ]
-      : [entry],
-  )
-}
-
 export function MenuEntries({ entries: rawEntries, kind }: { entries: MenuEntry[]; kind: keyof typeof parts }) {
   const P = parts[kind]
-  const wide = useWideScreen()
-  const entries = tidyEntries(wide ? rawEntries : inlineSubmenus(rawEntries))
+  // Phones get a sheet instead (ActionSheet), where a submenu opens as a page of its own
+  const entries = tidyEntries(rawEntries)
   return entries.map((entry, i) => {
     if (entry.type === 'separator') return <P.Separator key={i} />
-    if (entry.type === 'label') {
-      return (
-        <P.Label key={i} className="flex items-center gap-1.5 [&_svg]:size-(--icon-sm)">
-          {entry.icon && <entry.icon aria-hidden />}
-          {entry.label}
-        </P.Label>
-      )
-    }
     if (entry.type === 'sub') {
       return (
         <P.Sub key={i}>
@@ -181,8 +148,18 @@ function keepMovedFocus(event: Event) {
  */
 const modal = () => !isTouchScreen()
 
-/** Wraps a row with a right-click menu; the same entries can be shown in a "…" dropdown. */
-export function RowContextMenu({ entries, children }: { entries: MenuEntry[]; children: ReactNode }) {
+/** Touch: holding a row this long opens its menu (as the right-click menu does on its own) */
+const LONG_PRESS = 700
+/** …unless the finger moves further than this first (scrolling) */
+const LONG_PRESS_SLOP = 10
+
+/**
+ * Wraps a row with a right-click menu; the same entries can be shown in a "…" dropdown.
+ * On phones it is a sheet from the bottom instead (ActionSheet), opened by a long press.
+ */
+export function RowContextMenu({ entries, title, children }: { entries: MenuEntry[]; title?: string; children: ReactNode }) {
+  const wide = useWideScreen()
+  if (!wide) return <SheetOnLongPress entries={entries} title={title}>{children}</SheetOnLongPress>
   return (
     <ContextMenu modal={modal()}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
@@ -193,15 +170,89 @@ export function RowContextMenu({ entries, children }: { entries: MenuEntry[]; ch
   )
 }
 
+/**
+ * Opens the sheet on a "contextmenu" event (a right click, Android's long press, or the one the sidebar's drag layer
+ * sends when a row is held still) and on a long press of its own, which iOS doesn't turn into "contextmenu".
+ */
+function SheetOnLongPress({ entries, title, children }: { entries: MenuEntry[]; title?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const press = useRef<{ x: number; y: number; timer: number } | null>(null)
+  // The finger lifting after a long press must not also follow the row's link
+  const swallowClick = useRef(0)
+  const cancel = () => {
+    if (press.current) window.clearTimeout(press.current.timer)
+    press.current = null
+  }
+  const show = () => {
+    cancel()
+    swallowClick.current = Date.now()
+    setOpen(true)
+  }
+  return (
+    <>
+      <Slot.Root
+        onContextMenu={(e: ReactMouseEvent) => {
+          e.preventDefault()
+          show()
+        }}
+        onPointerDown={(e: ReactPointerEvent) => {
+          if (e.pointerType === 'mouse') return
+          cancel()
+          press.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(show, LONG_PRESS) }
+        }}
+        onPointerMove={(e: ReactPointerEvent) => {
+          if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > LONG_PRESS_SLOP) cancel()
+        }}
+        onPointerUp={cancel}
+        onPointerCancel={cancel}
+        onClickCapture={(e: ReactMouseEvent) => {
+          if (Date.now() - swallowClick.current < 1000) {
+            e.preventDefault()
+            e.stopPropagation()
+          }
+        }}
+      >
+        {children}
+      </Slot.Root>
+      <ActionSheet open={open} onOpenChange={setOpen} entries={entries} title={title} />
+    </>
+  )
+}
+
 export function RowDropdownMenu({
   entries,
   trigger,
   align = 'start',
+  title,
 }: {
   entries: MenuEntry[]
   trigger: ReactNode
   align?: 'start' | 'end'
+  /** The sheet's heading on phones (what the menu is about) */
+  title?: string
 }) {
+  const wide = useWideScreen()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  if (!wide) {
+    return (
+      <>
+        <Slot.Root
+          aria-haspopup="dialog"
+          aria-expanded={sheetOpen}
+          data-state={sheetOpen ? 'open' : 'closed'}
+          onClick={(e: ReactMouseEvent) => {
+            // The "…" sits on a row or card that is a link itself
+            e.preventDefault()
+            e.stopPropagation()
+            setSheetOpen(true)
+          }}
+        >
+          {trigger}
+        </Slot.Root>
+        <ActionSheet open={sheetOpen} onOpenChange={setSheetOpen} entries={entries} title={title} />
+      </>
+    )
+  }
   return (
     <DropdownMenu modal={modal()}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
@@ -231,7 +282,14 @@ export function PointMenu({
   onClose: () => void
   returnFocus?: () => HTMLElement | null | undefined
 }) {
+  const wide = useWideScreen()
+  // Worked out once as it opens, and kept while the sheet slides away so it doesn't empty first
+  const [shown, setShown] = useState<{ at: typeof at; entries: MenuEntry[] }>({ at: null, entries: [] })
+  if (!wide && at !== shown.at) setShown({ at, entries: at ? entries() : shown.entries })
   const anchor: CSSProperties = { position: 'fixed', left: at?.x ?? 0, top: at?.y ?? 0, width: 0, height: 0, pointerEvents: 'none' }
+  if (!wide) {
+    return <ActionSheet open={!!at} onOpenChange={(open) => !open && onClose()} entries={shown.entries} title={label} />
+  }
   return (
     <DropdownMenu open={!!at} onOpenChange={(open) => !open && onClose()} modal={modal()}>
       {/* In the body: fixed to the screen whatever the page around the canvas does */}

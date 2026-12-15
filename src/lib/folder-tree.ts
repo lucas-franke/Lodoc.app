@@ -28,3 +28,41 @@ export function folderPath(folders: Folder[], folderId: string | null): Folder[]
   }
   return path
 }
+
+/** Folder names compare without case or surrounding spaces ("Projects" and " projects" are one folder) */
+const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
+
+/**
+ * Where a typed path like "Work/Projects/New" leads: the existing folders it walks through from the top and the
+ * names still to create below the last of them. Null when the path is empty or passes through a folder in `exclude`
+ * (a folder can't be moved into itself).
+ */
+export function resolveFolderPath(
+  folders: Folder[],
+  path: string,
+  exclude: Set<string> = new Set(),
+): { parentId: string | null; existing: Folder[]; missing: string[] } | null {
+  const names = path
+    .split('/')
+    .map((n) => n.trim())
+    .filter(Boolean)
+  if (!names.length) return null
+  const existing: Folder[] = []
+  let parentId: string | null = null
+  let i = 0
+  for (; i < names.length; i++) {
+    const match = sortFolders(folders.filter((f) => f.parentId === parentId)).find((f) => sameName(f.name, names[i]))
+    if (!match) break
+    if (exclude.has(match.id)) return null
+    existing.push(match)
+    parentId = match.id
+  }
+  return { parentId, existing, missing: names.slice(i) }
+}
+
+/** Folders whose name contains `query` (case ignored), in tree order */
+export function searchFolders(folders: Folder[], query: string): { folder: Folder; depth: number }[] {
+  const q = query.trim().toLocaleLowerCase()
+  if (!q) return []
+  return flattenFolders(folders).filter(({ folder }) => folder.name.toLocaleLowerCase().includes(q))
+}

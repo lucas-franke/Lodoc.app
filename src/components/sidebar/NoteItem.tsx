@@ -55,7 +55,7 @@ export function NoteItem({
   )
 
   return (
-    <RowContextMenu entries={entries}>
+    <RowContextMenu entries={entries} title={noteTitle(note)}>
       <div
         ref={setNodeRef}
         {...listeners}
@@ -101,6 +101,7 @@ export function NoteItem({
         <div className={rowActionsClass}>
           <RowDropdownMenu
             entries={entries}
+            title={noteTitle(note)}
             trigger={
               <Button variant="ghost" size="icon-xs" className={rowActionButtonClass} aria-label={`Actions for ${noteTitle(note)}`}>
                 <MoreHorizontal />

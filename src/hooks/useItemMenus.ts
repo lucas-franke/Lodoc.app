@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo } from 'react'
+import { createElement, useMemo } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -28,6 +28,7 @@ import { notify } from '@/lib/notify'
 import { openNoteHistory } from '@/lib/note-history'
 import { isInstalledApp, setCollectNoteId, useCollectNoteId } from '@/lib/collect'
 import type { MenuEntry } from '@/components/ItemMenu'
+import { FolderPicker } from '@/components/FolderPicker'
 import { db } from '@/db/db'
 import { holdKeyboard } from '@/lib/keyboard'
 import { boardTitle, createBoard, duplicateBoard, moveBoard, toggleBoardFavorite, toggleBoardPinned } from '@/db/boards'
@@ -63,7 +64,8 @@ function useAllFolders() {
 
 /**
  * "Move to…" submenu; `exclude` hides targets that are not allowed (the folder itself and its descendants).
- * Returns nothing when there is nowhere to move to (e.g. no folders yet), so the menu doesn't offer it.
+ * Menus leave it out when there is nowhere to move to (e.g. no folders yet). Phones show a folder picker in its
+ * place, with search and a way to create the folder, so it is always there.
  */
 function moveToEntries(
   folders: Folder[],
@@ -82,7 +84,23 @@ function moveToEntries(
       onSelect: () => onMove(folder.id),
     })),
   ]
-  return entries.length ? [{ type: 'sub', label: 'Move to', icon: FolderInput, entries }] : []
+  return [
+    {
+      type: 'sub',
+      label: 'Move to',
+      icon: FolderInput,
+      entries,
+      page: (close) =>
+        createElement(FolderPicker, {
+          current,
+          exclude,
+          onPick: (folderId: string | null) => {
+            close()
+            if (folderId !== current) onMove(folderId)
+          },
+        }),
+    },
+  ]
 }
 
 /**
