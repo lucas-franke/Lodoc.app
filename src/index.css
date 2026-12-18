@@ -331,10 +331,11 @@
   }
 }
 
-/* The format bar on touch screens (MobileFormatBar): a pill floating above the bottom of the page (and above the
-   on-screen keyboard), inset from the sides, scrolling sideways when the buttons don't fit. The fixed strip it sits
+/* The format bar on touch screens (MobileFormatBar): a bar floating above the bottom of the page (and above the
+   on-screen keyboard), inset from the sides, shaped like a board's tool bar (the chosen corners here; a pill in
+   Friendly, a slab in Tactile: styles/elements.css), scrolling sideways when the buttons don't fit. The fixed strip it sits
    in spans the page (on a tablet it starts beside the docked sidebar: App sets --main-left) but is see-through and
-   lets taps through around the pill. Below the sidebar overlay (z-30/40) and dialogs. */
+   lets taps through around the bar. Below the sidebar overlay (z-30/40) and dialogs. */
 .bn-mobile-formatting-toolbar.note-format-bar {
   z-index: 20;
   left: var(--main-left, 0px);
@@ -351,14 +352,15 @@
   width: 100%;
   max-width: none;
   overflow-x: auto;
-  padding-inline: 6px;
+  padding-inline: 4px;
   border: 1px solid var(--border);
-  border-radius: 9999px;
-  background-color: var(--popover);
-  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.35);
+  border-radius: var(--radius-xl);
+  background-color: var(--background);
+  /* Tailwind's shadow-md, as on the board's tool bar */
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   scrollbar-width: none;
 }
-/* On a tablet the pill is as wide as its buttons, in the middle (it still scrolls when they don't fit) */
+/* On a tablet the bar is as wide as its buttons, in the middle (it still scrolls when they don't fit) */
 @media (min-width: 48rem) and (min-height: 32rem), (min-width: 48rem) and (pointer: fine) {
   .bn-mobile-formatting-toolbar.note-format-bar .bn-toolbar {
     width: auto;
