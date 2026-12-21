@@ -25,3 +25,14 @@ export async function downloadFolderAsZip(id: string) {
     notify(message(error), { level: 'error', id: progress })
   }
 }
+
+export async function downloadAllAsZip() {
+  const progress = toast.loading('Preparing download…')
+  try {
+    const { downloadAllNotes } = await import('./export-markdown')
+    const count = await downloadAllNotes()
+    notify(`Downloaded ${count} note${count === 1 ? '' : 's'} as Markdown`, { level: 'success', id: progress })
+  } catch (error) {
+    notify(message(error), { level: 'error', id: progress })
+  }
+}

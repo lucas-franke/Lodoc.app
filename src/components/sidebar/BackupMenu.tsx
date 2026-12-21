@@ -1,6 +1,7 @@
-import { ArchiveRestore, Download, FileText, FolderInput, Settings, Upload } from 'lucide-react'
+import { ArchiveRestore, Cloud, Download, Settings, Upload } from 'lucide-react'
+import { useState } from 'react'
+import { ExportChoices, ImportChoices } from '@/components/BackupDialogs'
 import { AlertFilled } from '@/components/icons/AlertFilled'
-import { useImportFile } from '@/hooks/useImportFile'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,22 +9,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { exportBackup, useBackupStatus } from '@/hooks/useBackupStatus'
+import { useBackupStatus } from '@/hooks/useBackupStatus'
 import { openSettings } from '@/hooks/useRoute'
-import { emitAppEvent } from '@/lib/app-events'
 import { cn } from '@/lib/utils'
 
 /**
- * The sidebar footer's control for export and import: a row with where the backups stand. Grey while all is well;
- * amber with a filled alert icon once a backup is due (none yet, a week since the last, or the automatic
- * backup paused or failing), so it is noticed. Automatic backups and keeping data safe live in Settings → Backup.
+ * The sidebar footer's control for backups: a row with where they stand, and a short menu: Export…, Import… (each a
+ * dialog with every way out or in, Markdown included) and the settings. Only names in the menu; the dialogs and
+ * Settings say what each is for. Grey while all is well; amber with a filled alert icon once a backup is due (none
+ * yet, a week since the last, or the automatic backup paused or failing), so it is noticed. With the daily backup on
+ * the sync server, a cloud stands for it.
  */
 export function BackupMenu({ hasNotes }: { hasNotes: boolean }) {
-  const { auto, status, short, overdue, refresh } = useBackupStatus(hasNotes)
-  const importFile = useImportFile()
-  // Only while automatic backup is in use ("off" would just be noise)
-  const autoSummary =
-    auto.status === 'on' ? `Backing up to “${auto.folder}”` : auto.status === 'paused' ? 'Automatic backup paused' : null
+  const { status, short, overdue, refresh, onServer, synced } = useBackupStatus(hasNotes)
+  const [dialog, setDialog] = useState<'import' | 'export' | null>(null)
+  const show = (which: 'import' | 'export') => (open: boolean) => setDialog(open ? which : null)
 
   return (
     <>
@@ -45,6 +45,8 @@ export function BackupMenu({ hasNotes }: { hasNotes: boolean }) {
             {/* Filled, so it shows at this size; the "!" in the row's color */}
             {overdue ? (
               <AlertFilled aria-hidden className="size-(--icon) shrink-0 text-amber-700 dark:text-amber-300" markClassName="text-amber-100 dark:text-sidebar" />
+            ) : onServer ? (
+              <Cloud aria-hidden className="size-(--icon) shrink-0 text-muted-foreground friendly:text-peach" />
             ) : (
               <ArchiveRestore aria-hidden className="size-(--icon) shrink-0 text-muted-foreground friendly:text-peach" />
             )}
@@ -56,39 +58,21 @@ export function BackupMenu({ hasNotes }: { hasNotes: boolean }) {
             </span>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-64">
-          <DropdownMenuItem onSelect={() => void exportBackup()}>
-            <Download /> Export backup
+        <DropdownMenuContent side="top" align="start" className="w-56">
+          <DropdownMenuItem onSelect={() => setDialog('export')}>
+            <Download /> Export…
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={importFile.pick}>
-            <Upload /> Import backup…
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => emitAppEvent('import-markdown-files')}>
-            <FileText />
-            <span className="flex flex-col">
-              <span>Import Markdown…</span>
-              <span className="text-xs text-muted-foreground">.md files, or a .zip (e.g. a Notion export)</span>
-            </span>
-          </DropdownMenuItem>
-          {/* Folders can only be picked with a mouse-and-keyboard browser */}
-          <DropdownMenuItem className="pointer-coarse:hidden" onSelect={() => emitAppEvent('import-markdown-folder')}>
-            <FolderInput />
-            <span className="flex flex-col">
-              <span>Import a Markdown folder…</span>
-              <span className="text-xs text-muted-foreground">With its subfolders and images (e.g. an Obsidian vault)</span>
-            </span>
+          <DropdownMenuItem onSelect={() => setDialog('import')}>
+            <Upload /> Import…
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => openSettings('backup')}>
-            <Settings />
-            <span className="flex flex-col">
-              <span>Backup settings…</span>
-              {autoSummary && <span className="text-xs text-muted-foreground">{autoSummary}</span>}
-            </span>
+            <Settings /> Backup & sync settings…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {importFile.element}
+      <ExportChoices open={dialog === 'export'} onOpenChange={show('export')} synced={synced} />
+      <ImportChoices open={dialog === 'import'} onOpenChange={show('import')} synced={synced} />
     </>
   )
 }

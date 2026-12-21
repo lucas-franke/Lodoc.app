@@ -13,7 +13,7 @@ const LOCK = 'lodoc-sync'
 
 /**
  * Syncs once. Rejects when the server could not be reached, so that Background Sync tries again later; other
- * outcomes are noted in the log that Settings › Sync shows.
+ * outcomes are noted in the log that Settings › Backup & sync shows.
  */
 export async function backgroundRound(kind: BackgroundRun['kind']): Promise<void> {
   const config = await getMeta<CouchConfig & { enabled?: boolean }>(CONFIG_META_KEY).catch(() => undefined)

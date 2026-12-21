@@ -92,6 +92,17 @@ function device(couch: ReturnType<typeof fakeCouch>['couch']) {
 }
 
 describe('sync with CouchDB', () => {
+  it('leaves the backups on the server alone (server-backup.ts)', async () => {
+    const server = fakeCouch()
+    const a = device(server.couch)
+    server.write({ _id: 'backup:2026-12-21', createdAt: 1, device: 'Laptop' })
+    a.table('note').set('n1', note('n1', 'Hello', 10))
+    const result = await a.sync()
+    expect(result).toMatchObject({ pulled: 0, pushed: 1 })
+    expect(server.docs.get('backup:2026-12-21')?.rev.startsWith('1-')).toBe(true)
+    expect(await a.store.getState('backup:2026-12-21')).toBeUndefined()
+  })
+
   it('carries new notes, edits and deletions from one device to the other', async () => {
     const server = fakeCouch()
     const a = device(server.couch)

@@ -39,7 +39,7 @@ void discardLeftoverNotes(openNoteId ? decodeURIComponent(openNoteId) : null)
 void startAutoBackup()
 // Images added to notes before uploads were compressed are shrunk once, in the background
 void shrinkNoteImages()
-// Sync with the user's own server, if one is set up (Settings › Sync)
+// Sync with the user's own server, if one is set up (Settings › Backup & sync)
 void startSync().catch(() => undefined)
 // Note history: versions past their time, or of notes that are gone, are cleared a little after start
 window.setTimeout(() => void pruneVersions().catch(() => undefined), 5000)

@@ -10,6 +10,7 @@ import { useAutoBackup } from '@/lib/auto-backup'
 import { firstStepsStore, markStep, STEPS, type StepId } from '@/lib/first-steps'
 import { getLastExport } from '@/lib/project-file'
 import { useAppEvent } from '@/lib/app-events'
+import { syncStatus } from '@/sync/runner'
 
 const GUIDE_KEY = 'localnotes:guideNote'
 
@@ -51,6 +52,7 @@ export function useFirstSteps() {
   const { theme } = useTheme()
   const lookChanged = a.style !== DEFAULT_APPEARANCE.style || a.tint !== DEFAULT_APPEARANCE.tint || (theme !== undefined && theme !== 'system')
   const auto = useAutoBackup()
+  const onServer = useSyncExternalStore(syncStatus.subscribe, () => !!syncStatus.get().backup?.last)
 
   // What can be read off is remembered as soon as it is seen
   useEffect(() => {
@@ -59,8 +61,8 @@ export function useFirstSteps() {
     if (notes?.shape) markStep('shape')
     if (boards > 0) markStep('board')
     if (lookChanged) markStep('look')
-    if (auto.status !== 'off' || getLastExport() !== null) markStep('backup')
-  }, [stored.hidden, notes, boards, lookChanged, auto.status])
+    if (auto.status !== 'off' || getLastExport() !== null || onServer) markStep('backup')
+  }, [stored.hidden, notes, boards, lookChanged, auto.status, onServer])
   useAppEvent('backup-exported', backupDone)
 
   const steps = STEPS.map((step) => ({ ...step, done: has(step.id) }))
