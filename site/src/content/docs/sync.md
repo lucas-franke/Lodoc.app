@@ -44,6 +44,8 @@ Chosen with `HTTPS=…` in front of the command:
 
 Optional, on top of any of the above: add `TAILSCALE=1` (and log in once with the link it shows, or pass `TS_AUTHKEY=…`). Turn on **HTTPS Certificates** in the Tailscale admin console (*DNS*) first. The server is then also at `https://lodoc-sync.<tailnet>.ts.net`, for your devices with Tailscale, wherever they are. On those devices, use that address in Lodoc: it works at home too.
 
+Tailscale alone is enough, too: `HTTPS=none TAILSCALE=1` leaves nothing listening in your home network, and the server is only reachable through Tailscale's HTTPS address (every device needs the Tailscale app).
+
 ## With Docker instead
 
 Anywhere with Docker, `server/couchdb/docker-compose.yml` runs CouchDB on port 5984 of that machine:

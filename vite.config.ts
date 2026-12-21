@@ -60,6 +60,64 @@ async function receiveShare(request) {
   return Response.redirect(new URL('./?shared', self.registration.scope).href, 303)
 }
 
+// Background Sync / Periodic Background Sync (Chrome on Android): the browser wakes the worker while the app is closed.
+// The settings come from the small database the page mirrors them into (src/sync/config-store.ts: same names).
+// For now a run only checks that the server can be reached from here and logs it (Settings > Sync shows the log).
+function metaDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('lodoc-sync-meta', 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('kv')
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+async function metaGet(key) {
+  const db = await metaDb()
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction('kv', 'readonly').objectStore('kv').get(key)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+  } finally {
+    db.close()
+  }
+}
+async function metaSet(key, value) {
+  const db = await metaDb()
+  try {
+    await new Promise((resolve, reject) => {
+      const request = db.transaction('kv', 'readwrite').objectStore('kv').put(value, key)
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
+  } finally {
+    db.close()
+  }
+}
+async function backgroundRun(kind) {
+  const run = { kind, at: Date.now(), ok: false, status: 0 }
+  try {
+    const config = await metaGet('config')
+    if (!config || !config.enabled) return
+    const headers = {}
+    if (config.username) headers.Authorization = 'Basic ' + btoa(unescape(encodeURIComponent(config.username + ':' + (config.password || ''))))
+    const response = await fetch(config.url.replace(/[/]+$/, '') + '/' + config.db, { headers, credentials: 'omit', cache: 'no-store' })
+    run.status = response.status
+    run.ok = response.ok
+  } catch (error) {
+    run.error = String((error && error.message) || error)
+  }
+  const log = (await metaGet('probe-log').catch(() => [])) || []
+  await metaSet('probe-log', [run, ...log].slice(0, 10)).catch(() => undefined)
+}
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'lodoc-sync') event.waitUntil(backgroundRun('sync'))
+})
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'lodoc-pull') event.waitUntil(backgroundRun('periodic'))
+})
+
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method === 'POST' && new URL(request.url).pathname === new URL('./share', self.registration.scope).pathname) {
