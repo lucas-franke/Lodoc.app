@@ -11,6 +11,7 @@
 #                  address (DNS challenge through Cloudflare, so nothing needs to be reachable from outside). Trusted
 #                  by every device as it is. Needs DOMAIN=sync.example.com and CF_API_TOKEN=… (Zone:DNS:Edit).
 #   HTTPS=none     Plain HTTP on port 5984, for a reverse proxy you already run elsewhere (it provides the HTTPS).
+#                  With TAILSCALE=1 as well, nothing listens in your network at all: only Tailscale's HTTPS reaches it.
 # And optionally, in addition:
 #   TAILSCALE=1    also reachable away from home, on https://<name>.<tailnet>.ts.net (default 0)
 #   TS_AUTHKEY=…   log in to Tailscale without the browser link
@@ -54,7 +55,8 @@ add LODOC_DB lodoc
 
 # ---- CouchDB from Apache's repository ----
 # Behind Caddy or Tailscale it only listens on this container itself; without them, in the whole network
-if [ "$HTTPS" = none ]; then BIND_ADDRESS=0.0.0.0; else BIND_ADDRESS=127.0.0.1; fi
+# (HTTPS=none with TAILSCALE=1: only Tailscale's own HTTPS reaches it, so also only on this container)
+if [ "$HTTPS" = none ] && [ "$TAILSCALE" != 1 ]; then BIND_ADDRESS=0.0.0.0; else BIND_ADDRESS=127.0.0.1; fi
 . /etc/os-release
 curl -fsSL https://couchdb.apache.org/repo/keys.asc | gpg --dearmor --yes -o /usr/share/keyrings/couchdb-archive-keyring.gpg
 echo "deb [signed-by=/usr/share/keyrings/couchdb-archive-keyring.gpg] https://apache.jfrog.io/artifactory/couchdb-deb/ ${VERSION_CODENAME} main" \
@@ -193,7 +195,7 @@ if [ "$TAILSCALE" = 1 ]; then
   if [ -n "$NAME" ]; then ADDRESSES+=("https://${NAME}  (Tailscale, also away from home)"); else ADDRESSES+=("(Tailscale: see tailscale serve status)"); fi
 fi
 
-if [ "$HTTPS" = none ]; then
+if [ "$HTTPS" = none ] && [ "$TAILSCALE" != 1 ]; then
   ADDRESSES+=("http://${LAN_IP}:5984  (put your reverse proxy with HTTPS in front; Lodoc needs the HTTPS address)")
 fi
 
