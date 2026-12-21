@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid'
 import { useSyncExternalStore } from 'react'
 
-// This device, as Activity names it: an id that never changes and a name the person can change (Settings › Sync).
+// This device, as Activity names it: an id that never changes and a name the person can change (Settings › Backup & sync).
 // Every Activity line carries the device it was made on, so with sync the log shows which device changed what.
 
 export type DeviceType = 'desktop' | 'phone' | 'tablet' | 'service'

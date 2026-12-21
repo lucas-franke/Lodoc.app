@@ -7,6 +7,7 @@ import {
   Contrast,
   FilePlus,
   FileText,
+  FolderInput,
   Folder as FolderIcon,
   FolderPlus,
   Hash,
@@ -127,6 +128,10 @@ export function CommandPalette({
     { id: 'motion', label: reducedMotion() ? 'Turn reduced motion off' : 'Turn reduced motion on', icon: Waves, keywords: 'accessibility a11y animation', run: () => updateAppearance({ motion: reducedMotion() ? 'full' : 'reduce' }) },
     { id: 'export', label: 'Export backup', icon: ArchiveRestore, keywords: 'all notes save download file', run: async () => { await exportProject(); emitAppEvent('backup-exported') } },
     { id: 'import-markdown', label: 'Import Markdown files…', icon: FileText, keywords: 'obsidian notion md zip migrate move', run: () => emitAppEvent('import-markdown-files') },
+    // Folders can only be picked with a mouse-and-keyboard browser
+    ...(matchMedia('(pointer: fine)').matches
+      ? [{ id: 'import-markdown-folder', label: 'Import a Markdown folder…', icon: FolderInput, keywords: 'obsidian vault md migrate move', run: () => emitAppEvent('import-markdown-folder') }]
+      : []),
     { id: 'overview', label: 'Go to Overview', icon: LayoutGrid, keywords: 'home start', run: () => openNote(null) },
     { id: 'activity', label: 'Open Activity', icon: History, keywords: 'changes log history messages notifications', run: () => openActivity() },
     { id: 'trash', label: 'Open Trash', icon: Trash2, keywords: 'deleted restore activity', run: () => openActivity('trash') },

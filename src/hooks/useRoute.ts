@@ -47,7 +47,7 @@ export function useActivityTab(): ActivityTab | null {
 export const activityHash = (tab: ActivityTab = 'all') => (tab === 'all' ? '#/activity' : `#/activity/${tab}`)
 
 /** The sections of the Settings page, in the order of its section list (components/settings/sections.ts) */
-export const SETTINGS_SECTIONS = ['appearance', 'accessibility', 'backup', 'sync', 'shortcuts', 'about'] as const
+export const SETTINGS_SECTIONS = ['appearance', 'accessibility', 'backup', 'shortcuts', 'about'] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 /** The section shown at #/settings, or 'index' for the list of sections there on phones */
 export type SettingsTab = SettingsSection | 'index'
@@ -58,6 +58,8 @@ const SETTINGS_RE = new RegExp(`^#\\/settings(?:\\/(${SETTINGS_SECTIONS.join('|'
 const settingsTabOfHash = (): SettingsTab | null => {
   // Pages was a section of its own until it joined Appearance
   if (window.location.hash === '#/settings/pages') return 'appearance'
+  // Sync was a section of its own until it joined Backup
+  if (window.location.hash === '#/settings/sync') return 'backup'
   const m = SETTINGS_RE.exec(window.location.hash)
   return m ? ((m[1] as SettingsSection | undefined) ?? 'index') : null
 }

@@ -67,7 +67,7 @@ The browser only lets lodoc.app talk to your server if the server allows it. `se
 
 ## Connect Lodoc
 
-In Lodoc, open **Settings › Sync** and fill in:
+In Lodoc, open **Settings › Backup & sync** (also from **Backup & sync settings…** in the backup menu at the bottom of the sidebar) and fill in:
 
 - **Server address:** what the install printed, e.g. `https://192.168.1.50`
 - **Database:** `lodoc`
@@ -75,21 +75,34 @@ In Lodoc, open **Settings › Sync** and fill in:
 
 Choose **Connect and sync**. Do the same on your other devices. What each device already had is merged: connecting never deletes anything.
 
-If the browser asks whether lodoc.app may access devices on your local network, allow it. "The server could not be reached" usually means the device doesn't trust the certificate yet: open the server address in the browser once to see.
+If the browser asks whether lodoc.app may access devices on your local network, allow it. That question sometimes hides behind the address bar: while it is open, Lodoc waits. The form shows what it is doing, points to the question after a few seconds, and gives up after 20 seconds without an answer; **Cancel** stops sooner. "The server could not be reached" usually means the device doesn't trust the certificate yet: open the server address in the browser once to see.
+
+## Backups on your server
+
+With sync on, Lodoc also keeps a backup on your server every day: the first device that syncs on a day saves the same file as **Export… → Backup file** there, and the newest 14 are kept. That protects against what sync can't: a note deleted by mistake is deleted on every device, but yesterday's backup still has it. No folder on the computer is needed then.
+
+Under **Backups on your server** in **Settings › Backup & sync**:
+
+- **Back up every day** turns it off and on.
+- **Back up now** saves today's backup again, with everything as it is now.
+- **Show backups** lists them by date and device. **Restore…** opens the usual import, where you choose **Merge** or **Replace all…**.
+- Quicker: **Import…** in the backup menu at the bottom of the sidebar lists the latest five under *On your server*, and **Export…** has **Back up on your server now**.
+
+The backups sit in the same database, as `backup:2026-12-21` documents; sync itself leaves them alone. Proxmox's backups of the container keep them too.
 
 ## How syncing works
 
 - Each change goes to the server a moment after you make it, and from there to your other devices while Lodoc is open on them. When Lodoc opens or comes back to the front, it catches up.
-- On Android, with Lodoc installed from Chrome, it also syncs now and then while it is closed: when the phone has a network again after changes could not be sent, and every so often (Chrome decides when, at most about twice a day). There is no "sync when I get home": open Lodoc, and it catches up at once. *Settings › Sync* shows when it last synced in the background.
+- On Android, with Lodoc installed from Chrome, it also syncs now and then while it is closed: when the phone has a network again after changes could not be sent, and every so often (Chrome decides when, at most about twice a day). There is no "sync when I get home": open Lodoc, and it catches up at once. *Settings › Backup & sync* shows when it last synced in the background.
 - Offline, changes wait and go out once the server can be reached.
 - **Edited on two devices at once?** The newer edit is kept. For a note, the other version goes into the note's history (*History…* in the note's menu), so you can compare and bring it back. For a board, the newer change wins; for a folder, the change that reached the server first.
 - An edit beats a deletion: if one device deleted a note while another edited it, the note stays.
 - Synced: notes, folders, boards and their images, and Activity's list of changes. Not synced: your look and other settings, Activity's messages, the Trash and note history, which stay on each device.
-- **Who changed what:** while sync is on and you use more than one device, each line in *Activity* says which device the change was made on, and you can show one device's changes only. With sync on, editing a note or board also adds an "Edited" line (one per stretch of work), so you can see which notes another device changed. Name this device in *Settings › Sync*.
+- **Who changed what:** while sync is on and you use more than one device, each line in *Activity* says which device the change was made on, and you can show one device's changes only. With sync on, editing a note or board also adds an "Edited" line (one per stretch of work), so you can see which notes another device changed. Name this device in *Settings › Backup & sync*.
 
 ## Good to know
 
 - Your password is kept in the browser on each device, so Lodoc can sync without asking again. Use the separate Lodoc account, not the CouchDB admin.
 - The data on your server isn't encrypted beyond HTTPS: keep the server in your home network (and Tailscale, if you use it), not open to the internet.
 - On iPhone and iPad, the Home Screen app only syncs while it is open: iOS doesn't let web apps run in the background. The same goes for computers.
-- Keep making backups (*Settings › Backup & import*). Sync copies mistakes too: a note deleted on one device goes on all of them, though it stays in the Trash of the device it was deleted on.
+- Sync copies mistakes too: a note deleted on one device goes on all of them, though it stays in the Trash of the device it was deleted on. That's what the [daily backups on your server](#backups-on-your-server) are for.

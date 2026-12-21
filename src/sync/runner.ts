@@ -1,11 +1,14 @@
 import { setLogEdits } from '@/db/activity'
 import { onTableWrite } from '@/db/db'
+import { thisDevice } from '@/db/device'
 import { flushPendingSaves } from '@/lib/pending-saves'
+import { buildProjectBlob } from '@/lib/project-file'
 import { disablePeriodicBackgroundSync, enablePeriodicBackgroundSync, requestBackgroundSync } from './background-register'
 import { mirrorSyncConfig, targetOf } from './config-store'
-import { CouchError, createCouch, type Couch, type CouchConfig } from './couch'
+import { anySignal, CouchError, createCouch, type Couch, type CouchConfig } from './couch'
 import { forgetSyncState, isApplyingRemote, dbHooks, dexieStore, setSyncTarget } from './db-store'
 import { docId, syncOnce, type Kind, type SyncResult } from './engine'
+import { backupDay, backUpToServer, downloadServerBackup, listServerBackups, type ServerBackup } from './server-backup'
 
 // When sync runs: soon after something is edited, when the app opens or comes back to the front, when the device is
 // online again, and whenever the server's changes feed (held open as a long poll, as LiveSync does) says another
@@ -13,9 +16,13 @@ import { docId, syncOnce, type Kind, type SyncResult } from './engine'
 
 const CONFIG_KEY = 'lodoc:sync'
 const LAST_SYNC_KEY = 'lodoc:sync:last'
+/** The backup that stands on the server for the last day one was made (ServerBackup) */
+const SERVER_BACKUP_KEY = 'lodoc:server-backup'
 
 export interface SyncConfig extends CouchConfig {
   enabled: boolean
+  /** A backup on the server once a day (server-backup.ts); on unless turned off */
+  serverBackup?: boolean
 }
 
 export type SyncPhase = 'off' | 'idle' | 'syncing' | 'offline' | 'error'
@@ -29,6 +36,8 @@ export interface SyncStatus {
   failed?: SyncResult['failed']
   /** Documents from a newer Lodoc that this one leaves alone */
   skipped?: number
+  /** The daily backup on the server: the latest one known here, whether one is being made, and what went wrong */
+  backup?: { last?: ServerBackup; busy?: boolean; error?: string }
 }
 
 // ---- settings ----
@@ -53,7 +62,20 @@ function saveSyncConfig(config: SyncConfig | null) {
 
 // ---- status (for useSyncExternalStore) ----
 
-let status: SyncStatus = { phase: 'off', lastSync: Number(localStorage.getItem(LAST_SYNC_KEY)) || undefined }
+function readLastServerBackup(): ServerBackup | undefined {
+  try {
+    const raw = localStorage.getItem(SERVER_BACKUP_KEY)
+    return raw ? (JSON.parse(raw) as ServerBackup) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+let status: SyncStatus = {
+  phase: 'off',
+  lastSync: Number(localStorage.getItem(LAST_SYNC_KEY)) || undefined,
+  backup: { last: readLastServerBackup() },
+}
 const statusListeners = new Set<() => void>()
 function setStatus(next: Partial<SyncStatus>) {
   status = { ...status, ...next }
@@ -150,6 +172,8 @@ async function round() {
     setStatus({ phase: 'idle', lastSync: now, error: undefined, failed: result.failed, skipped: result.skipped })
     // Refused documents are tried again next time
     if (result.failed.length) markDirty(result.failed.map((f) => f.id))
+    // Up to date with the server: a good moment for the day's backup there (after the lock: it isn't sync state)
+    queueMicrotask(() => void backUpOnServer().catch(() => undefined))
   } catch (error) {
     markDirty(keys === 'all' ? 'all' : [...keys])
     reportError(error)
@@ -247,20 +271,98 @@ export async function startSync() {
   begin(saved)
 }
 
+/** What connecting is doing: reaching the server, then checking the account (the first round runs afterwards) */
+export type ConnectStep = 'reach' | 'login'
+
 /**
  * Checks the server (creating the database if the account may), then syncs with it from now on. What is on this
- * device and what is on the server are merged: nothing is deleted on either side by connecting.
+ * device and what is on the server are merged: nothing is deleted on either side by connecting. Each request gives up
+ * when the server doesn't answer (couch.ts), and `signal` cancels; both before anything is saved.
  */
-export async function connectSync(next: CouchConfig): Promise<void> {
-  const candidate = createCouch(next)
+export async function connectSync(next: CouchConfig, { signal, onStep }: { signal?: AbortSignal; onStep?: (step: ConnectStep) => void } = {}): Promise<void> {
+  const candidate = createCouch(next, signal ? (input, init) => fetch(input, { ...init, signal: init?.signal ? anySignal([init.signal, signal]) : signal }) : undefined)
+  onStep?.('reach')
   await candidate.ensure()
+  signal?.throwIfAborted()
+  onStep?.('login')
   await candidate.info()
+  signal?.throwIfAborted()
   stopWatching()
-  const saved: SyncConfig = { ...next, url: next.url.trim().replace(/\/+$/, ''), db: next.db.trim(), enabled: true }
+  const previous = getSyncConfig()
+  const saved: SyncConfig = {
+    ...next,
+    url: next.url.trim().replace(/\/+$/, ''),
+    db: next.db.trim(),
+    enabled: true,
+    serverBackup: previous?.serverBackup ?? true,
+  }
   saveSyncConfig(saved)
   await setSyncTarget(targetOf(saved))
   begin(saved)
   await syncNow()
+}
+
+// ---- the daily backup on the server ----
+
+let backingUp: Promise<ServerBackup | undefined> | null = null
+/** After a failed backup, the next try waits (rounds run often) */
+let backupRetryAt = 0
+const BACKUP_RETRY = 30 * 60_000
+
+/**
+ * Makes the day's backup on the server if it is due (once a day, by whichever device gets there first), or now with
+ * `force` (Back up now). Resolves with the backup that stands, or undefined when there is nothing to do.
+ */
+export function backUpOnServer({ force = false } = {}): Promise<ServerBackup | undefined> {
+  if (!config?.enabled || !couch) return Promise.resolve(undefined)
+  if (!force) {
+    if (config.serverBackup === false || Date.now() < backupRetryAt) return Promise.resolve(undefined)
+    if (status.backup?.last?.day === backupDay(Date.now())) return Promise.resolve(undefined)
+  }
+  if (backingUp) return backingUp
+  const server = couch
+  setStatus({ backup: { ...status.backup, busy: true } })
+  backingUp = (async () => {
+    try {
+      const run = () => backUpToServer(server, { build: buildProjectBlob, device: thisDevice().name, force })
+      // One tab at a time (they share the day)
+      const last = await (navigator.locks ? navigator.locks.request('lodoc-server-backup', run) : run())
+      localStorage.setItem(SERVER_BACKUP_KEY, JSON.stringify(last))
+      backupRetryAt = 0
+      setStatus({ backup: { last } })
+      return last
+    } catch (error) {
+      backupRetryAt = Date.now() + BACKUP_RETRY
+      setStatus({ backup: { last: status.backup?.last, error: error instanceof Error ? error.message : String(error) } })
+      throw error
+    } finally {
+      backingUp = null
+    }
+  })()
+  return backingUp
+}
+
+/** Turns the daily backup on the server on or off */
+export function setServerBackup(on: boolean) {
+  const saved = getSyncConfig()
+  if (!saved) return
+  const next = { ...saved, serverBackup: on }
+  saveSyncConfig(next)
+  if (config) config = { ...config, serverBackup: on }
+  setStatus({ backup: { last: status.backup?.last } })
+  if (on) void backUpOnServer().catch(() => undefined)
+}
+
+/** The backups on the server, newest first (sync must be set up) */
+export function listBackupsOnServer(): Promise<ServerBackup[]> {
+  return couch ? listServerBackups(couch) : Promise.resolve([])
+}
+
+/** A backup from the server as a file, for the usual import */
+export async function downloadBackupFromServer(backup: ServerBackup): Promise<File> {
+  if (!couch) throw new Error('Sync is not set up')
+  const blob = await downloadServerBackup(couch, backup.id)
+  return new File([blob], `lodoc-${backup.day}.json`, { type: 'application/json' })
 }
 
 /** Stops syncing. The notes stay on this device and on the server; connecting again merges them afresh. */
@@ -278,5 +380,6 @@ export async function disconnectSync() {
   setLogEdits(false)
   await forgetSyncState()
   localStorage.removeItem(LAST_SYNC_KEY)
-  setStatus({ phase: 'off', lastSync: undefined, error: undefined, failed: undefined, skipped: undefined })
+  localStorage.removeItem(SERVER_BACKUP_KEY)
+  setStatus({ phase: 'off', lastSync: undefined, error: undefined, failed: undefined, skipped: undefined, backup: {} })
 }

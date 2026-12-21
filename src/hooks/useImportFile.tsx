@@ -4,8 +4,9 @@ import { notify } from '@/lib/notify'
 import { currentContents, nothingToLose, readProjectFile, type ProjectFile } from '@/lib/project-file'
 
 /**
- * Importing a backup file: `pick()` opens the file chooser (call it from a click), and `element` (render it
- * once) holds the hidden file input and the dialog that asks how to import what was picked.
+ * Importing a backup file: `pick()` opens the file chooser (call it from a click), `open(file)` takes one from
+ * elsewhere (a backup on the sync server), and `element` (render it once) holds the hidden file input and the dialog
+ * that asks how to import what was picked.
  */
 export function useImportFile() {
   const [importing, setImporting] = useState<ProjectFile | null>(null)
@@ -39,5 +40,5 @@ export function useImportFile() {
       <ImportDialog project={importing} onClose={() => setImporting(null)} />
     </>
   )
-  return { pick: () => input.current?.click(), element }
+  return { pick: () => input.current?.click(), open: onFile, element }
 }

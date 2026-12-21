@@ -19,7 +19,7 @@ before.
 | `src/sync/memory-store.ts`, `*.test.ts` | Tests: the engine against a fake CouchDB; one integration test against a real server |
 | `src/db/db.ts` | Database version 7 (two new tables) and a middleware that announces writes |
 | `src/db/versions.ts`, `NoteEditor.tsx` | Telling an open editor that its note was replaced from outside, without saving it back |
-| `src/components/settings/SyncSettings.tsx` | *Settings › Sync* (plus wiring in the settings files) |
+| `src/components/settings/SyncSettings.tsx` | The server part of *Settings › Backup & sync* (the overview is in `BackupSettings.tsx`) |
 | `server/couchdb/` | Server setup: Docker Compose, or a script for a Proxmox LXC / any Debian 12 box |
 | `site/src/content/docs/sync.md`, `privacy.md` | User docs |
 
@@ -56,6 +56,21 @@ Deleting a record deletes its document. CouchDB keeps a tombstone, so other devi
 
 Not synced: settings and the look, Activity's messages, the Trash, and note history. These are per device by design,
 and the history is where conflict losers go (see below).
+
+### Daily backups (`backup:<day>`)
+
+Sync mirrors deletions, so the server also keeps backups (`src/sync/server-backup.ts`). After a successful round, the
+runner calls `backUpOnServer()`: once a day (local date), the first device to get there writes `backup:2026-12-21`
+(`createdAt`, `device`) and then the backup file (`buildProjectBlob()`, the same as Export backup) as its attachment
+`lodoc.json`. The file goes as an attachment so it doesn't count against `max_document_size` and needs no base64. A
+device that finds today's document with its file keeps it (a 409 while creating it means another device was quicker);
+one without the file (an upload that broke off) gets it finished. *Back up now* replaces the day's file. The newest 14
+are kept (`pruneServerBackups`, deletions through `_bulk_docs`). After a failed try the next one waits 30 minutes.
+
+`parseDocId` knows no `backup` kind, so `pull` and `push` leave these documents alone; a test in `engine.test.ts`
+checks this. Settings lists them (`_all_docs` over the `backup:` range) and restores one through the usual import
+dialog (merge or replace). On by default; `serverBackup: false` in the sync settings turns it off. Only the app makes
+them, not the service worker: the backup file needs the look from `localStorage`.
 
 ### Activity across devices
 
@@ -165,7 +180,7 @@ There is no trigger for "on the home network". The round (`background.ts`) is th
 `db-store.ts`, everything compared, `dirty: 'all'`), under the same Web Lock. It runs only when no window is open
 (`clients.matchAll`): an open app syncs by itself, and an open editor would not learn about notes changed from the
 worker. The worker has no `localStorage`, so the settings are mirrored into a small IndexedDB of their own
-(`config-store.ts`, database `lodoc-sync-meta`), which also keeps a log of the last runs for Settings › Sync.
+(`config-store.ts`, database `lodoc-sync-meta`), which also keeps a log of the last runs for Settings › Backup & sync.
 
 Built separately: `vite.sw.config.ts` bundles `src/sync/sw-entry.ts` into one script before the app's build, and the
 `serviceWorker()` plugin in `vite.config.ts` emits it as `sync-worker-<hash>.js`, lists it for the offline copy and
@@ -187,7 +202,8 @@ deleted (`dropEmptyOverviewCopies`), so the overview doesn't end up with two.
 
 ## Connect and disconnect
 
-- **Connect** checks the server (`ensure` creates the database if the account may, then `info`), saves the settings in
+- **Connect** checks the server (`ensure` creates the database if the account may, then `info`), reporting each step to
+  the form (`onStep`: reaching the server, checking the account) and cancellable (`signal`). It saves the settings in
   `localStorage` (`lodoc:sync`), and runs a full round. With no stored state, every local record counts as changed and
   every server document as new, so the two sides are **merged**: nothing is deleted by connecting. Records that exist on
   both sides with different content go through the conflict rule.
@@ -205,7 +221,12 @@ The docs tell users to use a separate, non-admin account.
 - **CORS**: the server must allow the page's origin and the `Authorization` header, and answer preflights.
   `server/couchdb/lodoc.ini` does this for `https://lodoc.app` and `http://localhost:5173`. It also requires a valid user
   for everything, and raises the document size limit for notes with images.
-- Chrome may ask whether lodoc.app may access devices on the local network. The docs tell users to allow it.
+- Chrome may ask whether lodoc.app may access devices on the local network. While that question is open (or hidden
+  behind the address bar), the first `fetch` simply waits. So every read in `couch.ts` gives up after 20 s without an
+  answer (`ANSWER_TIMEOUT`, until the response starts; a long poll gets its own timeout plus 15 s; writes, which may
+  carry images, have none) with a message that names the prompt. The form shows the step it is on, mentions the
+  prompt after 5 s, and offers Cancel. It also checks the address and the database name before sending anything
+  (`check-server.ts`).
 
 `server/couchdb/install-lxc.sh` (Debian 12, e.g. a Proxmox LXC made by `proxmox-create-lxc.sh`) installs CouchDB from
 Apache's repository, bound to localhost, and puts [Caddy](https://caddyserver.com/) in front for HTTPS in one of three
@@ -227,6 +248,10 @@ with the Docker setup.
   two devices, nothing to do once both sides agree, a conflict with the loser handed over, edit-beats-delete, the same
   record imported on two devices (no conflict), images with their bytes, leaving unreadable documents alone, reading the
   feed in pages and resuming, looking only at dirty records, and the stable fingerprint.
+- `src/sync/server-backup.test.ts`: one backup a day across devices, *Back up now*, finishing a broken-off upload,
+  keeping the newest 14.
+- `src/sync/couch.test.ts`: the answer timeout, cancelling, and the long poll's longer wait.
+- `src/sync/check-server.test.ts`: the form's checks.
 - `src/sync/couch.integration.test.ts`: two devices syncing through a real server, with an image and a conflict.
   Skipped unless `COUCHDB_URL` is set:
 

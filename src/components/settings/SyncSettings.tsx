@@ -1,61 +1,62 @@
-import { CloudOff, ExternalLink, Loader2, RefreshCw, Server, Unplug } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react'
-import { SettingRow, SettingsPanel } from '@/components/settings/controls'
+import { CloudOff, CloudUpload, ExternalLink, History, Loader2, RefreshCw, RotateCcw, Server, Unplug, X } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { SettingRow, SettingsPanel, SwitchRow } from '@/components/settings/controls'
+import { describeServerBackup, formatSize, useSyncState } from '@/components/settings/sync-state'
+import { checkServerInput } from '@/sync/check-server'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { renameDevice, useThisDevice } from '@/db/device'
-import { formatRelative } from '@/lib/format'
+import { formatDateTime, formatRelative } from '@/lib/format'
+import { notify } from '@/lib/notify'
 import { cn } from '@/lib/utils'
 import { readBackgroundRuns, type BackgroundRun } from '@/sync/config-store'
-import { connectSync, disconnectSync, getSyncConfig, syncNow, syncStatus, type SyncStatus } from '@/sync/runner'
+import {
+  backUpOnServer,
+  connectSync,
+  disconnectSync,
+  downloadBackupFromServer,
+  getSyncConfig,
+  listBackupsOnServer,
+  setServerBackup,
+  syncNow,
+  type ConnectStep,
+  type SyncStatus,
+} from '@/sync/runner'
+import { KEEP_SERVER_BACKUPS, type ServerBackup } from '@/sync/server-backup'
 
 /** Buttons in a row: outlined at 3:1 like every control here */
 const OUTLINE = 'border-control-border'
 
+/** A clock for "2 minutes ago" that moves on by itself */
+function useNow(every = 30_000) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), every)
+    return () => window.clearInterval(timer)
+  }, [every])
+  return now
+}
+
 /**
- * Settings › Sync: notes, boards and images shared between devices through a CouchDB server the user runs
- * (at home, on a Raspberry Pi, a NAS or a rented server), in the way Obsidian's LiveSync works. Off until set up.
+ * Settings › Backup & sync, the server part: notes, boards and images shared between devices through a CouchDB the
+ * user runs (at home, on a Raspberry Pi, a NAS or a rented server), as Obsidian's LiveSync does, and a backup there
+ * every day. Off until set up. `importFile` restores a backup from the server through the usual import.
  */
-export function SyncSettings() {
-  const status = useSyncExternalStore(syncStatus.subscribe, syncStatus.get)
-  const config = getSyncConfig()
-  const on = status.phase !== 'off' && !!config?.enabled
-
-  return (
-    <div className="space-y-8">
-      {on ? <Connected status={status} server={`${config!.url}/${config!.db}`} user={config!.username} /> : <ConnectForm />}
-
-      <SettingsPanel title="How it works">
-        <div className="space-y-2 px-4 py-3 text-sm text-muted-foreground">
-          <p>
-            Lodoc keeps working on this device as before. With a server set up, every change is also sent to your own{' '}
-            <a className="underline underline-offset-2" href="https://couchdb.apache.org/" target="_blank" rel="noreferrer">
-              CouchDB
-            </a>{' '}
-            and from there to your other devices, a moment after you make it. Offline, changes wait and go when the
-            server can be reached again.
-          </p>
-          <p>
-            When a note was edited on two devices at once, the newer edit is kept and the other one goes into the note's
-            history. The server can be at home only (in your network) or reachable from anywhere; either way it needs HTTPS
-            and must allow this site (CORS).
-          </p>
-          <a className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2" href="./docs/sync/">
-            Setting up a server <ExternalLink className="size-3.5" />
-          </a>
-        </div>
-      </SettingsPanel>
-    </div>
+export function ServerSync({ importFile }: { importFile: (file: File) => Promise<void> }) {
+  const { status, config, on, serverBackup } = useSyncState()
+  return on ? (
+    <>
+      <Connected status={status} server={`${config!.url}/${config!.db}`} user={config!.username} />
+      <ServerBackups status={status} enabled={serverBackup} importFile={importFile} />
+    </>
+  ) : (
+    <ConnectForm />
   )
 }
 
 function Connected({ status, server, user }: { status: SyncStatus; server: string; user?: string }) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
+  const now = useNow()
   const [busy, setBusy] = useState(false)
   // What the service worker synced on its own while the app was closed, newest first
   const [runs, setRuns] = useState<BackgroundRun[]>([])
@@ -70,7 +71,7 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
     status.phase === 'syncing'
       ? 'Syncing…'
       : status.phase === 'offline'
-        ? 'Waiting for the server: changes are sent once it can be reached'
+        ? `Waiting for the server: changes are sent once it can be reached${status.error ? `. ${status.error}` : ''}`
         : status.phase === 'error'
           ? status.error
           : status.lastSync
@@ -78,7 +79,7 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
             : 'Connected'
 
   return (
-    <SettingsPanel title="Your own server">
+    <SettingsPanel title="Your own server" hint="Your notes on all your devices">
       <SettingRow label="Server" hint={user ? `${server} · as ${user}` : server} setting="syncServer">
         <Server className="size-4 text-muted-foreground" aria-hidden />
       </SettingRow>
@@ -140,6 +141,109 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
   )
 }
 
+/** The daily backups on the server: on or off, the latest one, and the list to restore from */
+function ServerBackups({ status, enabled, importFile }: { status: SyncStatus; enabled: boolean; importFile: (file: File) => Promise<void> }) {
+  const now = useNow()
+  const backup = status.backup ?? {}
+  const [list, setList] = useState<ServerBackup[] | null>(null)
+  const [loading, setLoading] = useState<string | null>(null)
+
+  const showList = () => {
+    setLoading('list')
+    listBackupsOnServer()
+      .then(setList)
+      .catch((error: unknown) => notify(error instanceof Error ? error.message : String(error), { level: 'error' }))
+      .finally(() => setLoading(null))
+  }
+  const restore = async (item: ServerBackup) => {
+    setLoading(item.id)
+    try {
+      await importFile(await downloadBackupFromServer(item))
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error), { level: 'error' })
+    } finally {
+      setLoading(null)
+    }
+  }
+
+  return (
+    <SettingsPanel title="Backups on your server" hint="Sync mirrors every change, deletions too. A backup a day lets you go back.">
+      <SwitchRow
+        id="server-backup"
+        label="Back up every day"
+        hint={`Once a day, by whichever device syncs first. The newest ${KEEP_SERVER_BACKUPS} are kept.`}
+        checked={enabled}
+        onChange={setServerBackup}
+        setting="serverBackup"
+      />
+      <SettingRow
+        label="Latest backup"
+        hint={
+          <span className={cn(backup.error && 'text-(--warning)')} data-server-backup-status role="status">
+            {backup.busy
+              ? 'Backing up…'
+              : backup.error
+                ? `Could not back up: ${backup.error}`
+                : backup.last
+                  ? describeServerBackup(backup.last, now)
+                  : enabled
+                    ? 'Comes with the next sync'
+                    : 'None yet'}
+          </span>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className={OUTLINE}
+            disabled={backup.busy}
+            onClick={() =>
+              void backUpOnServer({ force: true }).then(
+                () => {
+                  notify('Backed up on your server', { level: 'success' })
+                  // The new backup shows in an open list
+                  if (list) void listBackupsOnServer().then(setList, () => undefined)
+                },
+                () => undefined,
+              )
+            }
+          >
+            {backup.busy ? <Loader2 className="animate-spin" /> : <CloudUpload />} Back up now
+          </Button>
+          {list ? (
+            <Button variant="ghost" size="sm" onClick={() => setList(null)}>
+              <X /> Hide backups
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" className={OUTLINE} disabled={loading === 'list'} onClick={showList}>
+              {loading === 'list' ? <Loader2 className="animate-spin" /> : <History />} Show backups
+            </Button>
+          )}
+        </div>
+      </SettingRow>
+      {list &&
+        (list.length ? (
+          list.map((item) => (
+            <SettingRow
+              key={item.id}
+              label={formatDateTime(item.createdAt || Date.parse(item.day))}
+              hint={[item.device && `by ${item.device}`, formatSize(item.size)].filter(Boolean).join(' · ')}
+            >
+              <Button variant="outline" size="sm" className={OUTLINE} disabled={!!loading} onClick={() => void restore(item)}>
+                {loading === item.id ? <Loader2 className="animate-spin" /> : <RotateCcw />} Restore…
+              </Button>
+            </SettingRow>
+          ))
+        ) : (
+          <SettingRow label="No backups on the server yet" hint="The first one is made with the next sync.">
+            {null}
+          </SettingRow>
+        ))}
+    </SettingsPanel>
+  )
+}
+
 /** This device's name, shown next to what was changed here in Activity on every device */
 function DeviceName() {
   const device = useThisDevice()
@@ -171,62 +275,115 @@ function DeviceNameField({ saved }: { saved: string }) {
   )
 }
 
+const STEP_TEXT: Record<ConnectStep, string> = { reach: 'Reaching the server…', login: 'Checking the name and password…' }
+/** After this long reaching the server, the most likely reasons are shown */
+const SLOW_HINT = 5000
+
 function ConnectForm() {
   const saved = getSyncConfig()
   const [url, setUrl] = useState(saved?.url ?? '')
   const [db, setDb] = useState(saved?.db ?? 'lodoc')
   const [username, setUsername] = useState(saved?.username ?? '')
   const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState<ConnectStep | null>(null)
+  // The step that has been running a while (set by a timer)
+  const [slowStep, setSlowStep] = useState<ConnectStep | null>(null)
+  const slow = step === 'reach' && slowStep === 'reach'
   const [error, setError] = useState<string | null>(null)
+  const cancel = useRef<AbortController | null>(null)
+
+  // Reaching the server takes long: say why that may be (mostly the browser's question about the local network)
+  useEffect(() => {
+    if (!step) return
+    const timer = window.setTimeout(() => setSlowStep(step), SLOW_HINT)
+    return () => window.clearTimeout(timer)
+  }, [step])
+  useEffect(() => () => cancel.current?.abort(), [])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!/^https?:\/\//i.test(url.trim())) {
-      setError('The address starts with https:// (for example https://192.168.1.50)')
+    const problem = checkServerInput(url, db)
+    if (problem) {
+      setError(problem)
       return
     }
-    if (location.protocol === 'https:' && /^http:\/\//i.test(url.trim()) && !/^http:\/\/(localhost|127\.0\.0\.1)/i.test(url.trim())) {
-      setError('This page is on HTTPS, so the browser only lets it talk to a server on HTTPS too, also at home. The setup guide shows how your server gets it.')
-      return
-    }
-    setBusy(true)
+    const controller = new AbortController()
+    cancel.current = controller
     setError(null)
-    connectSync({ url, db: db || 'lodoc', username: username || undefined, password: password || undefined })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-      .finally(() => setBusy(false))
+    setSlowStep(null)
+    setStep('reach')
+    connectSync({ url, db: db || 'lodoc', username: username || undefined, password: password || undefined }, { signal: controller.signal, onStep: setStep })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setError(err instanceof Error ? err.message : String(err))
+      })
+      .finally(() => {
+        if (cancel.current === controller) cancel.current = null
+        setStep(null)
+      })
   }
 
   const field = 'grid gap-1.5'
   return (
-    <SettingsPanel title="Your own server" hint="Sync between your devices through a CouchDB you run">
+    <SettingsPanel title="Your own server" hint="Your notes on all your devices, and a backup there every day">
       <form className="grid gap-4 px-4 py-4 sm:grid-cols-2" onSubmit={submit} data-setting="syncServer">
-        <div className={cn(field, 'sm:col-span-2')}>
-          <Label htmlFor="sync-url">Server address</Label>
-          <Input id="sync-url" type="url" inputMode="url" autoComplete="url" placeholder="https://192.168.1.50" value={url} onChange={(e) => setUrl(e.target.value)} required />
-        </div>
-        <div className={field}>
-          <Label htmlFor="sync-db">Database</Label>
-          <Input id="sync-db" autoCapitalize="none" spellCheck={false} placeholder="lodoc" value={db} onChange={(e) => setDb(e.target.value.toLowerCase())} />
-        </div>
-        <div className={field}>
-          <Label htmlFor="sync-user">Name</Label>
-          <Input id="sync-user" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
-        </div>
-        <div className={cn(field, 'sm:col-span-2')}>
-          <Label htmlFor="sync-password">Password</Label>
-          <Input id="sync-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="text-xs text-muted-foreground">Kept in this browser, so Lodoc can sync without asking again.</p>
-        </div>
+        <p className="text-sm text-muted-foreground sm:col-span-2">
+          With a{' '}
+          <a className="underline underline-offset-2" href="https://couchdb.apache.org/" target="_blank" rel="noreferrer">
+            CouchDB
+          </a>{' '}
+          of your own (at home or rented), every change goes there and on to your other devices, and Lodoc keeps a backup
+          there each day, so no folder on this computer is needed.{' '}
+          <a className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2" href="./docs/sync/">
+            Setting up a server <ExternalLink className="size-3.5" />
+          </a>
+        </p>
+        <fieldset disabled={!!step} className="contents">
+          <div className={cn(field, 'sm:col-span-2')}>
+            <Label htmlFor="sync-url">Server address</Label>
+            <Input id="sync-url" type="url" inputMode="url" autoComplete="url" placeholder="https://192.168.1.50" value={url} onChange={(e) => setUrl(e.target.value)} required />
+          </div>
+          <div className={field}>
+            <Label htmlFor="sync-db">Database</Label>
+            <Input id="sync-db" autoCapitalize="none" spellCheck={false} placeholder="lodoc" value={db} onChange={(e) => setDb(e.target.value.toLowerCase())} />
+          </div>
+          <div className={field}>
+            <Label htmlFor="sync-user">Name</Label>
+            <Input id="sync-user" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
+          </div>
+          <div className={cn(field, 'sm:col-span-2')}>
+            <Label htmlFor="sync-password">Password</Label>
+            <Input id="sync-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <p className="text-xs text-muted-foreground">Kept in this browser, so Lodoc can sync without asking again.</p>
+          </div>
+        </fieldset>
         {error && (
           <p className="flex items-start gap-2 text-sm text-(--warning) sm:col-span-2" role="alert">
             <CloudOff className="mt-0.5 size-4 shrink-0" /> {error}
           </p>
         )}
-        <div className="sm:col-span-2">
-          <Button type="submit" size="sm" disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <Server />} Connect and sync
+        {step && (
+          <div className="space-y-1 text-sm sm:col-span-2" role="status" data-connect-step={step}>
+            <p className="flex items-center gap-2">
+              <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden /> {STEP_TEXT[step]}
+            </p>
+            {slow && (
+              <p className="text-xs text-muted-foreground">
+                Taking a while. Did the browser ask about access to devices on your local network? Allow it; the question
+                can hide behind the address bar. Lodoc gives up after 20 seconds without an answer.
+              </p>
+            )}
+          </div>
+        )}
+        <div className="flex gap-2 sm:col-span-2">
+          <Button type="submit" size="sm" disabled={!!step}>
+            {step ? <Loader2 className="animate-spin" /> : <Server />} Connect and sync
           </Button>
+          {step && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => cancel.current?.abort()}>
+              <X /> Cancel
+            </Button>
+          )}
         </div>
       </form>
     </SettingsPanel>
