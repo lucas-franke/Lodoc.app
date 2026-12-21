@@ -331,31 +331,36 @@
   }
 }
 
-/* The format bar on touch screens (MobileFormatBar): the width of the page (on a tablet it starts beside the
-   docked sidebar: App sets --main-left), scrolling sideways when the buttons don't fit. Below the sidebar overlay
-   (z-30/40) and dialogs. */
+/* The format bar on touch screens (MobileFormatBar): a bar floating above the bottom of the page (and above the
+   on-screen keyboard), inset from the sides, shaped like a board's tool bar (the chosen corners here; a pill in
+   Friendly, a slab in Tactile: styles/elements.css), scrolling sideways when the buttons don't fit. The fixed strip it sits
+   in spans the page (on a tablet it starts beside the docked sidebar: App sets --main-left) but is see-through and
+   lets taps through around the bar. Below the sidebar overlay (z-30/40) and dialogs. */
 .bn-mobile-formatting-toolbar.note-format-bar {
   z-index: 20;
   left: var(--main-left, 0px);
   width: calc(100vw - var(--main-left, 0px));
-  border-top: 1px solid var(--border);
-  /* BlockNote pads the bar above a phone's gesture bar; fill that strip like the bar, not with the page */
-  background-color: var(--popover);
+  padding: 0 12px max(8px, env(safe-area-inset-bottom));
+  pointer-events: none;
   /* BlockNote's own transform, except that before it has measured the screen (each time a note opens) the bar
      waits at the bottom: with its fallback of 0 it started at the top and slid down over the page */
   transform: translate(var(--bn-vv-left, 0px), calc(var(--bn-vv-top, 0px) + var(--bn-vv-height, 100dvh))) translateY(-100%)
     scale(calc(1 / var(--bn-vv-scale, 1)));
 }
 .bn-mobile-formatting-toolbar.note-format-bar .bn-toolbar {
+  pointer-events: auto;
   width: 100%;
   max-width: none;
   overflow-x: auto;
-  border-width: 0;
-  border-radius: 0;
-  box-shadow: none;
+  padding-inline: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--background);
+  /* Tailwind's shadow-md, as on the board's tool bar */
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   scrollbar-width: none;
 }
-/* On a tablet the buttons sit in the middle of the bar (they still scroll when they don't fit) */
+/* On a tablet the bar is as wide as its buttons, in the middle (it still scrolls when they don't fit) */
 @media (min-width: 48rem) and (min-height: 32rem), (min-width: 48rem) and (pointer: fine) {
   .bn-mobile-formatting-toolbar.note-format-bar .bn-toolbar {
     width: auto;
@@ -971,7 +976,7 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
 /* Notifications sit above what is fixed at the bottom of the page (Notifications.tsx adds --toast-lift): the
    phone format bar, and a board's + button and zoom bar */
 :root[data-bottom-ui='format-bar'] {
-  --toast-lift: 3rem;
+  --toast-lift: 3.75rem;
 }
 :root[data-bottom-ui='board'] {
   --toast-lift: 4.5rem;

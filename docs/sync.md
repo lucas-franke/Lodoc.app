@@ -54,8 +54,23 @@ deduplicated and streamed by CouchDB, and they don't show up in the `_changes` f
 
 Deleting a record deletes its document. CouchDB keeps a tombstone, so other devices learn about the deletion.
 
-Not synced: settings and the look, Activity, the Trash, and note history. These are per device by design, and the
-history is where conflict losers go (see below).
+Not synced: settings and the look, Activity's messages, the Trash, and note history. These are per device by design,
+and the history is where conflict losers go (see below).
+
+### Activity across devices
+
+Activity's changes and deletions are synced as `activity:<id>` documents (`data` is the `ActivityEntry`), so every
+device shows what was changed where. Each line carries the device it was made on, `device: { id, name, type }`
+(`src/db/device.ts`: an id made once per browser, a name guessed from the user agent and changeable in *Settings ›
+Sync*, and `desktop | phone | tablet | service`). The device is only stamped, and only shown in Activity, while sync is
+on: without sync it isn't looked up at all, and lines made then have none. Messages (what a toast said) stay on the device that showed them:
+`dexieStore` never offers them to the engine, and `dbHooks.validate` refuses them from the server.
+
+Typing isn't logged without sync. With sync on, editing a note or board adds one "Edited" line per stretch of work
+(`editAction` in `src/db/activity.ts`): a later edit on the same device within 30 minutes moves that line's time on (at
+most once a minute) instead of adding another, and editing a note just created adds nothing. Purging old lines deletes
+them on the server too. Other programs writing to the database can add lines the same way; lodoc-capture names itself
+as a `service`. Older versions of Lodoc skip `activity:` documents.
 
 ## Local sync state (Dexie version 7)
 

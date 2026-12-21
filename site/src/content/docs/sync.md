@@ -81,7 +81,8 @@ If the browser asks whether lodoc.app may access devices on your local network, 
 - Offline, changes wait and go out once the server can be reached.
 - **Edited on two devices at once?** The newer edit is kept. For a note, the other version goes into the note's history (*History…* in the note's menu), so you can compare and bring it back. For a board, the newer change wins; for a folder, the change that reached the server first.
 - An edit beats a deletion: if one device deleted a note while another edited it, the note stays.
-- Synced: notes, folders, boards and their images. Not synced: your look and other settings, Activity, the Trash and note history, which stay on each device.
+- Synced: notes, folders, boards and their images, and Activity's list of changes. Not synced: your look and other settings, Activity's messages, the Trash and note history, which stay on each device.
+- **Who changed what:** while sync is on and you use more than one device, each line in *Activity* says which device the change was made on, and you can show one device's changes only. With sync on, editing a note or board also adds an "Edited" line (one per stretch of work), so you can see which notes another device changed. Name this device in *Settings › Sync*.
 
 ## Good to know
 

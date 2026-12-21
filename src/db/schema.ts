@@ -192,4 +192,6 @@ export interface ActivityEntry {
   level?: 'success' | 'error' | 'info'
   /** For deletions: the trash entry, as long as it can still be restored */
   trashId?: string
+  /** The device it happened on (lines from before devices were recorded have none) */
+  device?: { id: string; name: string; type: 'desktop' | 'phone' | 'tablet' | 'service' }
 }

@@ -66,7 +66,7 @@ function FolderItem({ folder, depth }: { folder: Folder; depth: number }) {
 
   return (
     <>
-      <RowContextMenu entries={entries}>
+      <RowContextMenu entries={entries} title={folder.name}>
         <div
           ref={setNodeRef}
           {...listeners}
@@ -117,6 +117,7 @@ function FolderItem({ folder, depth }: { folder: Folder; depth: number }) {
           <div className={rowActionsClass}>
             <RowDropdownMenu
               entries={entries}
+              title={folder.name}
               trigger={
                 <Button variant="ghost" size="icon-xs" className={rowActionButtonClass} aria-label={`Actions for ${folder.name}`}>
                   <MoreHorizontal />

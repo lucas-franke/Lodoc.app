@@ -24,5 +24,6 @@ export const SETTINGS_INDEX: { key: string; label: string; section: SettingsSect
   { key: 'storage', label: 'Keep data safe', section: 'backup', keywords: 'storage persist browser space' },
   { key: 'syncServer', label: 'Sync with your own server', section: 'sync', keywords: 'couchdb self-hosted devices livesync cloud' },
   { key: 'syncStatus', label: 'Sync status', section: 'sync', keywords: 'sync now disconnect' },
+  { key: 'syncDevice', label: 'Name of this device', section: 'sync', keywords: 'device computer phone activity who changed' },
   { key: 'version', label: 'Version', section: 'about', keywords: 'release changelog' },
 ]

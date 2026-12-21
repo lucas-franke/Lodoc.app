@@ -11,7 +11,10 @@ import type { Kind, LocalRecord, LocalStore, SyncHooks } from './engine'
 // the server (checking it, keeping the loser of a conflict in the note's history, telling an open editor).
 
 const tableOf = (kind: Kind) =>
-  ({ note: db.notes, folder: db.folders, board: db.boards, asset: db.assets })[kind] as unknown as import('dexie').Table<LocalRecord, string>
+  ({ note: db.notes, folder: db.folders, board: db.boards, asset: db.assets, activity: db.activity })[kind] as unknown as import('dexie').Table<LocalRecord, string>
+
+/** Activity's messages (what a toast said) belong to the device that showed them; changes and deletions are synced */
+const synced = (kind: Kind, record: LocalRecord | undefined) => (kind === 'activity' && record?.kind === 'message' ? undefined : record)
 
 const SEQ = 'seq'
 const TARGET = 'target'
@@ -22,7 +25,7 @@ export const isApplyingRemote = () => applyingRemote
 
 export const dexieStore: LocalStore = {
   async atomic(fn) {
-    return db.transaction('rw', [db.notes, db.folders, db.boards, db.assets, db.syncDocs, db.syncMeta], async () => {
+    return db.transaction('rw', [db.notes, db.folders, db.boards, db.assets, db.activity, db.syncDocs, db.syncMeta], async () => {
       applyingRemote = true
       try {
         return await fn()
@@ -31,8 +34,8 @@ export const dexieStore: LocalStore = {
       }
     })
   },
-  get: (kind, id) => tableOf(kind).get(id),
-  all: (kind) => tableOf(kind).toArray(),
+  get: async (kind, id) => synced(kind, await tableOf(kind).get(id)),
+  all: async (kind) => (kind === 'activity' ? db.activity.filter((e) => e.kind !== 'message').toArray() : tableOf(kind).toArray()) as Promise<LocalRecord[]>,
   put: async (kind, record) => void (await tableOf(kind).put(record)),
   remove: (kind, id) => tableOf(kind).delete(id),
   getState: (key) => db.syncDocs.get(key),
@@ -72,7 +75,20 @@ const assetSchema = z.object({
   createdAt: z.number(),
 })
 
-const schemas = { note: noteSchema, folder: folderSchema, board: boardSchema, asset: assetSchema }
+const activitySchema = z.object({
+  id: z.string().min(1),
+  at: z.number(),
+  kind: z.enum(['change', 'deleted']),
+  text: z.string().max(2000),
+  item: z.object({ type: z.enum(['note', 'folder', 'board']), id: z.string(), title: z.string() }).optional(),
+  level: z.enum(['success', 'error', 'info']).optional(),
+  trashId: z.string().optional(),
+  device: z
+    .object({ id: z.string().min(1), name: z.string().max(100), type: z.enum(['desktop', 'phone', 'tablet', 'service']).catch('desktop') })
+    .optional(),
+})
+
+const schemas = { note: noteSchema, folder: folderSchema, board: boardSchema, asset: assetSchema, activity: activitySchema }
 
 export const dbHooks: SyncHooks = {
   validate(kind, data) {

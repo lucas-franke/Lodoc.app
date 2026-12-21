@@ -27,7 +27,7 @@ const MENU_AFTER = 300
 /** …and moving it further than this makes it a drag instead, which closes that menu again */
 const HOLD_TOLERANCE = 8
 
-const contextMenuOpen = () => !!document.querySelector('[data-slot="context-menu-content"]')
+const contextMenuOpen = () => !!document.querySelector('[data-slot="context-menu-content"], [data-slot="action-sheet"]')
 /** Closes open menus as Escape does. Only `key` is set: dnd-kit cancels the drag on `code` Escape, the menus look at `key`. */
 const closeMenus = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
 

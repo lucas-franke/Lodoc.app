@@ -47,7 +47,7 @@ export function BoardItem({
   )
 
   return (
-    <RowContextMenu entries={entries}>
+    <RowContextMenu entries={entries} title={boardTitle(board)}>
       <div
         ref={setNodeRef}
         {...listeners}
@@ -90,6 +90,7 @@ export function BoardItem({
         <div className={rowActionsClass}>
           <RowDropdownMenu
             entries={entries}
+            title={boardTitle(board)}
             trigger={
               <Button variant="ghost" size="icon-xs" className={rowActionButtonClass} aria-label={`Actions for ${boardTitle(board)}`}>
                 <MoreHorizontal />

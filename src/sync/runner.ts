@@ -1,3 +1,4 @@
+import { setLogEdits } from '@/db/activity'
 import { onTableWrite } from '@/db/db'
 import { flushPendingSaves } from '@/lib/pending-saves'
 import { disablePeriodicBackgroundSync, enablePeriodicBackgroundSync, requestBackgroundSync } from './background-register'
@@ -70,7 +71,7 @@ export const syncStatus = {
 
 // ---- what changed here since the last round ----
 
-const KIND_OF_TABLE: Record<string, Kind> = { notes: 'note', folders: 'folder', boards: 'board', assets: 'asset' }
+const KIND_OF_TABLE: Record<string, Kind> = { notes: 'note', folders: 'folder', boards: 'board', assets: 'asset', activity: 'activity' }
 /** Records written here since the last round; 'all' compares every record (after start, or a whole table changed) */
 let dirty: Set<string> | 'all' = 'all'
 
@@ -229,6 +230,7 @@ function listen() {
 function begin(next: SyncConfig) {
   config = next
   couch = createCouch(next)
+  setLogEdits(true)
   dirty = 'all'
   listen()
   // Settings saved before the worker's copy existed get it now
@@ -275,6 +277,7 @@ export async function disconnectSync() {
   config = null
   couch = null
   void disablePeriodicBackgroundSync()
+  setLogEdits(false)
   await forgetSyncState()
   localStorage.removeItem(LAST_SYNC_KEY)
   setStatus({ phase: 'off', lastSync: undefined, error: undefined, failed: undefined, skipped: undefined })

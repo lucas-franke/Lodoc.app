@@ -13,9 +13,12 @@ import { hashValue } from './stable'
 //
 // The engine knows nothing of Dexie or the browser: it works on a LocalStore (db-store.ts in the app, a Map in tests).
 
-export type Kind = 'folder' | 'note' | 'board' | 'asset'
-/** Folders first, so notes arrive in folders that exist; images before the notes and boards showing them */
-export const KINDS: Kind[] = ['folder', 'asset', 'note', 'board']
+export type Kind = 'folder' | 'note' | 'board' | 'asset' | 'activity'
+/**
+ * Folders first, so notes arrive in folders that exist; images before the notes and boards showing them; Activity's
+ * lines last, after what they name
+ */
+export const KINDS: Kind[] = ['folder', 'asset', 'note', 'board', 'activity']
 
 export type LocalRecord = { id: string; updatedAt?: number } & Record<string, unknown>
 
