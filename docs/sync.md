@@ -150,6 +150,27 @@ edit made on an older one.
   not kept open in the background.
 - Pending note saves are flushed before each round (`flushPendingSaves`).
 - One tab at a time: rounds run under a Web Lock (`lodoc-sync`), because all tabs share the database and the sync state.
+- While Lodoc is closed (Chrome on Android): the service worker runs a round when Chrome wakes it, see below.
+
+### In the background (service worker)
+
+Chrome on Android can wake the service worker while no window of Lodoc is open (`background-register.ts`):
+
+- **Background Sync** (`sync`, tag `lodoc-sync`): registered when a round could not reach the server. Chrome fires it
+  once the device has a network again, on any network, so away from home it fails, and Chrome tries again a few times.
+- **Periodic Background Sync** (`periodicsync`, tag `lodoc-pull`, `minInterval` 12 h): registered on start and connect,
+  only for an installed app. Chrome decides when, from how much the app is used; at most about twice a day.
+
+There is no trigger for "on the home network". The round (`background.ts`) is the app's own (`syncOnce` over
+`db-store.ts`, everything compared, `dirty: 'all'`), under the same Web Lock. It runs only when no window is open
+(`clients.matchAll`): an open app syncs by itself, and an open editor would not learn about notes changed from the
+worker. The worker has no `localStorage`, so the settings are mirrored into a small IndexedDB of their own
+(`config-store.ts`, database `lodoc-sync-meta`), which also keeps a log of the last runs for Settings › Sync.
+
+Built separately: `vite.sw.config.ts` bundles `src/sync/sw-entry.ts` into one script before the app's build, and the
+`serviceWorker()` plugin in `vite.config.ts` emits it as `sync-worker-<hash>.js`, lists it for the offline copy and
+loads it from `sw.js` with `importScripts` (if that fails, the app still works offline, only background sync is off).
+`db.ts` (`versionchange`) and `versions.ts` (`announceNoteReplaced`) skip the page-only parts in the worker.
 
 The status (`off | idle | syncing | offline | error`, last sync time, refused and skipped documents) is a small store
 read with `useSyncExternalStore` by the settings page.
@@ -218,7 +239,8 @@ live through Apache CouchDB in a Proxmox LXC set up with `proxmox-create-lxc.sh`
 
 ## Known limits
 
-- **No background sync on iOS**: an iOS Home Screen app only syncs while it is open.
+- **Background sync only in Chrome on Android, at times Chrome chooses**: not when arriving home. Elsewhere, and on iOS,
+  Lodoc syncs while it is open.
 - **Deletions while disconnected can come back**: disconnect forgets the sync state, so after reconnecting, a note that
   another device deleted in the meantime counts as edited here and is uploaded again (edit beats delete). Nothing is
   lost; something deleted may return.

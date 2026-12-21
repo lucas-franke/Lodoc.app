@@ -20,7 +20,14 @@ function serviceWorker(): Plugin {
     name: 'lodoc-service-worker',
     apply: 'build',
     generateBundle(_, bundle) {
-      const files = [...Object.keys(bundle).filter((f) => !f.endsWith('.map')), ...PUBLIC_FILES]
+      // The sync round for the worker, built just before by vite.sw.config.ts; its hash in the name, so a new one is
+      // fetched when it changes
+      const syncWorkerPath = path.join(import.meta.dirname, 'node_modules/.lodoc-sw/sync-worker.js')
+      if (!existsSync(syncWorkerPath)) this.error('Build the sync worker first: vite build --config vite.sw.config.ts (npm run build does)')
+      const syncWorkerSource = readFileSync(syncWorkerPath, 'utf8')
+      const syncWorker = `sync-worker-${createHash('sha256').update(syncWorkerSource).digest('hex').slice(0, 10)}.js`
+      this.emitFile({ type: 'asset', fileName: syncWorker, source: syncWorkerSource })
+      const files = [...Object.keys(bundle).filter((f) => !f.endsWith('.map')), syncWorker, ...PUBLIC_FILES]
       const version = createHash('sha256').update(files.sort().join('\n')).digest('hex').slice(0, 12)
       this.emitFile({
         type: 'asset',
@@ -28,6 +35,13 @@ function serviceWorker(): Plugin {
         source: `// Generated at build time (vite.config.ts)
 const CACHE = 'lodoc-${version}'
 const FILES = ${JSON.stringify(['./', ...files.map((f) => './' + f)])}
+
+// The sync round for syncing while Lodoc is closed (src/sync/sw-entry.ts). If it can't load, the app still works offline.
+try {
+  importScripts('./${syncWorker}')
+} catch {
+  // Background sync just doesn't run
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()))
@@ -60,62 +74,21 @@ async function receiveShare(request) {
   return Response.redirect(new URL('./?shared', self.registration.scope).href, 303)
 }
 
-// Background Sync / Periodic Background Sync (Chrome on Android): the browser wakes the worker while the app is closed.
-// The settings come from the small database the page mirrors them into (src/sync/config-store.ts: same names).
-// For now a run only checks that the server can be reached from here and logs it (Settings > Sync shows the log).
-function metaDb() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('lodoc-sync-meta', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('kv')
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-async function metaGet(key) {
-  const db = await metaDb()
-  try {
-    return await new Promise((resolve, reject) => {
-      const request = db.transaction('kv', 'readonly').objectStore('kv').get(key)
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
-    })
-  } finally {
-    db.close()
-  }
-}
-async function metaSet(key, value) {
-  const db = await metaDb()
-  try {
-    await new Promise((resolve, reject) => {
-      const request = db.transaction('kv', 'readwrite').objectStore('kv').put(value, key)
-      request.onsuccess = () => resolve()
-      request.onerror = () => reject(request.error)
-    })
-  } finally {
-    db.close()
-  }
-}
+// Sync while Lodoc is closed (Chrome on Android wakes the worker: src/sync/background-register.ts). The round itself is
+// in the sync worker script (src/sync/sw-entry.ts), loaded above. Only when no window of Lodoc is open: an open app
+// syncs by itself, and an open editor would not learn about notes changed from here.
 async function backgroundRun(kind) {
-  const run = { kind, at: Date.now(), ok: false, status: 0 }
-  try {
-    const config = await metaGet('config')
-    if (!config || !config.enabled) return
-    const headers = {}
-    if (config.username) headers.Authorization = 'Basic ' + btoa(unescape(encodeURIComponent(config.username + ':' + (config.password || ''))))
-    const response = await fetch(config.url.replace(/[/]+$/, '') + '/' + config.db, { headers, credentials: 'omit', cache: 'no-store' })
-    run.status = response.status
-    run.ok = response.ok
-  } catch (error) {
-    run.error = String((error && error.message) || error)
-  }
-  const log = (await metaGet('probe-log').catch(() => [])) || []
-  await metaSet('probe-log', [run, ...log].slice(0, 10)).catch(() => undefined)
+  if (typeof self.lodocBackgroundRound !== 'function') return
+  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  if (open.length) return
+  await self.lodocBackgroundRound(kind)
 }
+// Rejecting (the server could not be reached) makes Chrome try again later
 self.addEventListener('sync', (event) => {
   if (event.tag === 'lodoc-sync') event.waitUntil(backgroundRun('sync'))
 })
 self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'lodoc-pull') event.waitUntil(backgroundRun('periodic'))
+  if (event.tag === 'lodoc-pull') event.waitUntil(backgroundRun('periodic').catch(() => undefined))
 })
 
 self.addEventListener('fetch', (event) => {

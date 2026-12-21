@@ -147,6 +147,8 @@ export async function restoreVersion(id: string) {
 
 /** Tells an open editor that its note was replaced from outside (a restore, or sync bringing an edit from another device) */
 export function announceNoteReplaced(noteId: string, title: string, content: StoredBlock[]) {
+  // In the service worker (sync in the background) there is no editor to tell
+  if (typeof window === 'undefined') return
   window.dispatchEvent(new CustomEvent(RESTORED, { detail: { noteId, title, content } }))
 }
 

@@ -130,6 +130,8 @@ export const databaseBlocked = {
 // the new version: at once, or when it is next shown if it is in the background.
 db.on('versionchange', () => {
   db.close()
+  // The service worker (sync in the background) has no page to reload: it opens the newer database next time
+  if (typeof document === 'undefined') return false
   const reload = () => location.reload()
   if (document.visibilityState === 'hidden') document.addEventListener('visibilitychange', reload, { once: true })
   else reload()

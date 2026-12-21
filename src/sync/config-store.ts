@@ -1,20 +1,24 @@
 // The sync settings, where the service worker can read them too. The page keeps them in localStorage, which a worker
 // doesn't have, so every change is mirrored into a small IndexedDB of its own (no Dexie schema change, so the notes
-// database stays as it is). Used by the page (runner.ts) and by the service worker's own copy of this lookup
-// (vite.config.ts), so the database and store names below must match there.
+// database stays as it is). Used by the page (runner.ts) and by the worker's sync round (background.ts).
+// No imports: the worker's bundle takes this file as it is.
 
 export const META_DB = 'lodoc-sync-meta'
 export const META_STORE = 'kv'
 export const CONFIG_META_KEY = 'config'
-export const PROBE_META_KEY = 'probe-log'
+export const RUNS_META_KEY = 'background-runs'
+
+/** The server and database a sync state belongs to (db-store.ts setSyncTarget) */
+export const targetOf = (config: { url: string; db: string }) => `${config.url.trim().replace(/\/+$/, '')}/${config.db.trim()}`
 
 export interface BackgroundRun {
-  /** What woke the worker: Background Sync ('sync') or Periodic Background Sync ('periodic') */
+  /** What woke the worker: Background Sync ('sync', the network came back) or Periodic Background Sync ('periodic') */
   kind: 'sync' | 'periodic'
   at: number
   ok: boolean
-  /** The server's HTTP status, 0 when it could not be reached */
-  status: number
+  /** Records brought here from the server, and sent to it */
+  pulled?: number
+  pushed?: number
   error?: string
 }
 
@@ -57,8 +61,17 @@ export async function mirrorSyncConfig(config: unknown | null): Promise<void> {
 /** The last runs the service worker made on its own (newest first) */
 export async function readBackgroundRuns(): Promise<BackgroundRun[]> {
   try {
-    return (await getMeta<BackgroundRun[]>(PROBE_META_KEY)) ?? []
+    return (await getMeta<BackgroundRun[]>(RUNS_META_KEY)) ?? []
   } catch {
     return []
+  }
+}
+
+/** Notes a run of the worker (the last few are kept) */
+export async function addBackgroundRun(run: BackgroundRun): Promise<void> {
+  try {
+    await setMeta(RUNS_META_KEY, [run, ...(await readBackgroundRuns())].slice(0, 5))
+  } catch {
+    // Only the log is lost
   }
 }
