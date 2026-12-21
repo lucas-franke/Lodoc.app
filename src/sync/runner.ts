@@ -1,5 +1,7 @@
 import { onTableWrite } from '@/db/db'
 import { flushPendingSaves } from '@/lib/pending-saves'
+import { disablePeriodicBackgroundSync, enablePeriodicBackgroundSync, requestBackgroundSync } from './background-register'
+import { mirrorSyncConfig } from './config-store'
 import { CouchError, createCouch, type Couch, type CouchConfig } from './couch'
 import { forgetSyncState, isApplyingRemote, dbHooks, dexieStore, setSyncTarget } from './db-store'
 import { docId, syncOnce, type Kind, type SyncResult } from './engine'
@@ -44,6 +46,8 @@ export function getSyncConfig(): SyncConfig | null {
 function saveSyncConfig(config: SyncConfig | null) {
   if (config) localStorage.setItem(CONFIG_KEY, JSON.stringify(config))
   else localStorage.removeItem(CONFIG_KEY)
+  // The service worker reads its own copy (it has no localStorage)
+  void mirrorSyncConfig(config)
 }
 
 const targetOf = (config: CouchConfig) => `${config.url.trim().replace(/\/+$/, '')}/${config.db.trim()}`
@@ -155,7 +159,11 @@ async function round() {
 }
 
 function reportError(error: unknown) {
-  if (error instanceof CouchError && error.status === 0) setStatus({ phase: 'offline', error: error.message })
+  if (error instanceof CouchError && error.status === 0) {
+    setStatus({ phase: 'offline', error: error.message })
+    // The server can't be reached (away from home): have the browser wake the worker when there is a network again
+    void requestBackgroundSync()
+  }
   else setStatus({ phase: 'error', error: error instanceof Error ? error.message : String(error) })
 }
 
@@ -223,6 +231,9 @@ function begin(next: SyncConfig) {
   couch = createCouch(next)
   dirty = 'all'
   listen()
+  // Settings saved before the worker's copy existed get it now
+  void mirrorSyncConfig(next)
+  void enablePeriodicBackgroundSync()
   setStatus({ phase: 'idle', error: undefined, failed: undefined })
   void syncNow().catch(() => undefined)
   if (document.visibilityState === 'visible') void watch()
@@ -263,6 +274,7 @@ export async function disconnectSync() {
   if (saved) saveSyncConfig({ ...saved, password: undefined, enabled: false })
   config = null
   couch = null
+  void disablePeriodicBackgroundSync()
   await forgetSyncState()
   localStorage.removeItem(LAST_SYNC_KEY)
   setStatus({ phase: 'off', lastSync: undefined, error: undefined, failed: undefined, skipped: undefined })

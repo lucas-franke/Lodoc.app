@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { readBackgroundRuns, type BackgroundRun } from '@/sync/config-store'
 import { connectSync, disconnectSync, getSyncConfig, syncNow, syncStatus, type SyncStatus } from '@/sync/runner'
 
 /** Buttons in a row: outlined at 3:1 like every control here */
@@ -55,6 +56,14 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
     return () => window.clearInterval(timer)
   }, [])
   const [busy, setBusy] = useState(false)
+  // Test of syncing while the app is closed: what the service worker did on its own, newest first
+  const [runs, setRuns] = useState<BackgroundRun[]>([])
+  useEffect(() => {
+    const load = () => void readBackgroundRuns().then(setRuns)
+    load()
+    const timer = window.setInterval(load, 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const state =
     status.phase === 'syncing'
@@ -108,6 +117,25 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
             <Unplug /> Disconnect
           </Button>
         </div>
+      </SettingRow>
+      <SettingRow
+        label="Background (test)"
+        hint={
+          runs.length ? (
+            <span className="block space-y-0.5">
+              {runs.slice(0, 5).map((run) => (
+                <span key={run.at} className="block">
+                  {run.kind === 'sync' ? 'Network came back' : 'Periodic'} · {formatRelative(run.at, now)} ·{' '}
+                  {run.ok ? 'server reached' : run.status ? `server answered ${run.status}` : `not reached${run.error ? ` (${run.error})` : ''}`}
+                </span>
+              ))}
+            </span>
+          ) : (
+            'Nothing yet: Chrome on Android wakes Lodoc now and then while it is closed'
+          )
+        }
+      >
+        <span />
       </SettingRow>
     </SettingsPanel>
   )
