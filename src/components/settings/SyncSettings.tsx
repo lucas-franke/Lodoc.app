@@ -57,7 +57,7 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
     return () => window.clearInterval(timer)
   }, [])
   const [busy, setBusy] = useState(false)
-  // Test of syncing while the app is closed: what the service worker did on its own, newest first
+  // What the service worker synced on its own while the app was closed, newest first
   const [runs, setRuns] = useState<BackgroundRun[]>([])
   useEffect(() => {
     const load = () => void readBackgroundRuns().then(setRuns)
@@ -121,19 +121,16 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
         </div>
       </SettingRow>
       <SettingRow
-        label="Background (test)"
+        label="While Lodoc is closed"
         hint={
-          runs.length ? (
-            <span className="block space-y-0.5">
-              {runs.slice(0, 5).map((run) => (
-                <span key={run.at} className="block">
-                  {run.kind === 'sync' ? 'Network came back' : 'Periodic'} · {formatRelative(run.at, now)} ·{' '}
-                  {run.ok ? 'server reached' : run.status ? `server answered ${run.status}` : `not reached${run.error ? ` (${run.error})` : ''}`}
-                </span>
-              ))}
+          runs[0] ? (
+            <span className={cn(!runs[0].ok && 'text-(--warning)')}>
+              {runs[0].ok
+                ? `Synced ${formatRelative(runs[0].at, now)}${runs[0].pulled || runs[0].pushed ? ` · ${runs[0].pulled ?? 0} in, ${runs[0].pushed ?? 0} out` : ''}`
+                : `Tried ${formatRelative(runs[0].at, now)}: ${runs[0].error ?? 'did not work'}`}
             </span>
           ) : (
-            'Nothing yet: Chrome on Android wakes Lodoc now and then while it is closed'
+            'Chrome on Android syncs now and then by itself, also with Lodoc closed. When is up to Chrome; elsewhere, Lodoc syncs while it is open.'
           )
         }
       >

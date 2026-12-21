@@ -2,7 +2,7 @@ import { setLogEdits } from '@/db/activity'
 import { onTableWrite } from '@/db/db'
 import { flushPendingSaves } from '@/lib/pending-saves'
 import { disablePeriodicBackgroundSync, enablePeriodicBackgroundSync, requestBackgroundSync } from './background-register'
-import { mirrorSyncConfig } from './config-store'
+import { mirrorSyncConfig, targetOf } from './config-store'
 import { CouchError, createCouch, type Couch, type CouchConfig } from './couch'
 import { forgetSyncState, isApplyingRemote, dbHooks, dexieStore, setSyncTarget } from './db-store'
 import { docId, syncOnce, type Kind, type SyncResult } from './engine'
@@ -50,8 +50,6 @@ function saveSyncConfig(config: SyncConfig | null) {
   // The service worker reads its own copy (it has no localStorage)
   void mirrorSyncConfig(config)
 }
-
-const targetOf = (config: CouchConfig) => `${config.url.trim().replace(/\/+$/, '')}/${config.db.trim()}`
 
 // ---- status (for useSyncExternalStore) ----
 

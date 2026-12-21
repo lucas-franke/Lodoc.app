@@ -46,6 +46,8 @@ Optional, on top of any of the above: add `TAILSCALE=1` (and log in once with th
 
 Tailscale alone is enough, too: `HTTPS=none TAILSCALE=1` leaves nothing listening in your home network, and the server is only reachable through Tailscale's HTTPS address (every device needs the Tailscale app).
 
+The `*.ts.net` name has a catch: only Tailscale's own resolver knows it. A browser with *secure DNS* (Chrome on a computer set to 1.1.1.1 or 8.8.8.8 does this by itself) asks its own resolver instead and reports that the server can't be found. A name of your own in public DNS avoids this: in the container, `DOMAIN=sync.example.com CF_API_TOKEN=… ./use-domain.sh` adds Caddy with a Let's Encrypt certificate and the DNS record at Cloudflare, pointing at the container's home address (`ON=lan`, the default, sync at home only) or at its Tailscale address (`ON=tailscale`).
+
 ## With Docker instead
 
 Anywhere with Docker, `server/couchdb/docker-compose.yml` runs CouchDB on port 5984 of that machine:
@@ -78,6 +80,7 @@ If the browser asks whether lodoc.app may access devices on your local network, 
 ## How syncing works
 
 - Each change goes to the server a moment after you make it, and from there to your other devices while Lodoc is open on them. When Lodoc opens or comes back to the front, it catches up.
+- On Android, with Lodoc installed from Chrome, it also syncs now and then while it is closed: when the phone has a network again after changes could not be sent, and every so often (Chrome decides when, at most about twice a day). There is no "sync when I get home": open Lodoc, and it catches up at once. *Settings › Sync* shows when it last synced in the background.
 - Offline, changes wait and go out once the server can be reached.
 - **Edited on two devices at once?** The newer edit is kept. For a note, the other version goes into the note's history (*History…* in the note's menu), so you can compare and bring it back. For a board, the newer change wins; for a folder, the change that reached the server first.
 - An edit beats a deletion: if one device deleted a note while another edited it, the note stays.
@@ -88,5 +91,5 @@ If the browser asks whether lodoc.app may access devices on your local network, 
 
 - Your password is kept in the browser on each device, so Lodoc can sync without asking again. Use the separate Lodoc account, not the CouchDB admin.
 - The data on your server isn't encrypted beyond HTTPS: keep the server in your home network (and Tailscale, if you use it), not open to the internet.
-- On iPhone and iPad, the Home Screen app only syncs while it is open: iOS doesn't let web apps run in the background.
+- On iPhone and iPad, the Home Screen app only syncs while it is open: iOS doesn't let web apps run in the background. The same goes for computers.
 - Keep making backups (*Settings › Backup & import*). Sync copies mistakes too: a note deleted on one device goes on all of them, though it stays in the Trash of the device it was deleted on.
