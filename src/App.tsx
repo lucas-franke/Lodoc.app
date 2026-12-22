@@ -27,6 +27,9 @@ import { Button } from '@/components/ui/button'
 import { boardTitle } from '@/db/boards'
 import { databaseBlocked, db } from '@/db/db'
 import { createNote, noteTitle } from '@/db/notes'
+import { PageBar } from '@/components/PageBar'
+import { useTouchKeyboard, useTouchTyping } from '@/hooks/useTouchTyping'
+import { useWideScreen } from '@/hooks/useWideScreen'
 import { useSidebarSwipe } from '@/hooks/useSidebarSwipe'
 import { useDiscardUntouchedNote } from '@/hooks/useDiscardUntouchedNote'
 import { useMilestones } from '@/hooks/useMilestones'
@@ -135,6 +138,9 @@ export default function App() {
   }, [])
 
   const onBoard = current?.type === 'board'
+  const wide = useWideScreen()
+  const typing = useTouchTyping()
+  const keyboard = useTouchKeyboard()
   // Boards pan with sideways swipes, so the edge swipe doesn't open the sidebar there
   useSidebarSwipe({ open: sidebarOpen, setOpen: setSidebarOpen, canOpen: !onBoard, enabled: isNarrow })
 
@@ -242,9 +248,9 @@ export default function App() {
               )}
               {current?.type === 'board' && <BoardBreadcrumb board={current.board} />}
               <div className="ml-auto flex shrink-0 items-center gap-1">
-                {/* While the sidebar is hidden (on a phone: always), its two top actions are here, with the same
-                    icons. Boards keep their own toolbar, which already fills a phone's header. */}
-                {!sidebarOpen && !onBoard && (
+                {/* While the sidebar is hidden, its two top actions are here, with the same icons (on a phone: at the
+                    bottom, PageBar). Boards keep their own toolbar. */}
+                {!sidebarOpen && !onBoard && wide && (
                   <>
                     <Tip label="Search" shortcut="Ctrl K">
                       <Button variant="ghost" size="icon-sm" onClick={() => setPaletteOpen(true)} aria-label="Search and commands" data-header-search>
@@ -274,7 +280,7 @@ export default function App() {
 
           {/* Boards are full-bleed and pan/zoom themselves, so the page itself must not scroll */}
           <div
-            className={onBoard ? 'min-h-0 flex-1 overflow-hidden' : '@container min-h-0 flex-1 overflow-y-auto'}
+            className={onBoard ? 'min-h-0 flex-1 overflow-hidden' : '@container min-h-0 flex-1 overflow-y-auto narrow:page-fade'}
             onScroll={(e) => setScrolledPage(e.currentTarget.scrollTop > 4 ? location.hash : null)}
           >
             {blocked ? (
@@ -304,6 +310,13 @@ export default function App() {
           </div>
           {/* The first steps, small, for whoever came straight into a note (components/first-steps) */}
           {!blocked && (current?.type === 'note' || current?.type === 'folder') && <FirstStepsPill />}
+          {!wide && !onBoard && !blocked && !typing && !keyboard && (
+            <PageBar
+              newNoteLabel={newNoteLabel}
+              onSearch={() => setPaletteOpen(true)}
+              onNewNote={async () => openNote(await createNote(newNoteFolderId))}
+            />
+          )}
         </main>
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} newNoteFolderId={newNoteFolderId} />

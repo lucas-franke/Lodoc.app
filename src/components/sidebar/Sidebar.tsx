@@ -276,7 +276,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
         </div>
 
         {/* Radix lays the content out as a table that grows with its widest row; make it a plain block so long names are cut off (truncate) and the buttons stay in view */}
-        <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]>div]:block!">
+        <ScrollArea className="min-h-0 flex-1 scroll-driven:[&>[data-slot=scroll-area-viewport]]:scroll-fade-b [&>[data-slot=scroll-area-viewport]>div]:block!">
           <nav ref={nav} aria-label="Notes and folders" className="px-2 pb-4">
             <>
               {recent.length > 0 && (

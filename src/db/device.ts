@@ -28,7 +28,7 @@ export function guessDevice(ua: string, touchPoints = 0): Pick<Device, 'name' | 
           : /Safari\//.test(ua)
             ? 'Safari'
             : 'Browser'
-  let os = 'this computer'
+  let os = 'this device'
   let type: DeviceType = 'desktop'
   if (/iPhone/.test(ua)) [os, type] = ['iPhone', 'phone']
   // iPads ask for the desktop site and say they are a Mac; only the touch screen tells them apart

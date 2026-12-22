@@ -89,7 +89,7 @@ export function OutlineButton({ items }: { items: OutlineItem[] }) {
           <SheetHeader>
             <SheetTitle>On this page</SheetTitle>
           </SheetHeader>
-          <nav aria-label="Outline" className="overflow-y-auto px-4 pb-8">
+          <nav aria-label="Outline" className="scroll-driven:scroll-fade-b overflow-y-auto px-4 pb-8">
             <OutlineList
               items={items}
               large

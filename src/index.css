@@ -1011,8 +1011,8 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
   }
 }
 /* Notifications sit above what is fixed at the bottom of the page (Notifications.tsx adds --toast-lift): the
-   phone format bar, and a board's + button and zoom bar */
-:root[data-bottom-ui='format-bar'] {
+   phone format bar, Search and New note, and a board's + button and zoom bar */
+:root:is([data-bottom-ui='format-bar'], [data-bottom-ui='page-bar']) {
   --toast-lift: 3.75rem;
 }
 :root[data-bottom-ui='board'] {
@@ -1031,6 +1031,31 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
 @utility safe-area-padding {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+/* The page fades out towards the bottom of a phone's screen, behind what floats there, and into the system's bar below,
+   which has the page's colour (lib/theme-color.ts). A mask, not a gradient on top, so textures and the Gradient stay as
+   they are. The pages end with room for it, so the last line scrolls clear. While you write it is only as high as the
+   format bar. */
+@utility page-fade {
+    mask-image: linear-gradient(to top, transparent min(1rem, var(--page-fade) * 0.25), rgb(0 0 0 / 0.4) calc(var(--page-fade) * 0.5), #000 var(--page-fade));
+}
+:root {
+  --page-fade: 1.5rem;
+}
+:root[data-bottom-ui='page-bar'] {
+  --page-fade: 7.5rem;
+}
+:root[data-bottom-ui='format-bar'] {
+  --page-fade: 4rem;
+}
+
+/* A list that goes on fades out at the bottom, until its end is reached: shadcn's scroll-fade-b, only where the browser
+   lets it follow the scrolling (elsewhere it would fade the last line for good, also in a list that fits) */
+@custom-variant scroll-driven {
+  @supports (animation-timeline: scroll()) {
+    @slot;
+  }
+}
+
 @utility safe-area-padding-y {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);

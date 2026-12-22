@@ -34,6 +34,7 @@ import { tagMenuItems } from './tag-menu'
 import { slashItems } from './slash-items'
 import { templateItems } from './template-items'
 import { ABOVE_FORMAT_BAR } from './touch-menus'
+import { useTouchTyping } from '@/hooks/useTouchTyping'
 import { useWideScreen } from '@/hooks/useWideScreen'
 import { NoteTags } from '@/components/note/NoteTags'
 import type { Note, StoredBlock } from '@/db/schema'
@@ -225,6 +226,8 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
   // the selection, which a phone's own selection menu covers and which never offers Undo or a block type
   const formatBar = !compact && isTouchDevice()
   const wide = useWideScreen()
+  // On a phone only while you write: otherwise Search and New note are there (PageBar)
+  const typing = useTouchTyping()
   useRoomForMenus(editor, pageRef, formatBar)
 
   return (
@@ -327,7 +330,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
           floatingUIOptions={formatBar ? ABOVE_FORMAT_BAR : undefined}
           getItems={(query) => tagMenuItems(query, (tag) => editor.insertInlineContent(['#' + tag + ' ']))}
         />
-        {formatBar ? <MobileFormatBar /> : <FormattingToolbarController formattingToolbar={NoteToolbar} />}
+        {formatBar ? (wide || typing) && <MobileFormatBar /> : <FormattingToolbarController formattingToolbar={NoteToolbar} />}
       </BlockNoteView>
       {caption.field}
       {!compact && <NoteBacklinks noteId={note.id} />}

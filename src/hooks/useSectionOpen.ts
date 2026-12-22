@@ -1,24 +1,33 @@
 import { useState } from 'react'
 
-const PREFIX = 'localnotes:section-closed:'
-
-/** Whether a card section (overview, folder, tag pages) is open; a closed one stays closed in this browser */
-export function useSectionOpen(key: string) {
-  const [open, setOpen] = useState(() => {
+/** A yes or no kept in this browser; only a yes is stored */
+function useFlag(key: string) {
+  const [on, setOn] = useState(() => {
     try {
-      return localStorage.getItem(PREFIX + key) !== '1'
+      return localStorage.getItem(key) === '1'
     } catch {
-      return true
+      return false
     }
   })
   const change = (next: boolean) => {
-    setOpen(next)
+    setOn(next)
     try {
-      if (next) localStorage.removeItem(PREFIX + key)
-      else localStorage.setItem(PREFIX + key, '1')
+      if (next) localStorage.setItem(key, '1')
+      else localStorage.removeItem(key)
     } catch {
       // per-browser convenience only
     }
   }
-  return [open, change] as const
+  return [on, change] as const
+}
+
+/** Whether a card section (overview, folder, tag pages) is open; a closed one stays closed in this browser */
+export function useSectionOpen(key: string) {
+  const [closed, setClosed] = useFlag('localnotes:section-closed:' + key)
+  return [!closed, (open: boolean) => setClosed(!open)] as const
+}
+
+/** Phones: whether a section of the overview shows all its cards (View all) instead of a row to swipe through */
+export function useSectionAll(key: string) {
+  return useFlag('localnotes:section-all:' + key)
 }

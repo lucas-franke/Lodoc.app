@@ -15,7 +15,7 @@ import { discardLeftoverNotes } from '@/db/notes'
 import { startAutoBackup } from '@/lib/auto-backup'
 import { shrinkNoteImages } from '@/lib/shrink-note-images'
 import { pruneVersions } from '@/db/versions'
-import { followThemeColor } from '@/lib/theme-color'
+import { followThemeColor, keepInstalledColor } from '@/lib/theme-color'
 import { collectShared, markArrived, takeShared } from '@/lib/collect'
 import { openTodaysJournal, takeJournalFromUrl } from '@/lib/journal'
 import { notify } from '@/lib/notify'
@@ -28,8 +28,8 @@ setAssetSource((id) => db.assets.get(id).then((asset) => asset?.blob))
 startWithSiteLook()
 // Appearance settings (font, corners, …) are applied before the first render, so nothing jumps
 applySavedAppearance()
-// The phone's status bar matches the page background (tint, dark mode)
-followThemeColor()
+// The phone's status bar matches the page background (tint, dark mode), and so does an installed app's bottom bar on Android
+followThemeColor(keepInstalledColor)
 // Deleted items older than the trash period are removed for good
 void purgeOldTrash()
 // Activity keeps the last 90 days

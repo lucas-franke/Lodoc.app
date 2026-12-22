@@ -30,8 +30,8 @@ import { useBottomUi } from '@/hooks/useBottomUi'
 import { blockTypeItems } from './Callout'
 
 /**
- * Phones: the formatting toolbar as a full-width bar at the bottom of the screen, always there (so a heading
- * or list can be picked before typing), riding on top of the on-screen keyboard while it's open. BlockNote's
+ * Touch screens: the formatting toolbar as a bar at the bottom of the screen, on tablets always, on phones while you
+ * write (useTouchTyping; otherwise Search and New note are there), riding on top of the on-screen keyboard while it's open. BlockNote's
  * own mobile toolbar only appears while the keyboard is open; this reuses its positioning (the
  * `bn-mobile-formatting-toolbar` class follows the `--bn-vv-*` viewport variables that `useVirtualKeyboard`
  * keeps up to date) and its "mobile" mode, in which the menus don't take focus from the text, so the

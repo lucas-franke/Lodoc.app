@@ -74,6 +74,17 @@ async function receiveShare(request) {
   return Response.redirect(new URL('./?shared', self.registration.scope).href, 303)
 }
 
+// The manifest in the colour of the theme in use (left by the app: lib/theme-color.ts): Android paints the bar at the
+// bottom of the installed app, and its start screen, in the manifest's colours
+async function themedManifest(request) {
+  const response = (await caches.match(request, { ignoreVary: true })) || (await fetch(request))
+  const saved = await caches.match('installed/color')
+  if (!saved || !response.ok) return response
+  const color = await saved.text()
+  const manifest = await response.clone().json()
+  return new Response(JSON.stringify({ ...manifest, theme_color: color, background_color: color }), { headers: { 'content-type': 'application/manifest+json' } })
+}
+
 // Sync while Lodoc is closed (Chrome on Android wakes the worker: src/sync/background-register.ts). The round itself is
 // in the sync worker script (src/sync/sw-entry.ts), loaded above. Only when no window of Lodoc is open: an open app
 // syncs by itself, and an open editor would not learn about notes changed from here.
@@ -98,6 +109,10 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return
+  if (new URL(request.url).pathname === new URL('./manifest.webmanifest', self.registration.scope).pathname) {
+    event.respondWith(themedManifest(request).catch(() => fetch(request)))
+    return
+  }
   // Pages: the network first (so a new version shows up), the cached app when offline
   // The website beside the app (changelog/, docs/, about/ and their files in _astro/) and the components page: from the network, and a
   // copy is kept as they are visited, so a page seen once also opens offline

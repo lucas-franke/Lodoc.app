@@ -389,7 +389,7 @@ function ConnectForm() {
             CouchDB
           </a>{' '}
           of your own (at home or rented), every change goes there and on to your other devices, and Lodoc keeps a backup
-          there each day, so no folder on this computer is needed.{' '}
+          there each day, so no folder on this device is needed.{' '}
           <a className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2" href="./docs/sync/">
             Setting up a server <ExternalLink className="size-3.5" />
           </a>

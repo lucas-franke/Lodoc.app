@@ -21,7 +21,7 @@ const OUTLINE = 'border-control-border'
 
 /**
  * Settings › Backup & sync: first where the notes are kept safe (each place in a row, done or not), then the places
- * themselves: your own server (sync, and a backup there every day), the backup file, a folder on this computer;
+ * themselves: your own server (sync, and a backup there every day), the backup file, a folder on this device;
  * then notes from other apps and how safe the data is in this browser. With a server, the folder is optional.
  * The sidebar's Backup menu keeps the quick export and imports.
  */
@@ -66,13 +66,13 @@ export function BackupSettings() {
       </SettingsPanel>
 
       <SettingsPanel
-        title="Folder on this computer"
+        title="Folder on this device"
         hint={sync.serverBackup ? 'Optional: your server keeps a backup every day' : 'A backup into a folder, whenever something changes'}
       >
         {auto.status === 'off' ? (
           <SettingRow
             label={sync.serverBackup ? 'Also back up to a folder' : 'Back up to a folder'}
-            hint={autoBackupSupported ? 'The newest 7 backups are kept' : 'Needs Chrome or Edge on a computer'}
+            hint={autoBackupSupported ? 'The newest 7 backups are kept' : 'Needs Chrome or Edge, on a computer or Android'}
             setting="autoBackup"
           >
             {autoBackupSupported && (
@@ -267,7 +267,7 @@ function KeptSafe({ now }: { now: number }) {
     places.push(
       <SettingRow
         key="folder"
-        label="Folder on this computer"
+        label="Folder on this device"
         hint={
           <span className={cn((auto.status === 'paused' || auto.error) && 'text-(--warning)')}>
             {auto.status === 'paused'
@@ -283,7 +283,7 @@ function KeptSafe({ now }: { now: number }) {
     )
   else if (!on && autoBackupSupported)
     places.push(
-      <SettingRow key="folder" label="Folder on this computer" hint="Without a server: a backup whenever something changes">
+      <SettingRow key="folder" label="Folder on this device" hint="Without a server: a backup whenever something changes">
         <Button variant="outline" size="sm" className={OUTLINE} onClick={() => void chooseBackupFolder()}>
           <FolderSync /> Choose a folder…
         </Button>
@@ -305,7 +305,7 @@ function KeptSafe({ now }: { now: number }) {
         safe
           ? serverBackup
             ? 'On your server, with a backup there every day'
-            : 'In a folder on this computer, whenever something changes'
+            : 'In a folder on this device, whenever something changes'
           : 'So far only in this browser. A server of your own keeps them safe and on all your devices.'
       }
     >
