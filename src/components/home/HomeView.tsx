@@ -117,7 +117,7 @@ export function HomeView({ empty }: { empty: React.ReactNode }) {
 }
 
 /**
- * Friendly: three buddies beside the heading, awake in the day and sleepy late at night (lib/buddies.ts).
+ * With the characters on: three buddies beside the heading, awake in the day and sleepy late at night (lib/buddies.ts).
  * Decorative only.
  */
 function OverviewBuddies() {
@@ -126,7 +126,7 @@ function OverviewBuddies() {
     return hour >= 23 || hour < 5
   })
   return (
-    <div aria-hidden className="hidden shrink-0 items-end friendly:flex">
+    <div aria-hidden className="hidden shrink-0 items-end characters:flex">
       <Buddy playful shape="arch" color="sky" face={late ? 'calm' : 'happy'} className="size-11" />
       <Buddy playful shape="bloom" color="butter" face={late ? 'calm' : 'glad'} className="-ml-1.5 size-9 -rotate-6" />
       <Buddy playful shape="pebble" color="peach" face={late ? 'calm' : 'wink'} className="-ml-1 mb-3 size-7 rotate-12" />

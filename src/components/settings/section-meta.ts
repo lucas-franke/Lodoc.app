@@ -15,9 +15,9 @@ export const SECTION_META: Record<
 > = {
   appearance: {
     title: 'Appearance',
-    description: 'Style and colours, text size, background and the interface',
+    description: 'Theme and colours, text size and the sidebar',
     icon: Palette,
-    keywords: 'theme look color mode pages notes typography writing paper texture',
+    keywords: 'theme custom own share look color mode pages notes typography writing paper texture',
   },
   accessibility: {
     title: 'Accessibility',

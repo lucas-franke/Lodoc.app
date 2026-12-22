@@ -7,8 +7,11 @@
 @import "@fontsource-variable/google-sans-flex/rond.css";
 /* Tactile's font (tokens.css) */
 @import "@fontsource-variable/ibm-plex-sans";
+/* For own themes (FONTS in lib/appearance-options.ts) */
+@import "@fontsource-variable/geist-mono";
 /* Colors, fonts and corners, shared with the website */
 @import "./styles/tokens.css";
+@import "./styles/corners.css";
 @import "./styles/buddies.css";
 @import "./styles/illustrations.css";
 /* After the base rules here in specificity: every rule in it starts with the style (or sets variables) */
@@ -32,6 +35,27 @@
   font-weight: 200 900;
   src: url('../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-ext-wght-italic.woff2') format('woff2-variations');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Geist Mono for menus and buttons, a little smaller: its letters are about a fifth wider than the other fonts', and
+   names would be cut off sooner. Notes get it at its own size. Other scripts than Latin take the full-size one. */
+@font-face {
+  font-family: 'Geist Mono UI';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  size-adjust: 90%;
+  src: url('../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Geist Mono UI';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  size-adjust: 90%;
+  src: url('../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 /* BlockNote shadcn components use Tailwind classes */
@@ -96,36 +120,6 @@
 :root[data-sidebar='floating'][data-texture]:not([data-texture='none']) [data-texture-surface='frame'] > aside {
     z-index: 1;
     background-color: var(--sidebar);
-}
-
-/* Interface grain: the existing shadcn slots, so no component needs a marker. Sheets and dialogs are fixed
-   and the sidebar is relative already; menu contents become relative so the layer stays inside them. */
-:root {
-    --ui-grain-opacity: 0.06;
-}
-:root.dark {
-    --ui-grain-opacity: 0.1;
-}
-:root[data-ui-grain='true']
-    :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='context-menu-content'], [data-slot='context-menu-sub-content']) {
-    position: relative;
-}
-:root[data-ui-grain='true']
-    :is(aside[data-sidebar-panel], [data-slot='sheet-content'], [data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='context-menu-content'], [data-slot='context-menu-sub-content']) {
-    isolation: isolate;
-}
-:root[data-ui-grain='true']
-    :is(aside[data-sidebar-panel], [data-slot='sheet-content'], [data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='context-menu-content'], [data-slot='context-menu-sub-content'])::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    border-radius: inherit;
-    pointer-events: none;
-    background-image: var(--grain-image);
-    background-size: 160px;
-    opacity: calc(var(--ui-grain-opacity) * var(--ui-grain-strength, 1));
-    mix-blend-mode: var(--texture-blend);
 }
 
 /* Appearance panel preview: the part a change affects lights up briefly */
@@ -227,6 +221,9 @@
 [data-texture-sample]::after {
     z-index: auto;
     opacity: min(1, calc(var(--texture-opacity, 0) * 4));
+}
+[data-texture-sample='grain']::after {
+    opacity: calc(var(--texture-opacity) * 2);
 }
 
 @layer base {
@@ -1114,14 +1111,27 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
 }
 
 /* ── Style: Friendly (tokens.css has its colours and font) ─────────────────────────────────────────────────────
-   Shapes: pill buttons and round icon buttons, the open page's row in the brand's soft container, checkboxes in the
+   Shapes: squircles with Corners on Rounded (styles/corners.css); on Round, pills for buttons, segmented controls, the search and
+   the rows of the sidebar and Settings, and round icon buttons; the open page's row in the brand's soft container, checkboxes in the
    brand colour, a pastel wash for Gradient, and sparks in the pastels. Ghost buttons with text keep their corners
    (they sit in lists and toolbars). */
 :root[data-style='friendly'] {
   /* Buttons, also when they open a menu (a trigger takes over their data-slot) */
-  [data-variant]:is([data-slot='button'], [data-slot$='-trigger']):is([data-variant='default'], [data-variant='outline'], [data-variant='secondary'], [data-variant='destructive']),
-  [data-size^='icon']:is([data-slot='button'], [data-slot$='-trigger']) {
-    border-radius: 9999px;
+  &[data-corners='round'] {
+    [data-variant]:is([data-slot='button'], [data-slot$='-trigger']):is([data-variant='default'], [data-variant='outline'], [data-variant='secondary'], [data-variant='destructive']),
+    [data-size^='icon']:is([data-slot='button'], [data-slot$='-trigger']),
+    .card-view-toggle,
+    .settings-segment-fill,
+    .settings-nav-link,
+    .sidebar-row,
+    .sidebar-search {
+      border-radius: 9999px;
+    }
+    /* (its segments have an important radius of their own) */
+    .settings-segmented:not([data-stacked]),
+    .settings-segmented:not([data-stacked]) [data-slot='toggle-group-item'] {
+      border-radius: 9999px !important;
+    }
   }
   input[type='checkbox'],
   input[type='radio'] {
@@ -1286,10 +1296,6 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
   /* Switches, sliders and radio buttons after Dieter Rams' devices: soft cups and grooves pressed into the housing,
      round knobs and pill handles that stand up from it, lit from the top left; the signal colour only where something
      is on. A switch: a wide groove, orange while on, with a big round knob */
-  [data-slot='switch'][data-size='default'] {
-    width: 2.75rem;
-    height: 1.5rem;
-  }
   [data-slot='switch'] {
     box-shadow: inset 1px 2px 4px var(--tactile-well), inset -1px -1px 2px var(--tactile-hi), 0 1px 0 var(--tactile-hi);
   }
@@ -1302,14 +1308,6 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
   }
   [data-slot='switch'][data-state='checked'] {
     box-shadow: inset 1px 2px 4px color-mix(in oklch, black 35%, transparent), 0 1px 0 var(--tactile-hi);
-  }
-  [data-slot='switch'][data-size='default'] [data-slot='switch-thumb'] {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-inline: 0.0625rem;
-  }
-  [data-slot='switch'][data-size='default'] [data-slot='switch-thumb'][data-state='checked'] {
-    translate: calc(1.5rem - 2px - 0.125rem) 0;
   }
   [data-slot='switch-thumb'] {
     background: var(--key-face);

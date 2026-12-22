@@ -12,8 +12,8 @@ export function Welcome() {
   const importFile = useImportFile()
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center px-6 py-12" data-welcome>
-      {/* Friendly: a few buddies saying hello */}
-      <div aria-hidden className="mb-5 hidden items-end gap-1 friendly:flex">
+      {/* With the characters on: a few buddies saying hello */}
+      <div aria-hidden className="mb-5 hidden items-end gap-1 characters:flex">
         <Buddy playful shape="dot" color="sky" face="happy" className="size-12" />
         <Buddy playful shape="arch" color="butter" face="glad" className="size-10" />
         <Buddy playful shape="bloom" color="mint" face="wink" className="size-9 -rotate-6" />

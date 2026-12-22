@@ -206,6 +206,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
       <aside
         // w-64 on a small screen (overlay); the chosen width from md up
         data-sidebar-panel
+        data-texture-surface="sidebar"
         onKeyDown={(e) => {
           if (e.key === 'Escape' && selected.size && !(e.target as HTMLElement).closest('input')) clearSelection()
         }}

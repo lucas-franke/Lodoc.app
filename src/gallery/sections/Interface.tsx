@@ -41,7 +41,7 @@ export function Interface() {
   const confirm = useConfirm()
   const [starred, setStarred] = useState(true)
   const [chip, setChip] = useState('week')
-  const [tile, setTile] = useState('paper')
+  const [tile, setTile] = useState('laid')
   const [swatch, setSwatch] = useState('sky')
   const [on, setOn] = useState(true)
   const [strength, setStrength] = useState(50)
@@ -141,7 +141,7 @@ export function Interface() {
                 value={tile}
                 onChange={setTile}
                 options={[
-                  { value: 'paper', name: 'Paper', preview: <TexturePreview texture="paper" /> },
+                  { value: 'laid', name: 'Laid paper', preview: <TexturePreview texture="laid" /> },
                   { value: 'dots', name: 'Dot grid', preview: <TexturePreview texture="dots" /> },
                 ]}
                 columns={3}

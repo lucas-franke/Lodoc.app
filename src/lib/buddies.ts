@@ -1,7 +1,9 @@
-// Buddies: small shapes with simple faces, the Friendly style's bit of fun (empty places, the overview, the
+// Buddies: small shapes with simple faces, the Friendly theme's bit of fun, or an own one's (empty places, the overview, the
 // website). Geometric and organic shapes in soft colours, two dots for eyes and a line for a mouth. Drawn here once
 // as SVG markup, so the app (components/Buddy.tsx) and the website (site/src/components/Buddy.astro) show the same
 // ones. Always decorative: whoever shows one hides it from screen readers.
+
+import type { Tint } from './appearance-options'
 
 export const BUDDY_SHAPES = ['dot', 'block', 'arch', 'puff', 'bloom', 'peak', 'pebble'] as const
 export type BuddyShape = (typeof BUDDY_SHAPES)[number]
@@ -11,8 +13,19 @@ export const BUDDY_COLORS = ['sky', 'peach', 'butter', 'mint', 'lilac', 'rose', 
 export const SOFT_COLORS = ['sky', 'peach', 'butter', 'mint', 'lilac', 'rose'] as const
 export type BuddyColor = (typeof BUDDY_COLORS)[number]
 
-export const BUDDY_FACES = ['happy', 'glad', 'wink', 'calm', 'oh'] as const
+export const BUDDY_FACES = ['happy', 'glad', 'wink', 'calm', 'oh', 'laugh', 'shy', 'tongue'] as const
 export type BuddyFace = (typeof BUDDY_FACES)[number]
+
+/** Every tint has a face of its own: the chosen swatch shows it where the characters are on (Settings, the website) */
+export const TINT_FACES: Record<Tint, BuddyFace> = {
+  neutral: 'calm',
+  orange: 'laugh',
+  rose: 'shy',
+  sage: 'tongue',
+  sky: 'oh',
+  periwinkle: 'glad',
+  lavender: 'wink',
+}
 
 /** Fills: the pastels a few shades fuller, so a buddy reads on the page and on its soft fill, in light and dark */
 export const BUDDY_FILLS: Record<BuddyColor, string> = {
@@ -31,6 +44,8 @@ export const BUDDY_FILLS: Record<BuddyColor, string> = {
 }
 /** The face: one dark ink on every fill (they are all light) */
 export const BUDDY_INK = 'oklch(0.24 0.03 270)'
+/** Cheeks and tongues: a red that shows on every fill, rose included */
+const BLUSH = 'oklch(0.66 0.18 18)'
 
 /** A circle with a wavy edge: `bumps` bumps of `depth` around radius `r` */
 function scallop(bumps: number, r: number, depth: number) {
@@ -73,7 +88,28 @@ function face(kind: BuddyFace, y: number) {
       return shut(15) + shut(25) + `<path d="M17.4 ${y + 5.6} Q20 ${y + 7.4} 22.6 ${y + 5.6}"/>`
     case 'oh':
       return eye(15) + eye(25) + `<circle cx="20" cy="${y + 6.4}" r="1.8" fill="none"/>`
+    case 'laugh':
+      return (
+        lid(15) +
+        lid(25) +
+        `<path d="M14.8 ${y + 4.4} H25.2 Q24.8 ${y + 11.2} 20 ${y + 11.2} Q15.2 ${y + 11.2} 14.8 ${y + 4.4} Z" fill="${BUDDY_INK}"/>` +
+        `<ellipse cx="20" cy="${y + 9.6}" rx="2.7" ry="1.5" fill="${BLUSH}" stroke="none"/>`
+      )
+    case 'shy': {
+      const cheek = (x: number) => `<ellipse cx="${x}" cy="${y + 4.2}" rx="2.7" ry="1.8" fill="${BLUSH}" stroke="none"/>`
+      return eye(15) + eye(25) + cheek(10.6) + cheek(29.4) + `<path d="M17.2 ${y + 5} Q20 ${y + 7.6} 22.8 ${y + 5}"/>`
+    }
+    case 'tongue':
+      // The tongue first, so the mouth's line lies over its top
+      return eye(15) + eye(25) + `<path d="M19.4 ${y + 6.4} V${y + 9} a2.3 2.3 0 0 0 4.6 0 V${y + 5.6} Z" fill="${BLUSH}" stroke-width="1.2"/>` + smile
   }
+}
+
+/** The part of a buddy's box around its face, so the face fills a small dot */
+export const FACE_BOX = '6 8 28 28'
+/** Only a face, for something round that has its own fill (a color swatch): inner markup for an <svg viewBox={FACE_BOX}> */
+export function faceMarkup(kind: BuddyFace, y = 19) {
+  return `<g fill="none" stroke="${BUDDY_INK}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${face(kind, y)}</g>`
 }
 
 /**
@@ -86,7 +122,7 @@ export function buddyMarkup(shape: BuddyShape, color: BuddyColor, kind: BuddyFac
   const edge = outline ? ` stroke="${BUDDY_INK}" stroke-width="1.1" stroke-linejoin="round"` : ''
   return (
     `<g fill="${BUDDY_FILLS[color]}"${edge}>${SHAPES[shape]}</g>` +
-    (kind ? `<g fill="none" stroke="${BUDDY_INK}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${face(kind, y)}</g>` : '')
+    (kind ? faceMarkup(kind, y) : '')
   )
 }
 

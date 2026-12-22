@@ -1,30 +1,44 @@
-import { Check, Lock } from 'lucide-react'
+import { Check, ChevronDown, Lock, Plus } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TEXTURE_STRENGTH_DEFAULT } from '@/lib/appearance'
+import { FACE_BOX, faceMarkup, type BuddyFace } from '@/lib/buddies'
 import { cn } from '@/lib/utils'
 
 // The building blocks of Settings. A section is a few panels; a panel is a card of rows, each row a setting with its
 // name (and a hint) on the left and its control on the right, or under it where the control needs the width
-// (picture tiles, sliders). Choices come in three kinds: a segmented control for a few short words (most of them),
-// tiles with a small picture only where words can't say it (the styles, the paper textures), and color swatches. The chosen option is always filled in the text
+// (picture tiles, sliders). Choices come in a few kinds: a segmented control for a few short words (most of them),
+// tiles with a small picture only where words can't say it (the themes, the paper textures), color swatches, and a list that opens for many names (the fonts). The chosen option is always filled in the text
 // color and carries a check or a filled segment, so it shows without relying on color. Every control has an outline
 // of at least 3:1 against the panel (--control-border, WCAG 1.4.11).
 
 /** A card of settings rows, with an optional title (and Reset) above it */
 export function SettingsPanel({
   title,
+  titleEditor,
   hint,
   onReset,
+  actions,
   children,
   className,
 }: {
   title?: string
+  /** In place of the title while it is being renamed */
+  titleEditor?: ReactNode
   hint?: ReactNode
+  /** Small buttons beside Reset */
+  actions?: ReactNode
   /** Shown only when the panel's settings differ from the defaults */
   onReset?: () => void
   children: ReactNode
@@ -34,14 +48,19 @@ export function SettingsPanel({
     <section aria-label={title} className={cn('space-y-2.5', className)}>
       {title && (
         <div className="flex min-h-7 items-end justify-between gap-2 px-1">
-          <div>
-            <h2 className="settings-panel-title text-sm font-semibold">{title}</h2>
+          <div className="flex min-w-0 flex-1 flex-col">
+            {titleEditor || <h2 className="settings-panel-title truncate text-sm font-semibold">{title}</h2>}
             {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           </div>
-          {onReset && (
-            <Button variant="ghost" size="xs" onClick={onReset} aria-label={`Reset ${title}`}>
-              Reset
-            </Button>
+          {(onReset || actions) && (
+            <div className="flex shrink-0 items-center gap-1">
+              {actions}
+              {onReset && (
+                <Button variant="ghost" size="xs" onClick={onReset} aria-label={`Reset ${title}`}>
+                  Reset
+                </Button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -66,7 +85,8 @@ export function SettingRow({
   disabledReason,
   children,
 }: {
-  label: ReactNode
+  /** Left out where the panel's title says it already (the themes) */
+  label?: ReactNode
   hint?: ReactNode
   /** Why the setting can't be changed now (the style or another setting decides it): the row steps back and says so */
   disabledReason?: ReactNode
@@ -91,23 +111,25 @@ export function SettingRow({
           : cn('flex items-center justify-between gap-x-6 gap-y-2.5', nowrap ? 'flex-nowrap' : 'flex-wrap'),
       )}
     >
-      <div className={cn('min-w-0 space-y-0.5', nowrap ? 'flex-1' : 'sm:max-w-[60%]')}>
-        {htmlFor ? (
-          <Label htmlFor={htmlFor} className={cn('leading-normal', disabledReason && 'text-muted-foreground')}>
-            {label}
-          </Label>
-        ) : (
-          <div className={cn('text-sm font-medium', disabledReason && 'text-muted-foreground')}>{label}</div>
-        )}
-        {disabledReason ? (
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Lock aria-hidden className="size-3 shrink-0" />
-            {disabledReason}
-          </p>
-        ) : (
-          hint && <p className="text-xs text-muted-foreground">{hint}</p>
-        )}
-      </div>
+      {label && (
+        <div className={cn('min-w-0 space-y-0.5', nowrap ? 'flex-1' : 'sm:max-w-[60%]')}>
+          {htmlFor ? (
+            <Label htmlFor={htmlFor} className={cn('leading-normal', disabledReason && 'text-muted-foreground')}>
+              {label}
+            </Label>
+          ) : (
+            <div className={cn('text-sm font-medium', disabledReason && 'text-muted-foreground')}>{label}</div>
+          )}
+          {disabledReason ? (
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Lock aria-hidden className="size-3 shrink-0" />
+              {disabledReason}
+            </p>
+          ) : (
+            hint && <p className="text-xs text-muted-foreground">{hint}</p>
+          )}
+        </div>
+      )}
       {children}
     </div>
   )
@@ -239,19 +261,26 @@ export function PreviewTiles<T extends string>({
   onChange,
   options,
   columns = options.length,
+  onAdd,
+  addLabel,
+  addHint,
 }: {
   label: string
   value: T
   onChange: (value: T) => void
-  /** `hint`: a short line under the name (the styles), where the tiles have room for it */
+  /** `hint`: a short line under the name (the themes) */
   options: (Option<T> & { preview: ReactNode; hint?: string })[]
   /**
-   * Tiles per row where there is room. In a narrow space a few tiles (the styles) become rows, the picture beside
-   * the name and hint so the words stay whole; more of them (the textures) go two in a row
+   * Tiles per row where there is room. In a narrow space tiles with a line of words (the ready-made themes) become
+   * rows, the picture beside the name and hint so the words stay whole; the others go two in a row
    */
   columns?: number
+  /** A last tile with a plus that adds an option: a button, not a choice */
+  onAdd?: () => void
+  addLabel?: string
+  addHint?: string
 }) {
-  const rows = options.length <= 3
+  const rows = options.some((o) => o.hint)
   const narrowColumns = rows ? 1 : 2
   return (
     <div className="@container w-full">
@@ -277,7 +306,7 @@ export function PreviewTiles<T extends string>({
               value={o.value}
               aria-label={o.ariaLabel}
               className={cn(
-                'settings-tile h-auto min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-[calc(var(--radius)+0.125rem)]! border border-control-border bg-background p-0 text-left font-normal select-none hover:bg-background hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-foreground friendly:data-[state=on]:border-brand friendly:data-[state=on]:ring-brand',
+                'settings-tile h-auto min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-[calc(var(--radius)+0.125rem)]! border border-control-border bg-background p-0! text-left font-normal select-none hover:bg-background hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-foreground friendly:data-[state=on]:border-brand friendly:data-[state=on]:ring-brand',
                 rows && '@max-md:flex-row @max-md:items-center',
               )}
             >
@@ -298,7 +327,7 @@ export function PreviewTiles<T extends string>({
               <span className={cn('block min-w-0 px-2.5 py-1.5', rows && '@max-md:px-3 @max-md:py-2')}>
                 <span className={cn('block truncate text-sm', chosen && 'font-medium', rows && '@max-md:whitespace-normal')}>{o.name}</span>
                 {o.hint && (
-                  <span className={cn('mt-0.5 line-clamp-2 text-xs leading-snug whitespace-normal text-muted-foreground', rows ? '@max-md:line-clamp-none' : '@max-md:hidden')}>
+                  <span className={cn('mt-0.5 line-clamp-3 text-xs leading-snug whitespace-normal text-muted-foreground', rows && '@max-md:line-clamp-none')}>
                     {o.hint}
                   </span>
                 )}
@@ -306,13 +335,60 @@ export function PreviewTiles<T extends string>({
             </ToggleGroupItem>
           )
         })}
+        {onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="settings-add-tile flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-[calc(var(--radius)+0.125rem)] border border-dashed border-control-border px-2 py-3 text-center text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Plus aria-hidden className="size-5 text-muted-foreground" />
+            {addLabel}
+            {addHint && <span className="text-xs text-muted-foreground">{addHint}</span>}
+          </button>
+        )}
       </ToggleGroup>
     </div>
   )
 }
 
+/** One of several names from a list that opens: for more options than fit in a bar (the fonts, each in its own) */
+export function SelectMenu<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string
+  value: T
+  onChange: (value: T) => void
+  options: { value: T; name: string; fontFamily?: string }[]
+}) {
+  const chosen = options.find((o) => o.value === value)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" aria-label={`${label}: ${chosen?.name ?? ''}`} className="w-full justify-between border-control-border font-normal sm:w-56">
+          <span className="truncate" style={{ fontFamily: chosen?.fontFamily }}>
+            {chosen?.name}
+          </span>
+          <ChevronDown aria-hidden className="text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as T)}>
+          {options.map((o) => (
+            <DropdownMenuRadioItem key={o.value} value={o.value} style={{ fontFamily: o.fontFamily }}>
+              {o.name}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /**
- * Colors as round swatches; the chosen one ringed in the text color, with a check (in Tactile, colored keys in round
+ * Colors as round swatches; the chosen one ringed in the text color, with a check, or its `face` if it has one (in Tactile, colored keys in round
  * wells: the ones not chosen pressed in, the chosen one standing up). Small enough to stand beside the
  * setting's name; they wrap only where even that is too narrow. Their names are in their labels (and a tooltip): the
  * row's hint can name the chosen one.
@@ -326,7 +402,7 @@ export function SwatchPicker<T extends string>({
   label: string
   value: T
   onChange: (value: T) => void
-  options: { value: T; name: string; color: string }[]
+  options: { value: T; name: string; color: string; face?: BuddyFace }[]
 }) {
   return (
     <ToggleGroup
@@ -352,7 +428,13 @@ export function SwatchPicker<T extends string>({
             )}
             style={{ backgroundColor: o.color }}
           >
-            {o.value === value && <Check aria-hidden className="size-3.5!" strokeWidth={3} />}
+            {o.value === value &&
+              (o.face ? (
+                // Static markup from lib/buddies.ts, no user content
+                <svg aria-hidden viewBox={FACE_BOX} className="buddy buddy-face size-full!" dangerouslySetInnerHTML={{ __html: faceMarkup(o.face) }} />
+              ) : (
+                <Check aria-hidden className="size-3.5!" strokeWidth={3} />
+              ))}
           </span>
         </ToggleGroupItem>
       ))}

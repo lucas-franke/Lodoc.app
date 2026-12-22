@@ -4,12 +4,14 @@
    with [data-look]: a look shown inside a page with its own attributes (the website's appearance demo). */
 
 @custom-variant dark (&:is(.dark *));
-/* The Friendly style (Appearance › Style; lib/appearance.ts sets data-style on <html>, the website's demo on its
+/* The Friendly style (Appearance › Theme; lib/appearance.ts sets data-style on <html>, the website's demo on its
    [data-look]). Components add a little colour with it: friendly:text-sky */
 @custom-variant friendly (&:is([data-style='friendly'] *, [data-style='friendly']));
 /* The Tactile style: everything on one surface, raised and pressed (index.css). For the odd touch in components:
    tactile:… */
 @custom-variant tactile (&:is([data-style='tactile'] *, [data-style='tactile']));
+/* The little shapes with faces (lib/buddies.ts) are on: with the Friendly theme, or in a custom one with any style */
+@custom-variant characters (&:is([data-characters='true'] *, [data-characters='true']));
 
 /* Icon sizes: 16px for repeating rows (the tree's notes, folders, boards), 18px by default (buttons, menus, nav
    rows), 20px for prominent single actions (page header, sidebar top bar, Settings tabs). Used as size-(--icon). */
@@ -239,7 +241,7 @@
    The Quiet style is everything above: greys, Geist, and colour only where you add it. Friendly keeps that calm but
    is warmer and a little cute: a brand colour for primary buttons, the open page and focus (a soft periwinkle, or the
    tint's own colour), a set of pastels for small touches (icon chips, sparks, the website's panels), Google Sans Flex
-   with softly rounded letter ends, and pill-shaped buttons (index.css). Pages stay light and plain; colour is an
+   with softly rounded letter ends, and squircle corners (corners.css). Pages stay light and plain; colour is an
    accent, never a wall. */
 :root,
 [data-look] {

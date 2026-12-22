@@ -1,41 +1,24 @@
-// The "Paper" and "Laid paper" page textures: the paper-texture shader from Paper Shaders
-// (https://shaders.paper.design), rendered once into a seamless greyscale tile that index.css repeats like a
-// background image. The library loads only when one of them is shown, and the WebGL context is thrown away
-// right after the one frame.
+// The "Laid paper" page texture: the paper-texture shader from Paper Shaders (https://shaders.paper.design), rendered
+// once into a seamless greyscale tile that styles/textures.css repeats like a background image. The library loads only
+// when it is shown, and the WebGL context is thrown away right after the one frame.
 
-/** Tile size in pixels; shown at half that (PAPER_TILE_SIZE), so it stays crisp on 2× screens */
+/** Tile size in pixels; shown at half that (SHOWN_SIZE), so it stays crisp on 2× screens */
 const TILE = 1024
 /** Extra strip rendered past the tile and blended into its opposite edge, so the tile repeats without a seam */
 const BLEND = 160
 /** The tile's size on the page */
-export const PAPER_TILE_SIZE = `${TILE / 2}px`
+const SHOWN_SIZE = `${TILE / 2}px`
 
-export type PaperVariant = 'paper' | 'laid'
+let rendering: Promise<string | null> | undefined
 
-/** What sets each variant apart from the shared uniforms below */
-const VARIANTS: Record<PaperVariant, Record<string, number>> = {
-  // Fibers and soft wrinkles
-  paper: {},
-  // The fine ribbing of writing paper: grain lined up in rows, no wrinkles
-  laid: { u_roughness: 0.6, u_roughnessRows: 1, u_roughnessSize: 0.65, u_fiber: 0.3, u_wrinkles: 0, u_angle: 90, u_rotation: 90 },
-}
-
-const rendering = new Map<PaperVariant, Promise<string | null>>()
-
-/** An object URL of the variant's tile, or null where WebGL2 is missing (index.css then keeps a CSS stand-in) */
-function renderPaperTexture(variant: PaperVariant): Promise<string | null> {
-  let tile = rendering.get(variant)
-  if (!tile) rendering.set(variant, (tile = render(VARIANTS[variant]).catch(() => null)))
-  return tile
-}
-
-/** Renders the variant (once) and hands it to index.css as --texture-<variant>-image */
-export function showPaperTexture(variant: PaperVariant) {
-  void renderPaperTexture(variant).then((url) => {
+/** Renders the tile (once) and hands it to textures.css as --texture-laid-image; without WebGL2 the stand-in there stays */
+export function showLaidPaper() {
+  rendering ??= render().catch(() => null)
+  void rendering.then((url) => {
     if (!url) return
     const root = document.documentElement
-    root.style.setProperty(`--texture-${variant}-image`, `url("${url}")`)
-    root.style.setProperty('--paper-size', PAPER_TILE_SIZE)
+    root.style.setProperty('--texture-laid-image', `url("${url}")`)
+    root.style.setProperty('--paper-size', SHOWN_SIZE)
   })
 }
 
@@ -46,7 +29,7 @@ async function loaded(src: string) {
   return img
 }
 
-async function render(variant: Record<string, unknown>): Promise<string | null> {
+async function render(): Promise<string | null> {
   const { ShaderMount, paperTextureFragmentShader, getShaderNoiseTexture, getShaderColorFromString, emptyPixel, ShaderFitOptions } =
     await import('@paper-design/shaders')
   const noise = getShaderNoiseTexture()
@@ -77,33 +60,33 @@ async function render(variant: Record<string, unknown>): Promise<string | null> 
         u_blending: 0,
         u_distortion: 0,
         u_clip: false,
-        u_angle: 300,
+        u_angle: 90,
         u_seed: 4,
-        u_roughness: 0.4,
-        u_roughnessSize: 0.5,
-        u_roughnessRows: 0,
-        u_fiber: 0.5,
+        // The fine ribbing of writing paper: grain lined up in rows, no wrinkles
+        u_roughness: 0.6,
+        u_roughnessSize: 0.65,
+        u_roughnessRows: 1,
+        u_fiber: 0.3,
         u_fiberSize: 0.5,
         u_folds: 0,
         u_foldSizeX: 1,
         u_foldSizeY: 1,
         u_foldOffsetX: 0,
         u_foldOffsetY: 0,
-        u_wrinkles: 0.4,
+        u_wrinkles: 0,
         u_wrinkleSize: 0.5,
         u_crumples: 0,
         u_crumpleCount: 6,
         u_drops: 0,
         u_fit: ShaderFitOptions.cover,
         u_scale: 1,
-        u_rotation: 0,
+        u_rotation: 90,
         u_offsetX: 0,
         u_offsetY: 0,
         u_originX: 0.5,
         u_originY: 0.5,
         u_worldWidth: 0,
         u_worldHeight: 0,
-        ...variant,
       },
       { preserveDrawingBuffer: true, premultipliedAlpha: false },
       0,
@@ -158,9 +141,4 @@ function seamless(src: ImageData): ImageData {
     }
   }
   return out
-}
-
-/** The Appearance panel's preview tiles show every variant, not just the chosen one */
-export function showPaperTextureSamples() {
-  for (const variant of Object.keys(VARIANTS) as PaperVariant[]) showPaperTexture(variant)
 }

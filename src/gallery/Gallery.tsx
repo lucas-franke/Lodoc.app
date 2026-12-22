@@ -1,11 +1,11 @@
 import { Monitor, Moon, Palette, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { PreviewTiles, Segmented, SwatchPicker } from '@/components/settings/controls'
+import { PreviewTiles, Segmented, SelectMenu, SwatchPicker } from '@/components/settings/controls'
 import { TexturePreview } from '@/components/settings/previews'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { updateAppearance, useAppearance } from '@/hooks/useAppearance'
-import { RADIUS_PRESETS, STYLES, TEXT_SIZE_NAMES, TEXTURES, TINTS, tintSwatchColor, type Appearance, type TextSize } from '@/lib/appearance'
+import { chooseTheme, updateAppearance, useAppearance } from '@/hooks/useAppearance'
+import { FONTS, menuFamily, RADIUS_PRESETS, STYLES, TEXT_SIZE_NAMES, TEXTURES, themeOf, TINTS, tintSwatchColor, type Appearance, type TextSize } from '@/lib/appearance'
 import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import { Boards } from './sections/Boards'
@@ -139,8 +139,9 @@ function AppearanceSheet() {
           <SheetDescription>Applies to Lodoc and its website on this device.</SheetDescription>
         </SheetHeader>
         <div className="space-y-6 px-4 pb-6">
-          <SheetOption label="Style">
-            <Segmented label="Style" value={a.style} onChange={choose('style')} options={STYLES.map((s) => ({ value: s.id, name: s.name }))} />
+          <SheetOption label="Theme">
+            {/* Own themes are made in Settings; here they can be chosen and changed */}
+            <SelectMenu label="Theme" value={themeOf(a)} onChange={chooseTheme} options={[...STYLES, ...a.ownThemes].map((t) => ({ value: t.id, name: t.name }))} />
           </SheetOption>
           <SheetOption label="Mode">
             <Segmented
@@ -162,17 +163,19 @@ function AppearanceSheet() {
               options={TINTS.map((t) => ({ value: t.id, name: t.name, color: tintSwatchColor(t, 'light') }))}
             />
           </SheetOption>
-          <SheetOption label="Page font">
-            <Segmented
-              label="Page font"
-              value={a.pageFont}
-              onChange={choose('pageFont')}
-              options={[
-                { value: 'sans', name: 'Sans' },
-                { value: 'serif', name: 'Serif' },
-              ]}
-            />
-          </SheetOption>
+          {!a.own && (
+            <SheetOption label="Page font">
+              <Segmented
+                label="Page font"
+                value={a.pageFont}
+                onChange={choose('pageFont')}
+                options={[
+                  { value: 'sans', name: 'Sans' },
+                  { value: 'serif', name: 'Serif' },
+                ]}
+              />
+            </SheetOption>
+          )}
           <SheetOption label="Text size">
             <Segmented
               label="Text size"
@@ -180,9 +183,6 @@ function AppearanceSheet() {
               onChange={choose('textSize')}
               options={(Object.keys(TEXT_SIZE_NAMES) as TextSize[]).map((id) => ({ value: id, name: TEXT_SIZE_NAMES[id] }))}
             />
-          </SheetOption>
-          <SheetOption label="Corners">
-            <Segmented label="Corners" value={a.corners} onChange={choose('corners')} options={RADIUS_PRESETS.map((r) => ({ value: r.id, name: r.name }))} />
           </SheetOption>
           <SheetOption label="Sidebar" hint="Here and on the website, the bar at the top">
             <Segmented
@@ -195,15 +195,48 @@ function AppearanceSheet() {
               ]}
             />
           </SheetOption>
-          <SheetOption label="Page texture">
-            <PreviewTiles
-              label="Page texture"
-              value={a.texture}
-              onChange={choose('texture')}
-              options={TEXTURES.map((t) => ({ value: t.id, name: t.name, preview: <TexturePreview texture={t.id} /> }))}
-              columns={2}
-            />
-          </SheetOption>
+          {/* The other themes decide these themselves, as in Settings */}
+          {a.own && (
+            <>
+              <SheetOption label="Menu font">
+                <SelectMenu label="Menu font" value={a.uiFont} onChange={choose('uiFont')} options={FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: menuFamily(f.id) }))} />
+              </SheetOption>
+              <SheetOption label="Font for notes">
+                <SelectMenu
+                  label="Font for notes"
+                  value={a.noteFont}
+                  onChange={choose('noteFont')}
+                  options={[{ value: 'menus', name: 'Same as menus' }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
+                />
+              </SheetOption>
+              <SheetOption label="Buttons and shapes">
+                <Segmented label="Buttons and shapes" value={a.style} onChange={choose('style')} options={STYLES.map((s) => ({ value: s.id, name: s.name }))} />
+              </SheetOption>
+              <SheetOption label="Characters">
+                <Segmented
+                  label="Characters"
+                  value={a.characters ? 'on' : 'off'}
+                  onChange={(v) => updateAppearance({ characters: v === 'on' })}
+                  options={[
+                    { value: 'on', name: 'On' },
+                    { value: 'off', name: 'Off' },
+                  ]}
+                />
+              </SheetOption>
+              <SheetOption label="Corners">
+                <Segmented label="Corners" value={a.corners} onChange={choose('corners')} options={RADIUS_PRESETS.map((r) => ({ value: r.id, name: r.name }))} />
+              </SheetOption>
+              <SheetOption label="Texture">
+                <PreviewTiles
+                  label="Texture"
+                  value={a.texture}
+                  onChange={choose('texture')}
+                  options={TEXTURES.map((t) => ({ value: t.id, name: t.name, preview: <TexturePreview texture={t.id} /> }))}
+                  columns={2}
+                />
+              </SheetOption>
+            </>
+          )}
         </div>
       </SheetContent>
     </Sheet>

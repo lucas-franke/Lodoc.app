@@ -50,7 +50,7 @@ export function useFirstSteps() {
 
   const a = useAppearance()
   const { theme } = useTheme()
-  const lookChanged = a.style !== DEFAULT_APPEARANCE.style || a.tint !== DEFAULT_APPEARANCE.tint || (theme !== undefined && theme !== 'system')
+  const lookChanged = a.own !== null || a.style !== DEFAULT_APPEARANCE.style || a.tint !== DEFAULT_APPEARANCE.tint || (theme !== undefined && theme !== 'system')
   const auto = useAutoBackup()
   const onServer = useSyncExternalStore(syncStatus.subscribe, () => !!syncStatus.get().backup?.last)
 

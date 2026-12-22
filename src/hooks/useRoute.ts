@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { THEME_HASH } from '@/lib/theme-hash'
 
 /** The current view lives in the URL hash (#/note/<id>, #/folder/<id> or #/board/<id>) so reloads stay put. */
 export type RouteType = 'note' | 'folder' | 'board'
@@ -107,8 +108,22 @@ window.addEventListener('hashchange', (e) => {
   // Going back to a page from the one it led to (Settings → Activity → back) keeps where that page leads, so
   // the two don't send you back and forth between each other
   const goingBack = fromSection !== null && sectionOf(returnTo[fromSection]) === to
-  if (to && fromSection !== to && !goingBack) returnTo[to] = from
+  // Not back to a shared theme's link: its dialog has been answered
+  if (to && fromSection !== to && !goingBack) returnTo[to] = from.startsWith(THEME_HASH) ? '' : from
+  if (window.location.hash.startsWith(THEME_HASH) && !from.startsWith(THEME_HASH)) beforeTheme = from
 })
+
+// The page a shared theme's link was opened over; the overview when Lodoc was opened with it
+let beforeTheme = ''
+const themeCodeOfHash = () => (window.location.hash.startsWith(THEME_HASH) ? window.location.hash.slice(THEME_HASH.length) : null)
+/** The code of the shared theme in the address (#/theme/<code>, lib/theme-link.ts), or null */
+export function useThemeRoute(): string | null {
+  return useSyncExternalStore(subscribe, themeCodeOfHash)
+}
+/** Away from a shared theme's link, which leaves the history too, so Back doesn't ask again */
+export function leaveSharedTheme(hash = beforeTheme) {
+  window.location.replace(hash || '#/')
+}
 
 /** The page (its hash) that Settings or Activity was opened from */
 export function useReturnTo(section: ReturnSection): string {

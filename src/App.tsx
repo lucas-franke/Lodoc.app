@@ -31,7 +31,7 @@ import { useSidebarSwipe } from '@/hooks/useSidebarSwipe'
 import { useDiscardUntouchedNote } from '@/hooks/useDiscardUntouchedNote'
 import { useMilestones } from '@/hooks/useMilestones'
 import { useMarkdownImport } from '@/hooks/useMarkdownImport'
-import { openNote, openSettings, useActivityTab, useRoute, useSettingsTab, useTagRoute } from '@/hooks/useRoute'
+import { openNote, openSettings, useActivityTab, useRoute, useSettingsTab, useTagRoute, useThemeRoute } from '@/hooks/useRoute'
 import { useAppEvent } from '@/lib/app-events'
 import { WIDE_SCREEN } from '@/lib/appearance'
 import { isTyping } from '@/lib/keyboard'
@@ -47,6 +47,7 @@ const BoardPage = lazy(() => import('@/components/board/BoardPage'))
 
 // A note's history (with a read-only editor for the preview), loaded when it is first opened
 const NoteHistoryDialog = lazy(() => import('@/components/note/NoteHistoryDialog'))
+const SharedThemeDialog = lazy(() => import('@/components/SharedThemeDialog'))
 
 const isNarrow = () => !window.matchMedia(WIDE_SCREEN).matches
 const LOADING = Symbol('loading')
@@ -55,6 +56,7 @@ export default function App() {
   const route = useRoute()
   const activityTab = useActivityTab()
   const tagRoute = useTagRoute()
+  const sharedTheme = useThemeRoute()
   const settingsTab = useSettingsTab()
   usePreloadSettings()
   // A new note that was left untouched isn't kept when you move on
@@ -308,6 +310,11 @@ export default function App() {
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <TemplateTitleDialog />
       {markdownImport.element}
+      {sharedTheme !== null && (
+        <Suspense fallback={null}>
+          <SharedThemeDialog code={sharedTheme} />
+        </Suspense>
+      )}
       {historyFor && (
         <Suspense fallback={null}>
           <NoteHistoryDialog key={historyFor} noteId={historyFor} />

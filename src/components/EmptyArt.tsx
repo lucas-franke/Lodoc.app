@@ -5,18 +5,18 @@ type Kind = 'trash' | 'folder' | 'board'
 
 /**
  * Small drawings for empty places (a spark of joy): the empty trash, an empty folder, an empty board. Quiet: grey
- * lines with one touch in --joy (the tint's hue). Friendly: a few buddies instead (lib/buddies.ts). Decorative only.
+ * lines with one touch in --joy (the tint's hue). With the characters: a few buddies instead (lib/buddies.ts). Decorative only.
  */
 export function EmptyArt({ kind, className }: { kind: Kind; className?: string }) {
   return (
     <>
-      <LineArt kind={kind} className={cn('friendly:hidden', className)} />
-      <BuddyArt kind={kind} className={cn('hidden friendly:block', className)} />
+      <LineArt kind={kind} className={cn('characters:hidden', className)} />
+      <BuddyArt kind={kind} className={cn('hidden characters:block', className)} />
     </>
   )
 }
 
-/** Friendly: the same three places with buddies, in the same box */
+/** With the characters: the same three places with buddies, in the same box */
 function BuddyArt({ kind, className }: { kind: Kind; className?: string }) {
   return (
     <span aria-hidden className={cn('relative h-22 w-32', className)}>

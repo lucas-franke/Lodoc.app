@@ -17,7 +17,7 @@ export function CardViewToggle({
   className?: string
 }) {
   return (
-    <div role="group" aria-label={label} className={cn('nodrag flex rounded-lg border bg-background p-0.5', className)}>
+    <div role="group" aria-label={label} className={cn('card-view-toggle nodrag flex rounded-lg border bg-background p-0.5', className)}>
       {NOTE_CARD_VIEWS.map((view) => {
         const { label: name, hint, icon: Icon } = CARD_VIEW_INFO[view]
         return (

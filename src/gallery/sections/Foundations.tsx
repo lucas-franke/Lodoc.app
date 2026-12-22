@@ -93,7 +93,7 @@ export function Foundations() {
         <div className="flex flex-wrap items-end gap-6">
           {RADIUS_PRESETS.map((r) => (
             <div key={r.id}>
-              <div className="size-20 border-2 border-foreground/70 bg-muted" style={{ borderRadius: r.px }} />
+              <div data-corner-sample={r.id} className="size-20 border-2 border-foreground/70 bg-muted" style={{ borderRadius: `calc(${r.px}px * var(--corner-scale, 1))` }} />
               <Caption>
                 {r.name} · {r.px}px
               </Caption>
