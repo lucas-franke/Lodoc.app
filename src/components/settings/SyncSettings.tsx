@@ -1,4 +1,4 @@
-import { CloudOff, CloudUpload, ExternalLink, History, Loader2, RefreshCw, RotateCcw, Server, Unplug, X } from 'lucide-react'
+import { CloudOff, CloudUpload, ExternalLink, History, KeyRound, Loader2, RefreshCw, RotateCcw, Server, Unplug, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { SettingRow, SettingsPanel, SwitchRow } from '@/components/settings/controls'
 import { describeServerBackup, formatSize, useSyncState } from '@/components/settings/sync-state'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { renameDevice, useThisDevice } from '@/db/device'
+import { useNow } from '@/hooks/useNow'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { notify } from '@/lib/notify'
 import { cn } from '@/lib/utils'
@@ -28,16 +29,6 @@ import { KEEP_SERVER_BACKUPS, type ServerBackup } from '@/sync/server-backup'
 /** Buttons in a row: outlined at 3:1 like every control here */
 const OUTLINE = 'border-control-border'
 
-/** A clock for "2 minutes ago" that moves on by itself */
-function useNow(every = 30_000) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), every)
-    return () => window.clearInterval(timer)
-  }, [every])
-  return now
-}
-
 /**
  * Settings › Backup & sync, the server part: notes, boards and images shared between devices through a CouchDB the
  * user runs (at home, on a Raspberry Pi, a NAS or a rented server), as Obsidian's LiveSync does, and a backup there
@@ -58,6 +49,7 @@ export function ServerSync({ importFile }: { importFile: (file: File) => Promise
 function Connected({ status, server, user }: { status: SyncStatus; server: string; user?: string }) {
   const now = useNow()
   const [busy, setBusy] = useState(false)
+  const [entering, setEntering] = useState(false)
   // What the service worker synced on its own while the app was closed, newest first
   const [runs, setRuns] = useState<BackgroundRun[]>([])
   useEffect(() => {
@@ -104,6 +96,11 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
         setting="syncStatus"
       >
         <div className="flex flex-wrap gap-2">
+          {status.loginFailed && !entering && (
+            <Button size="sm" onClick={() => setEntering(true)}>
+              <KeyRound /> Enter password
+            </Button>
+          )}
           <Button variant="outline" size="sm" className={OUTLINE} disabled={status.phase === 'syncing'} onClick={() => void syncNow().catch(() => undefined)}>
             <RefreshCw className={cn(status.phase === 'syncing' && 'animate-spin')} /> Sync now
           </Button>
@@ -121,6 +118,7 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
           </Button>
         </div>
       </SettingRow>
+      {entering && <LoginForm onDone={() => setEntering(false)} />}
       <SettingRow
         label="While Lodoc is closed"
         hint={
@@ -138,6 +136,64 @@ function Connected({ status, server, user }: { status: SyncStatus; server: strin
         <span />
       </SettingRow>
     </SettingsPanel>
+  )
+}
+
+/**
+ * A new name or password for the server that is set up, after it refused the old one. It is checked before anything is
+ * saved, and sync then goes on where it was (disconnecting first would compare everything afresh).
+ */
+function LoginForm({ onDone }: { onDone: () => void }) {
+  const [username, setUsername] = useState(getSyncConfig()?.username ?? '')
+  const [password, setPassword] = useState('')
+  const [checking, setChecking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const cancel = useRef<AbortController | null>(null)
+  useEffect(() => () => cancel.current?.abort(), [])
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const saved = getSyncConfig()
+    if (!saved) return
+    const controller = new AbortController()
+    cancel.current = controller
+    setError(null)
+    setChecking(true)
+    connectSync({ url: saved.url, db: saved.db, username: username || undefined, password: password || undefined }, { signal: controller.signal })
+      .then(onDone)
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setError(err instanceof Error ? err.message : String(err))
+      })
+      .finally(() => setChecking(false))
+  }
+
+  return (
+    <form className="grid gap-4 px-4 py-4 sm:grid-cols-2" onSubmit={submit} data-sync-login>
+      <fieldset disabled={checking} className="contents">
+        <div className="grid gap-1.5">
+          <Label htmlFor="sync-new-user">Name</Label>
+          <Input id="sync-new-user" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="sync-new-password">Password</Label>
+          <Input id="sync-new-password" type="password" autoComplete="current-password" autoFocus required value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+      </fieldset>
+      {error && (
+        <p className="flex items-start gap-2 text-sm text-(--warning) sm:col-span-2" role="alert">
+          <CloudOff className="mt-0.5 size-4 shrink-0" /> {error}
+        </p>
+      )}
+      <div className="flex gap-2 sm:col-span-2">
+        <Button type="submit" size="sm" disabled={checking}>
+          {checking ? <Loader2 className="animate-spin" /> : <KeyRound />} Save and sync
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   )
 }
 

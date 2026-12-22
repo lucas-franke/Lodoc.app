@@ -264,9 +264,9 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
           options={[{ value: 'menus', name: 'Same as menus', fontFamily: undefined }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
         />
       </SettingRow>
-      <SettingRow label="Buttons and shapes" setting="style">
+      <SettingRow label="Button style" setting="style">
         <Segmented
-          label="Buttons and shapes"
+          label="Button style"
           value={a.style}
           onChange={choose('style')}
           options={STYLES.map((s) => ({ value: s.id, name: s.name }))}
@@ -288,7 +288,7 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
           options={RADIUS_PRESETS.map((p) => ({ value: p.id, name: p.name, icon: <CornerSample id={p.id} px={p.px} /> }))}
         />
       </SettingRow>
-      {/* Only with a tint: Neutral has no colour to show */}
+      {/* Only with a tint: Grey has no colour to show */}
       {a.tint !== 'neutral' && (
         <SettingRow label="Colour on" setting="colorOn">
           <Segmented

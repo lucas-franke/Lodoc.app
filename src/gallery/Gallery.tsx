@@ -209,8 +209,8 @@ function AppearanceSheet() {
                   options={[{ value: 'menus', name: 'Same as menus' }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
                 />
               </SheetOption>
-              <SheetOption label="Buttons and shapes">
-                <Segmented label="Buttons and shapes" value={a.style} onChange={choose('style')} options={STYLES.map((s) => ({ value: s.id, name: s.name }))} />
+              <SheetOption label="Button style">
+                <Segmented label="Button style" value={a.style} onChange={choose('style')} options={STYLES.map((s) => ({ value: s.id, name: s.name }))} />
               </SheetOption>
               <SheetOption label="Characters">
                 <Segmented

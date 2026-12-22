@@ -24,7 +24,7 @@ export function burst(x: number, y: number, count = 7) {
     dot.style.setProperty('--dx', `${Math.cos(angle) * distance}px`)
     dot.style.setProperty('--dy', `${Math.sin(angle) * distance - 8}px`)
     dot.style.animationDelay = `${i * 18}ms`
-    // Friendly: each dot one of the pastels' inks, in turn (index.css; Quiet keeps --joy)
+    // Friendly: each dot one of the pastels' inks, in turn (index.css; Neutral keeps --joy)
     dot.dataset.hue = String(i % 5)
     dot.addEventListener('animationend', () => dot.remove())
     document.body.appendChild(dot)

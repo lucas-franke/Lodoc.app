@@ -9,6 +9,8 @@
 //
 // THEMES=quiet (or several, with commas) takes only those: one run for each at the same time is about three times as fast.
 //
+// ONLY=blocks (an `about` name below, or several) takes only those pictures.
+//
 // It drives a Chromium through the DevTools protocol, so it needs no extra package: set CHROME to its path, or it
 // uses Playwright's Chromium if one is installed. It uses a profile of its own, so your notes are never touched.
 import { spawn } from 'node:child_process'
@@ -30,6 +32,7 @@ const SHOTS = [
   { hash: '#/', ready: '[data-overview-pad]', about: 'commands', closeUp: () => searchFor('new')() },
 ]
 
+const ONLY = process.env.ONLY?.split(',')
 const THEMES = (process.env.THEMES ?? 'friendly,tactile,quiet').split(',')
 
 function findChrome() {
@@ -273,10 +276,12 @@ async function openSlashMenu() {
   await wait(600)
 }
 
-/** The block menu, scrolled past the headings to where the kinds of blocks differ most, close up with the lines above it */
+/** The block menu, scrolled past the headings to where the kinds of blocks differ most, close up with only the "/" above it */
 async function blocksCloseUp() {
   await evaluate(`(() => {
     document.activeElement.style.caretColor = 'transparent'
+    // The rest of the note out of the picture (the "/" is in its only paragraph). A stylesheet, as the editor takes back styles on its lines
+    document.head.append(Object.assign(document.createElement('style'), { textContent: '.bn-block-content:not([data-content-type="paragraph"]) { visibility: hidden !important }' }))
     const menu = document.querySelector('.bn-suggestion-menu')
     const label = [...menu.querySelectorAll('*')].find((el) => !el.children.length && el.textContent.trim() === 'Basic blocks')
     menu.scrollTop += label.getBoundingClientRect().top - menu.getBoundingClientRect().top - 4
@@ -285,7 +290,7 @@ async function blocksCloseUp() {
   const box = await boxOf('.bn-suggestion-menu')
   // In the shape of the board's picture (site.css, .shot-main); what doesn't fit is cut off below
   const width = box.width + 2 * 72
-  return { clip: { x: box.x - 72, y: box.y - 97, width, height: (width * 800) / 1024, scale: 1.25 } }
+  return { clip: { x: box.x - 72, y: box.y - 72, width, height: (width * 800) / 1024, scale: 1.25 } }
 }
 
 /** Ctrl+K with a word typed: only its window with its shadow, on nothing, to stand on the page's own surface */
@@ -321,18 +326,18 @@ try {
       await openEmpty(empty)
       await evaluate(`(${seed})(${JSON.stringify(mode)}, ${JSON.stringify(theme)})`)
       for (const shot of SHOTS) {
-        if (!shot.about && theme !== 'friendly') continue
+        if (ONLY ? !ONLY.includes(shot.about) : !shot.about && theme !== 'friendly') continue
         // Through a blank page, so each view loads afresh instead of only changing the hash
         await send('Page.navigate', { url: 'about:blank' })
         await wait(200)
         await send('Page.navigate', { url: new URL(shot.hash, APP).href })
         await shown(shot.ready)
         await shot.prepare?.()
-        if (shot.file && theme === 'friendly') await save(`${shot.file}-${mode}.png`, { format: 'png' })
+        if (shot.file && theme === 'friendly' && !ONLY) await save(`${shot.file}-${mode}.png`, { format: 'png' })
         if (shot.about) await save(`about/${shot.about}-${theme}-${mode}.webp`, { format: 'webp', quality: 82, ...(await shot.closeUp?.()) })
         await send('Emulation.setDefaultBackgroundColorOverride')
       }
-      if (theme === 'friendly') {
+      if (theme === 'friendly' && !ONLY) {
         await openEmpty(empty)
         await evaluate(`(${seedOwnThemes})()`)
         await send('Page.navigate', { url: new URL('#/settings/appearance', APP).href })

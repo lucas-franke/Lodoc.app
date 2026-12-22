@@ -33,7 +33,7 @@ export function LookStep() {
         columns={3}
       />
       <p className="text-xs text-muted-foreground">
-        <span className="hidden characters:inline">Friendly has us, the little shapes. In Tactile and Quiet we take a rest. </span>
+        <span className="hidden characters:inline">Friendly has us, the little shapes. In Tactile and Neutral we take a rest. </span>
         <span className="characters:hidden">Friendly brings back the little shapes with faces. </span>
         Every theme keeps your notes as they are.
       </p>

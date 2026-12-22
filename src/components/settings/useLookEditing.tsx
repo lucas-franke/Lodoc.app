@@ -86,7 +86,7 @@ export function useLookEditing() {
     const index = before.ownThemes.indexOf(theme)
     replaceAppearance(deleteTheme(before, theme.id))
     setUndo(null)
-    notify(`Deleted the theme "${theme.name}"`, { action: { label: 'Undo', onClick: () => replaceAppearance(restoreTheme(getAppearance(), theme, index)) } })
+    notify(`Deleted the theme "${theme.name}"`, { undo: { run: () => replaceAppearance(restoreTheme(getAppearance(), theme, index)) } })
   }
 
   /** A panel's Reset, only while its settings differ from the defaults (resetSection). Theme includes light or dark. */

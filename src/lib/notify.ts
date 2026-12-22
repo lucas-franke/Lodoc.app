@@ -1,9 +1,15 @@
 import { toast, type ExternalToast } from 'sonner'
 import { logActivity } from '@/db/activity'
+import { offerUndo, runUndo } from './activity-undo'
 
 type Options = {
   level?: 'success' | 'error' | 'info'
   action?: { label: string; onClick: () => void }
+  /**
+   * An Undo button here and, once this has closed, on the line in Activity: for what has no other lasting way back
+   * (deletions have the Trash). `entry`: the line's id when it is `logged` already.
+   */
+  undo?: { run: () => void | Promise<void>; entry?: string }
   /** Replaces a toast that is showing (e.g. "Preparing download…") */
   id?: string | number
   /** Already in Activity as a change (e.g. "Moved to Trash"), so the message isn't logged a second time */
@@ -41,11 +47,12 @@ function rememberHint() {
 
 /**
  * Shows a message and keeps it in Activity, so a message that closes by itself is never lost: everything
- * but errors closes after a few seconds (paused while hovered or focused), errors stay until closed. The
- * first message that closes by itself explains this and stays a little longer; it is shown once.
+ * but errors closes after a few seconds (paused while the mouse or the keyboard focus is on it, see
+ * Notifications.tsx), errors stay until closed. The first message that closes by itself explains this and stays a little longer; it is shown once.
  */
-export function notify(text: string, { level = 'info', action, id, logged = false, stay = false }: Options = {}) {
-  if (!logged) logActivity({ kind: 'message', text, level })
+export function notify(text: string, { level = 'info', action, undo, id, logged = false, stay = false }: Options = {}) {
+  const entry = logged ? undo?.entry : logActivity({ kind: 'message', text, level })
+  if (undo) action = { label: 'Undo', onClick: () => (entry ? runUndo(entry) : void undo.run()) }
   const stays = stay || level === 'error'
   const options: ExternalToast = { id, action, duration: stays ? Infinity : action ? WITH_ACTION : undefined }
 
@@ -69,5 +76,13 @@ export function notify(text: string, { level = 'info', action, id, logged = fals
   }
 
   const show = level === 'success' ? toast.success : level === 'error' ? toast.error : toast
-  return show(text, options)
+  const shown = show(text, options)
+  if (undo && entry) {
+    offerUndo(entry, () => {
+      // Used in Activity while the message is still showing: its button would do nothing anymore
+      toast.dismiss(shown)
+      return undo.run()
+    })
+  }
+  return shown
 }

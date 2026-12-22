@@ -1,8 +1,11 @@
 /* ── Corners ──────────────────────────────────────────────────────────────────────────────────────────────────────
-   --corner is the size chosen in Appearance (lib/appearance.ts); --radius, and every rounded-* with it, follows. In
-   Friendly, Rounded means squircles, which flow into the sides instead of starting at a point (Round is plainly round,
-   with pills). A squircle cuts away less of the corner than a circle of the same radius, so it takes a larger one
-   (--corner-scale) to look as round. The samples in Settings show each choice as it would be. Browsers without corner-shape keep the plain round corners at their own size. The website has the same corners. */
+   Corners alone decides the shapes, the same with every button style: a style only brings its surface (shadows, fills,
+   lines). --corner is the size chosen in Appearance (lib/appearance.ts); --radius, and every rounded-* with it, follows.
+   Rounded means squircles, which flow into the sides instead of starting at a point; Round is plainly round, with pills
+   for buttons, segmented controls, the search and the rows of the sidebar and Settings (index.css) and the bars and
+   labels on a board (elements.css). A squircle cuts away less of the corner than a circle of the same radius, so it
+   takes a larger one (--corner-scale) to look as round. The samples in Settings show each choice as it would be.
+   Browsers without corner-shape keep the plain round corners at their own size. The website has the same corners. */
 :root {
   --radius: calc(var(--corner, 0.625rem) * var(--corner-scale));
 }
@@ -13,9 +16,9 @@
   --corner-scale: 1;
 }
 @supports (corner-shape: squircle) {
-  :root[data-style='friendly'][data-corners='rounded'],
-  [data-look][data-style='friendly'][data-corners='rounded'],
-  :root[data-style='friendly'] [data-corner-sample='rounded'] {
+  :root[data-corners='rounded'],
+  [data-look][data-corners='rounded'],
+  [data-corner-sample='rounded'] {
     --corner-shape: squircle;
     --corner-scale: 1.8;
   }

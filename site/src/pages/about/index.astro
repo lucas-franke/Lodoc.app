@@ -41,7 +41,7 @@ const quiet =
   'inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60'
 /** Friendly: an icon between the words of a heading or sentence, in a chip sized to the text (decorative). Spaces
     around it in the text, plus a little margin (more in body text, where spaces are narrow next to a filled chip).
-    Hidden in Quiet, where the two spaces collapse into one. */
+    Hidden in Neutral, where the two spaces collapse into one. */
 const inlineChip = 'hidden items-center justify-center rounded-full align-middle friendly:inline-flex'
 const inHeading = 'mx-[0.06em]'
 const inText = 'mx-[0.15em]'
@@ -64,7 +64,7 @@ const safe = [
     icon: archive,
     color: 'peach',
     title: 'Backups',
-    text: 'Save everything in one file whenever you like. In Chrome and Edge on a computer, Lodoc can also write a backup into a folder you choose whenever something changes.',
+    text: 'Save everything in one file whenever you like, or have it backed up automatically.',
     docs: 'docs/backup/',
     more: 'More about backups',
   },
@@ -72,7 +72,7 @@ const safe = [
     icon: sync,
     color: 'sky',
     title: 'Sync, if you want it',
-    text: 'Connect Lodoc to a small server you run yourself, and your notes are on all your devices, with a backup every day. Without one, nothing leaves your device.',
+    text: 'Connect your own server to have the same notes on all your devices.',
     docs: 'docs/sync/',
     more: 'More about sync',
   },
@@ -172,7 +172,7 @@ const more = [
     </Feature>
 
     <Feature id="themes" title="Mix your own theme" icon={palette} color="lilac" docs="docs/appearance/" more="More about themes">
-      <Fragment slot="text">Friendly, Tactile and Quiet are ready to use. Or take the buttons from one and the corners from another, then add a colour and a texture. A link shares it with others.</Fragment>
+      <Fragment slot="text">Make it yours: choose the buttons, corners, colour and texture you like, and share the result as a link.</Fragment>
       <AppearanceDemo />
     </Feature>
   </div>

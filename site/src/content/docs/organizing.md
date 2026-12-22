@@ -43,4 +43,4 @@ Deleting moves a note, folder or board to the Trash, and the message that follow
 
 A link to something that is in the Trash, such as a bookmark or a link in another note, says so and offers **Restore** on the spot.
 
-Activity also lists what changed and every message Lodoc showed you, so a message that closed by itself is never lost.
+Activity also lists what changed and every message Lodoc showed you, so a message that closed by itself is never lost. If it offered **Undo** for removing a tag, a theme or items on a board, its line offers it too, until you reload or close Lodoc.

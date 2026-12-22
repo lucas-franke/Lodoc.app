@@ -30,5 +30,12 @@ export const rowActionsClass =
 /** Row action buttons: 28px, and 40px where they are tapped, so a finger doesn't hit the neighbour */
 export const rowActionButtonClass = 'pointer-coarse:size-10'
 
+/** A row of the sidebar footer that is a button with its status on the right (Backup, Sync) */
+export const footerRowClass =
+  'flex h-9 w-full items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-10'
+/** …when it needs a person: amber, with the filled alert icon */
+export const footerWarningClass =
+  'bg-amber-100 text-amber-900 hover:bg-amber-200/70 data-[state=open]:bg-amber-200/70 dark:bg-amber-400/15 dark:text-amber-200 dark:hover:bg-amber-400/25'
+
 /** Status icons (e.g. pin) give way to the actions. */
 export const rowStatusClass = 'group-hover/row:hidden group-focus-within/row:hidden pointer-coarse:group-[.row-current]/row:hidden'

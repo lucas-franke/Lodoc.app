@@ -47,11 +47,11 @@ export function tagMenuEntries(tag: string, onRename?: () => void): MenuEntry[] 
       destructive: true,
       // No question first: the message offers Undo, like deleting a note
       onSelect: async () => {
-        const before = await removeTag(tag)
+        const { before, entry } = await removeTag(tag)
         if (!before.length) return
         notify(`Removed #${tag} from ${plural(before.length, 'note')}`, {
           logged: true,
-          action: { label: 'Undo', onClick: () => void restoreTag(tag, before) },
+          undo: { run: () => restoreTag(tag, before), entry },
         })
       },
     },

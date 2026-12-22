@@ -63,7 +63,7 @@ function Header({ state, collapsible = false }: { state: Steps; collapsible?: bo
       </span>
       <span aria-hidden className="flex shrink-0 gap-0.5" data-progress>
         {steps.map((s) => (
-          <span key={s.id} className={cn('h-1.5 w-3 rounded-full transition-colors', s.done ? 'bg-foreground friendly:bg-brand' : 'bg-muted')} />
+          <span key={s.id} className={cn('h-1.5 w-3 rounded-full transition-colors', s.done ? 'bg-foreground branded:bg-brand' : 'bg-muted')} />
         ))}
       </span>
     </>
@@ -158,7 +158,7 @@ function StepRow({ step, number, open, onToggle }: { step: Steps['steps'][number
           className={cn(
             'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors',
             step.done
-              ? 'border-foreground bg-foreground text-background friendly:border-brand friendly:bg-brand friendly:text-primary-foreground'
+              ? 'border-foreground bg-foreground text-background branded:border-brand branded:bg-brand branded:text-primary-foreground'
               : 'border-control-border text-muted-foreground',
           )}
         >

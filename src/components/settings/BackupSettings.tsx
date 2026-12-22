@@ -14,6 +14,7 @@ import { autoBackupSupported, backUpNow, chooseBackupFolder, resumeAutoBackup, s
 import { formatRelative } from '@/lib/format'
 import { getLastExport } from '@/lib/project-file'
 import { cn } from '@/lib/utils'
+import { syncAttention } from '@/sync/attention'
 
 /** Buttons in a row: outlined at 3:1 like every control here */
 const OUTLINE = 'border-control-border'
@@ -220,14 +221,16 @@ function KeptSafe({ now }: { now: number }) {
   const places: ReactNode[] = []
   if (on) {
     const host = config ? config.url.replace(/^https?:\/\//i, '') : ''
-    const ok = status.phase !== 'error'
+    // The same rule as the sidebar's Sync row, so they never say different things
+    const attention = syncAttention(status, now)
+    const ok = status.phase !== 'error' && !attention
     places.push(
       <SettingRow
         key="server"
         label="Your own server"
         hint={
           <span className={cn(!ok && 'text-(--warning)')}>
-            {status.phase === 'error' ? status.error : status.phase === 'offline' ? `${host} · waiting for it` : `${host} · synced ${status.lastSync ? formatRelative(status.lastSync, now) : 'just now'}`}
+            {attention ? attention.text : status.phase === 'error' ? status.error : status.phase === 'offline' ? `${host} · waiting for it` : `${host} · synced ${status.lastSync ? formatRelative(status.lastSync, now) : 'just now'}`}
           </span>
         }
       >

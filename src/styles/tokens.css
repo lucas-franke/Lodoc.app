@@ -7,6 +7,9 @@
 /* The Friendly style (Appearance › Theme; lib/appearance.ts sets data-style on <html>, the website's demo on its
    [data-look]). Components add a little colour with it: friendly:text-sky */
 @custom-variant friendly (&:is([data-style='friendly'] *, [data-style='friendly']));
+/* branded: is for what is chosen, where it takes the brand colour: in Friendly, and in Neutral with the tint on its accent
+   (Colour on: Accent or Both). Tactile has rules of its own (index.css) */
+@custom-variant branded (&:is([data-style='friendly'] *, [data-style='friendly'], [data-style='quiet'][data-accent='true'] *));
 /* The Tactile style: everything on one surface, raised and pressed (index.css). For the odd touch in components:
    tactile:… */
 @custom-variant tactile (&:is([data-style='tactile'] *, [data-style='tactile']));
@@ -25,7 +28,7 @@
     /* Outlines of controls (tiles, switches, sliders in Appearance): at least 3:1 against the page and panels */
     --color-control-border: var(--control-border);
     --font-heading: var(--font-sans);
-    /* The interface font follows the Style (below): Geist for Quiet, Google Sans Flex for Friendly, IBM Plex Sans for Tactile */
+    /* The interface font follows the Style (below): Geist for Neutral, Google Sans Flex for Friendly, IBM Plex Sans for Tactile */
     --font-sans: var(--ui-font);
     /* The Serif page font, for the type sample in the components gallery */
     --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
@@ -142,7 +145,7 @@
 }
 
 /* Color tints (Appearance panel). lib/appearance.ts sets data-tint plus --tint-h / --tint-c (oklch hue and
-   chroma); every surface is derived from them. Neutral keeps the tokens above. "Colour on: Accent"
+   chroma); every surface is derived from them. Grey keeps the tokens above. "Colour on: Accent"
    (data-tint-surfaces="false") leaves the surfaces neutral; the accent (buttons, what is chosen) is set per style
    below, and "Colour on: Background" (data-accent="false") leaves it the style's own neutral one. */
 :root:not(.dark)[data-tint]:not([data-tint='neutral'], [data-tint-surfaces='false']),
@@ -238,7 +241,7 @@
 }
 
 /* ── Style: Friendly ──────────────────────────────────────────────────────────────────────────────────────────
-   The Quiet style is everything above: greys, Geist, and colour only where you add it. Friendly keeps that calm but
+   The Neutral style (id quiet) is everything above: greys, Geist, and colour only where you add it. Friendly keeps that calm but
    is warmer and a little cute: a brand colour for primary buttons, the open page and focus (a soft periwinkle, or the
    tint's own colour), a set of pastels for small touches (icon chips, sparks, the website's panels), Google Sans Flex
    with softly rounded letter ends, and squircle corners (corners.css). Pages stay light and plain; colour is an
@@ -259,7 +262,7 @@
     --c-lilac: oklch(0.55 0.14 300);
     --c-rose-soft: oklch(0.945 0.03 10);
     --c-rose: oklch(0.58 0.15 10);
-    /* Quiet has no brand colour: these fall back to the plain primary and the hover grey */
+    /* Neutral has no brand colour: these fall back to the plain primary and the hover grey */
     --brand: var(--primary);
     --brand-container: var(--accent);
     --on-brand-container: var(--accent-foreground);
@@ -280,8 +283,8 @@
     --c-rose: oklch(0.83 0.08 10);
 }
 
-/* The brand hue: the tint's own (Periwinkle by default), a few shades turned where that reads better. Neutral has
-   no brand colour: buttons and the chosen things are in the text colour, as in Quiet. */
+/* The brand hue: the tint's own (Periwinkle by default), a few shades turned where that reads better. Grey has
+   no brand colour: buttons and the chosen things are in the text colour, as in Neutral. */
 :root[data-style='friendly'],
 [data-look][data-style='friendly'] {
     --brand-h: var(--tint-h);
@@ -355,7 +358,7 @@
     --ring: oklch(0.85 0 0);
 }
 
-/* Quiet's accent (Colour on: Accent or Both): the main buttons, focus rings and what is chosen in the tint's colour,
+/* Neutral's accent (Colour on: Accent or Both): the main buttons, focus rings and what is chosen in the tint's colour,
    otherwise as grey as ever. White text on --primary is 4.5:1 or more for every hue. On <html> only with
    data-accent="true"; previews show it whenever there is a tint. */
 :root:root:not(.dark)[data-style='quiet'][data-accent='true'],
@@ -394,7 +397,7 @@
    shadow falling below. What you type into, tracks and what is chosen sit in wells cut into the housing. One signal
    colour, used sparingly: the main key, a lit dot for what is chosen, a switch that's on. Orange (Tactile's own
    tint) signals in a clear orange, with dark text on it (white on orange is under 4.5:1); another tint signals in its
-   own colour, Neutral in graphite. Not
+   own colour, Grey in graphite. Not
    with high contrast, which keeps its own clear lines and colours. Text at 4.5:1 or more, outlines of controls at 3:1. */
 :root[data-style='tactile'],
 [data-look][data-style='tactile'] {
@@ -495,7 +498,7 @@
     --ring: oklch(0.72 0.15 48);
     --focus: oklch(0.82 0.12 55);
 }
-/* Neutral, or a tint only on the background: no colour, the signal in graphite (light keys in dark mode) */
+/* Grey, or a tint only on the background: no colour, the signal in graphite (light keys in dark mode) */
 :root:root:root:not(.dark)[data-style='tactile']:is([data-tint='neutral'], [data-accent='false']):not([data-contrast='high']),
 [data-look][data-look][data-look]:not(.dark)[data-style='tactile']:is([data-tint='neutral'], [data-accent='false']):not([data-contrast='high']) {
     --primary: oklch(0.3 calc(var(--tactile-c) * 1.5) var(--tactile-h));

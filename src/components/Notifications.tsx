@@ -1,5 +1,33 @@
+import { useCallback, useEffect, useRef } from 'react'
 import { toast, useSonner } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
+
+/** What has the keyboard focus in the messages. Not after a click: that would keep a message open for good. */
+const FOCUSED = '[data-sonner-toaster]:focus-visible, [data-sonner-toaster] :focus-visible'
+
+/**
+ * Messages wait while the keyboard focus is in them, as they do under the mouse: sonner itself only waits for the
+ * mouse and Alt+T, so one could close while you are on its Undo. There is no option for it, so its list is told that
+ * the mouse is on it, and that it left. `check` compares that with where the focus is; it is called whenever that
+ * may have changed.
+ */
+function useHoldWhileFocused(toasts: unknown) {
+  const ref = useRef<HTMLDivElement>(null)
+  const holding = useRef(false)
+  const check = useCallback(() => {
+    // Once the focus has arrived, and after sonner's own reaction
+    setTimeout(() => {
+      const list = ref.current?.querySelector('[data-sonner-toaster]')
+      const focused = !!ref.current?.querySelector(FOCUSED)
+      if (focused) list?.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))
+      else if (holding.current && !list?.matches(':hover')) list?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }))
+      holding.current = focused
+    })
+  }, [])
+  // A message that came or went: sonner lets go when only one is left, and the focused one may be gone
+  useEffect(check, [check, toasts])
+  return { ref, onFocus: check, onBlur: check, onMouseLeave: check }
+}
 
 /**
  * The app's notifications (shown with `notify`). They close by themselves, except errors, and everything stays
@@ -12,14 +40,17 @@ import { Toaster } from '@/components/ui/sonner'
 export function Notifications() {
   const { toasts } = useSonner()
   const many = toasts.length >= 2
+  const hold = useHoldWhileFocused(toasts)
   return (
     <>
-      <Toaster
-        position="bottom-right"
-        closeButton
-        offset={{ bottom: `calc(${many ? 60 : 24}px + var(--toast-lift, 0px))` }}
-        mobileOffset={{ bottom: `calc(${many ? 52 : 16}px + var(--toast-lift, 0px) + env(safe-area-inset-bottom))` }}
-      />
+      <div className="contents" {...hold}>
+        <Toaster
+          position="bottom-right"
+          closeButton
+          offset={{ bottom: `calc(${many ? 60 : 24}px + var(--toast-lift, 0px))` }}
+          mobileOffset={{ bottom: `calc(${many ? 52 : 16}px + var(--toast-lift, 0px) + env(safe-area-inset-bottom))` }}
+        />
+      </div>
       {many && (
         <button
           type="button"

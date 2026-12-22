@@ -86,8 +86,8 @@ export async function renameTag(from: string, toRaw: string): Promise<number> {
 /** The tags some notes had, to put them back (Undo) */
 export type TagsBefore = { id: string; tags: string[] }[]
 
-/** Takes the tag off every note. What is written as #tag in a note's text stays there. Returns what to restore. */
-export async function removeTag(tag: string): Promise<TagsBefore> {
+/** Takes the tag off every note. What is written as #tag in a note's text stays there. Returns what to restore, and its line in Activity. */
+export async function removeTag(tag: string): Promise<{ before: TagsBefore; entry?: string }> {
   const before: TagsBefore = []
   await db.notes
     .filter((n) => n.tags.includes(tag))
@@ -95,8 +95,8 @@ export async function removeTag(tag: string): Promise<TagsBefore> {
       before.push({ id: note.id, tags: note.tags })
       note.tags = note.tags.filter((t) => t !== tag)
     })
-  if (before.length) logChange(`Removed the tag #${tag} from ${before.length === 1 ? '1 note' : `${before.length} notes`}`)
-  return before
+  const entry = before.length ? logChange(`Removed the tag #${tag} from ${before.length === 1 ? '1 note' : `${before.length} notes`}`) : undefined
+  return { before, entry }
 }
 
 /** Undo of `removeTag`: the tag is back on the notes that had it (notes deleted meanwhile are skipped) */

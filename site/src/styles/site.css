@@ -319,7 +319,7 @@ body {
   --texture-size: 280px;
 }
 
-/* Quiet, the base: a card as on the Overview (folder/cards.tsx: rounded-lg, border, shadow-xs), a checklist as in a
+/* Neutral, the base: a card as on the Overview (folder/cards.tsx: border, shadow-xs), a checklist as in a
    note (index.css: a drawn box, filled in the text colour once done), a plain button */
 .demo-card {
   border-radius: var(--radius);
@@ -362,26 +362,30 @@ body {
 .demo-cover {
   border-radius: calc(var(--radius) * 0.8);
 }
+/* The shapes come from Corners, the same with every button style (corners.css, elements.css) */
+[data-look]:not([data-corners='sharp']) {
+  .demo-card {
+    border-radius: calc(var(--radius) * 1.4);
+  }
+  .demo-check {
+    border-radius: 5px;
+  }
+}
+[data-look][data-corners='round'] .demo-button {
+  border-radius: 9999px;
+}
 
-/* Friendly (index.css, elements.css): round headings, a card on a soft shadow in the brand's hue, squircle corners
-   where the browser draws them, a done box in the brand colour, the buddy */
+/* Friendly (index.css, elements.css): round headings, a card on a soft shadow in the brand's hue, a done box in the brand colour, the buddy */
 [data-look][data-style='friendly'] {
   .demo-title {
     font-variation-settings: 'ROND' 100;
     letter-spacing: -0.015em;
   }
   .demo-card {
-    border-radius: calc(var(--radius) * 1.4);
     box-shadow: 0 1px 2px oklch(0.3 0.02 var(--brand-h) / 0.06), 0 12px 28px -16px oklch(0.3 0.04 var(--brand-h) / 0.28);
   }
   &.dark .demo-card {
     box-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 28px -16px oklch(0 0 0 / 0.7);
-  }
-  &[data-corners='round'] .demo-button {
-    border-radius: 9999px;
-  }
-  .demo-check {
-    border-radius: 5px;
   }
   .demo-check.is-done {
     background-color: var(--brand);
@@ -445,7 +449,7 @@ body {
   translate: 0 12px;
 }
 
-/* ── The website in Tactile and Quiet ─────────────────────────────────────────────────────────────────────────────
+/* ── The website in Tactile and Neutral ─────────────────────────────────────────────────────────────────────────────
    Friendly is the default (above). The other two are picked on the About page (components/ThemePicker.astro); their
    colours, fonts and corners come from tokens.css as in the app, the rest of their character is here. */
 
@@ -501,7 +505,6 @@ body {
     box-shadow: var(--raise);
   }
   .site-button {
-    border-radius: 9999px;
     box-shadow: var(--raise-sm);
   }
   .site-button:not(.site-button-plain) {
@@ -518,7 +521,7 @@ body {
   }
 }
 
-/* Quiet: flat, the lines do the work */
+/* Neutral (id quiet): flat, the lines do the work */
 :root[data-style='quiet'] {
   .stage {
     background: var(--muted);
@@ -731,10 +734,6 @@ body {
     background: var(--key-face-primary);
     box-shadow: var(--raise-sm);
   }
-  .theme-toggle,
-  .theme-option {
-    border-radius: 9999px;
-  }
   .theme-toggle {
     border-color: transparent;
     background: color-mix(in oklch, var(--muted), black 4%);
@@ -770,9 +769,19 @@ body {
   .hero-window {
     box-shadow: none;
   }
-  .theme-toggle,
-  .theme-option {
-    border-radius: 0;
+  /* What is chosen in the tint's colour, as in the app */
+  &[data-accent='true'] {
+    .theme-option[aria-checked='true'] {
+      background: var(--brand);
+      color: var(--primary-foreground);
+    }
+    .tint-dot[aria-checked='true'] .buddy {
+      box-shadow: 0 0 0 2px var(--popover), 0 0 0 4px var(--brand);
+    }
+    .window-current {
+      background: var(--brand-container);
+      color: var(--on-brand-container);
+    }
   }
   .window-line {
     border-radius: 1px;

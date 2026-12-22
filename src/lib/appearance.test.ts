@@ -143,7 +143,7 @@ describe('ready-made themes', () => {
   it('come as they were made to be, whatever was changed before, and leave text alone', () => {
     const own = changeLook(addTheme({ ...DEFAULT_APPEARANCE, textSize: 'l' }), { corners: 'sharp', texture: 'dots', tint: 'sage', uiFont: 'geist-mono' })
     const tactile = withTheme(own, 'tactile')
-    expect(tactile).toMatchObject({ own: null, tint: 'orange', corners: 'round', colorOn: 'accent', texture: 'grain', characters: false, uiFont: 'plex', textSize: 'l' })
+    expect(tactile).toMatchObject({ own: null, tint: 'orange', corners: 'rounded', colorOn: 'accent', texture: 'grain', characters: false, uiFont: 'plex', textSize: 'l' })
     expect(withTheme(tactile, 'quiet')).toMatchObject({ tint: 'neutral', corners: 'sharp', colorOn: 'both', texture: 'none', textureStrength: 50 })
   })
 
@@ -199,14 +199,14 @@ describe('own themes', () => {
     a = changeLook(withTheme(a, a.ownThemes[1].id), { style: 'tactile', corners: 'sharp' })
     const theme = ownThemeOf(a)!
     const gone = deleteTheme(a, theme.id)
-    expect([themeOf(gone), gone.corners, gone.ownThemes.length]).toEqual(['tactile', 'round', 2])
+    expect([themeOf(gone), gone.corners, gone.ownThemes.length]).toEqual(['tactile', 'rounded', 2])
     expect(restoreTheme(gone, theme, 1)).toEqual(a)
   })
 
   it('Reset keeps the buttons and the tint', () => {
     const a = resetSection(changeLook(addTheme(sage), { style: 'tactile', corners: 'sharp', texture: 'dots', uiFont: 'geist-mono' }), 'own')
-    expect(a).toMatchObject({ style: 'tactile', tint: 'sage', corners: 'round', texture: 'grain', characters: false, uiFont: 'plex', noteFont: 'menus', textSize: 'l' })
-    expect(ownThemeOf(a)!.corners).toBe('round')
+    expect(a).toMatchObject({ style: 'tactile', tint: 'sage', corners: 'rounded', texture: 'grain', characters: false, uiFont: 'plex', noteFont: 'menus', textSize: 'l' })
+    expect(ownThemeOf(a)!.corners).toBe('rounded')
   })
 
   it('Randomize changes the theme in use and nothing else', () => {

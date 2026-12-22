@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bot, CircleAlert, CircleCheck, FileText, Folder, History, Info, LayoutGrid, Monitor, RotateCcw, Smartphone, Tablet, Trash2, type LucideIcon } from 'lucide-react'
+import { Bot, CircleAlert, CircleCheck, FileText, Folder, History, Info, LayoutGrid, Monitor, RotateCcw, Smartphone, Tablet, Trash2, Undo2, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { BackLink } from '@/components/BackLink'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { noteTitle } from '@/db/notes'
 import type { ActivityEntry } from '@/db/schema'
 import { useEscapeToLeave } from '@/hooks/useEscapeToLeave'
 import { activityHash, type ActivityTab } from '@/hooks/useRoute'
+import { runUndo, useUndos } from '@/lib/activity-undo'
 import { formatDateTime, formatLongDate, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { syncStatus } from '@/sync/runner'
@@ -104,6 +105,7 @@ function dayLabel(time: number, now: number) {
 
 function Timeline({ tab }: { tab: Exclude<ActivityTab, 'trash'> }) {
   const data = useTimeline(tab)
+  const undos = useUndos()
   const [now] = useState(Date.now)
   // Devices only matter while sync is on: without it this device isn't even looked up
   const syncOn = useSyncExternalStore(syncStatus.subscribe, () => syncStatus.get().phase !== 'off')
@@ -151,6 +153,7 @@ function Timeline({ tab }: { tab: Exclude<ActivityTab, 'trash'> }) {
                   name={entry.item && data.names.get(entry.item.id)}
                   lastKnown={entry.item && data.lastKnown.get(entry.item.id)}
                   restorable={!!entry.trashId && data.inTrash.has(entry.trashId)}
+                  undoable={undos.has(entry.id)}
                   device={deviceOf(entry)}
                   elsewhere={!!here && !!entry.device && entry.device.id !== here.id}
                   here={!!here && entry.device?.id === here.id}
@@ -179,6 +182,7 @@ function Line({
   name,
   lastKnown,
   restorable,
+  undoable,
   device,
   elsewhere,
   here,
@@ -189,6 +193,8 @@ function Line({
   name?: string
   lastKnown?: string
   restorable: boolean
+  /** Its message offered Undo, and it hasn't been used yet (until Lodoc is reloaded) */
+  undoable: boolean
   /** The device it happened on, when there is more than one to tell apart */
   device?: DeviceInfo
   /** Made on another device (whose trash this one can't see) */
@@ -224,6 +230,11 @@ function Line({
       {restorable && (
         <Button variant="outline" size="sm" onClick={() => void restoreWithMessage(entry.trashId!)} aria-label={`Restore "${item?.title}"`}>
           <RotateCcw /> Restore
+        </Button>
+      )}
+      {undoable && (
+        <Button variant="outline" size="sm" onClick={() => runUndo(entry.id)} aria-label={`Undo: ${entry.text}`}>
+          <Undo2 /> Undo
         </Button>
       )}
     </li>
