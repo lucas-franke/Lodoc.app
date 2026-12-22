@@ -1,32 +1,48 @@
 import { useSyncExternalStore } from 'react'
-import { applyAppearance, DEFAULT_APPEARANCE, readAppearance, resetKeys, saveAppearance, withStyle, type Appearance } from '@/lib/appearance'
+import {
+  applyAppearance,
+  changeLook,
+  readAppearance,
+  resetAll,
+  resetSection,
+  saveAppearance,
+  withTheme,
+  type Appearance,
+  type AppearanceSection,
+} from '@/lib/appearance'
+import { pickForNewLodoc } from '@/lib/site-pick'
 
 // A tiny shared store: the panel, the sidebar button and anything else read the same settings.
 let current: Appearance = readAppearance()
 const listeners = new Set<() => void>()
 
-function set(next: Appearance, save = true) {
+function set(next: Appearance) {
   current = next
   applyAppearance(next)
-  if (save) saveAppearance(next)
+  saveAppearance(next)
   listeners.forEach((l) => l())
 }
 
-/** A change; another style brings its own tint and corners (withStyle) */
-const changed = (patch: Partial<Appearance>) => ({
-  ...(patch.style && patch.style !== current.style ? withStyle(current, patch.style) : current),
-  ...patch,
-})
-export const updateAppearance = (patch: Partial<Appearance>) => set(changed(patch))
-/** Shows a look without keeping it (the components page): the app's saved settings stay as they are */
-export const previewAppearance = (patch: Partial<Appearance>) => set(changed(patch), false)
-/** Back to the default look; contrast and motion (the Accessibility menu) stay as they are */
-export const resetAppearance = () => set({ ...DEFAULT_APPEARANCE, contrast: current.contrast, motion: current.motion })
-/** All settings at once, e.g. from a backup */
+export const updateAppearance = (patch: Partial<Appearance>) => set(changeLook(current, patch))
+/** Another theme, with all that comes with it (withTheme) */
+export const chooseTheme = (theme: string) => set(withTheme(current, theme))
+/** Back to the default look; contrast and motion (the Accessibility menu) and the own themes stay as they are */
+export const resetAppearance = () => set(resetAll(current))
+/** All settings at once, e.g. from a backup, or after a change to the own themes (addTheme and the like) */
 export const replaceAppearance = (next: Appearance) => set(next)
-/** Back to the defaults for some settings only (one panel section), the style's own for its tint and corners */
-export const resetAppearanceKeys = (keys: readonly (keyof Appearance)[]) => set(resetKeys(current, keys))
+/** One panel of Settings › Appearance back to its defaults */
+export const resetAppearanceSection = (section: AppearanceSection) => set(resetSection(current, section))
 export const getAppearance = () => current
+
+/** A new Lodoc starts in the theme picked on the website's About page, if one was; one that has been used stays as it is */
+export function startWithSiteLook() {
+  try {
+    const pick = pickForNewLodoc(localStorage)
+    if (pick) set({ ...withTheme(current, pick.style), tint: pick.tint })
+  } catch {
+    // no storage, no pick
+  }
+}
 
 /** Applies the saved settings to <html>; called before the first render so nothing jumps. */
 export const applySavedAppearance = () => applyAppearance(current)

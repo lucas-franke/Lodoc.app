@@ -2,15 +2,23 @@
 import { getCollection } from 'astro:content'
 import AppearanceDemo from '../../components/AppearanceDemo.astro'
 import Buddy from '../../components/Buddy.astro'
+import Feature from '../../components/Feature.astro'
+import HeroWindow from '../../components/HeroWindow.astro'
 import Icon from '../../components/Icon.astro'
+import Shot from '../../components/Shot.astro'
+import ThemePicker from '../../components/ThemePicker.astro'
 import Base from '../../layouts/Base.astro'
+import { chip, readMore } from '../../lib/about-classes'
 import { byVersion, formatDate } from '../../lib/changelog'
 import { __iconData as archive } from 'lucide-react/dist/esm/icons/archive-restore.mjs'
 import { __iconData as arrow } from 'lucide-react/dist/esm/icons/arrow-right.mjs'
 import { __iconData as calendar } from 'lucide-react/dist/esm/icons/calendar-days.mjs'
-import { __iconData as command } from 'lucide-react/dist/esm/icons/command.mjs'
+import { __iconData as history } from 'lucide-react/dist/esm/icons/rotate-ccw-clock.mjs'
+import { __iconData as search } from 'lucide-react/dist/esm/icons/search.mjs'
 import { __iconData as fileInput } from 'lucide-react/dist/esm/icons/file-input.mjs'
 import { __iconData as hash } from 'lucide-react/dist/esm/icons/hash.mjs'
+import { __iconData as heart } from 'lucide-react/dist/esm/icons/heart.mjs'
+import { __iconData as sync } from 'lucide-react/dist/esm/icons/refresh-cw.mjs'
 import { __iconData as template } from 'lucide-react/dist/esm/icons/layout-template.mjs'
 import { __iconData as shield } from 'lucide-react/dist/esm/icons/shield-check.mjs'
 import { __iconData as userX } from 'lucide-react/dist/esm/icons/user-x.mjs'
@@ -24,173 +32,101 @@ import { __iconData as sparkles } from 'lucide-react/dist/esm/icons/sparkles.mjs
 
 const base = import.meta.env.BASE_URL
 const latest = (await getCollection('changelog')).sort(byVersion)[0]
-const img = (name: string) => `${base}${name}`
-/** The note card's other ways in, in its footer: quiet, but big enough to hit with a thumb */
+/** The hero's other ways in: quiet, but big enough to hit with a thumb */
+const waysIn = [
+  { href: '?board', icon: board, text: 'Start a board' },
+  { href: '?guide', icon: sparkles, text: 'Take the tour', title: 'A short note that shows you around' },
+]
 const quiet =
-  'inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60'
-/** Friendly: a soft round chip of a pastel, with the icon in its ink (Tailwind needs the class names written out) */
-const chip: Record<string, string> = {
-  sky: 'friendly:bg-sky-soft friendly:text-sky',
-  mint: 'friendly:bg-mint-soft friendly:text-mint',
-  butter: 'friendly:bg-butter-soft friendly:text-butter',
-  peach: 'friendly:bg-peach-soft friendly:text-peach',
-  lilac: 'friendly:bg-lilac-soft friendly:text-lilac',
-  rose: 'friendly:bg-rose-soft friendly:text-rose',
-}
+  'inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60'
 /** Friendly: an icon between the words of a heading or sentence, in a chip sized to the text (decorative). Spaces
     around it in the text, plus a little margin (more in body text, where spaces are narrow next to a filled chip).
     Hidden in Quiet, where the two spaces collapse into one. */
 const inlineChip = 'hidden items-center justify-center rounded-full align-middle friendly:inline-flex'
 const inHeading = 'mx-[0.06em]'
 const inText = 'mx-[0.15em]'
-/** A link to read more, with room around it to tap (the box is taller than the text) */
-const readMore =
-  'page-unscaled inline-flex min-h-11 items-center gap-1.5 text-base font-medium text-link underline underline-offset-4 outline-none hover:no-underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/60'
-
-/** The big three: two with a screenshot from the docs, the styles as a picture of their own */
-const features = [
-  {
-    title: 'Write it down',
-    // Friendly: a small icon in this pastel before the title (the stages share one quiet colour)
-    icon: pen,
-    color: 'sky',
-    text: 'Type / for headings, lists, checklists, tables or images. Link notes with @, tag them with #, and go back to an earlier version whenever you like.',
-    image: 'docs/img/editor',
-    alt: 'A note being written, with the menu of blocks open',
-    docs: 'docs/writing/',
-    more: 'More about writing',
-  },
-  {
-    title: 'Lay it out on a board',
-    icon: board,
-    color: 'butter',
-    text: 'Put notes, text and images side by side, connect them with arrows and group them in frames. A note on a board is the note itself: change it in one place and it changes everywhere.',
-    image: 'docs/img/board',
-    alt: 'A board with note cards in two frames joined by arrows, a line of large text and a photo',
-    docs: 'docs/boards/',
-    more: 'More about boards',
-  },
-  {
-    title: 'Make it yours',
-    icon: palette,
-    color: 'lilac',
-    text: 'Start with a style, from playful to plain, then choose a colour, a paper texture and a font until it feels like your own.',
-    docs: 'docs/appearance/',
-    more: 'More about appearance',
-    // The three styles side by side instead of a screenshot
-    demo: true,
-  },
+/** Ctrl+K: finding things and doing things, a picture each */
+const finds = [
+  { name: 'search' as const, title: 'Find it', text: 'Notes by title or text, and folders, boards, tags and settings.', alt: 'Searching for “launch”: the matching notes with the word marked, a folder, a board and a tag' },
+  { name: 'commands' as const, title: 'Do it', text: 'Start a note from a template, switch to dark mode or save a backup.', alt: 'Typing “new”: commands for a new note, meeting notes, a journal, a to-do list, a folder and a board' },
 ]
 
 const trust = [
   { icon: userX, color: 'sky', title: 'No account', text: 'Open Lodoc and start writing. There is nothing to sign up for.' },
-  { icon: shield, color: 'mint', title: 'Private', text: 'Your notes are saved in your browser on this device. They are never sent to a server.' },
+  { icon: shield, color: 'mint', title: 'Private', text: 'Your notes are saved in your browser, on this device. Lodoc has no server that could read them.' },
   { icon: wifiOff, color: 'butter', title: 'Works offline', text: 'After your first visit, Lodoc works without an internet connection.' },
-  { icon: archive, color: 'peach', title: 'Easy to back up', text: 'Save all your notes in one file whenever you like, or let Lodoc do it for you.' },
+  { icon: heart, color: 'rose', title: 'Free', text: 'No price, no ads and no tracking.' },
+]
+
+/** Keeping notes safe: a backup for everyone, sync for those who want it */
+const safe = [
+  {
+    icon: archive,
+    color: 'peach',
+    title: 'Backups',
+    text: 'Save everything in one file whenever you like. In Chrome and Edge on a computer, Lodoc can also write a backup into a folder you choose whenever something changes.',
+    docs: 'docs/backup/',
+    more: 'More about backups',
+  },
+  {
+    icon: sync,
+    color: 'sky',
+    title: 'Sync, if you want it',
+    text: 'Connect Lodoc to a small server you run yourself, and your notes are on all your devices, with a backup every day. Without one, nothing leaves your device.',
+    docs: 'docs/sync/',
+    more: 'More about sync',
+  },
 ]
 
 const more = [
-  { icon: calendar, color: 'peach', title: 'Daily journal', text: 'One note for each day, opened with one click.' },
+  { icon: calendar, color: 'peach', title: 'Daily journal', text: 'One note for each day, one click away.' },
   { icon: hash, color: 'sky', title: 'Tags and links', text: 'Type # to tag a note and @ to link to another one.' },
   { icon: template, color: 'mint', title: 'Templates', text: 'Start from a ready-made note, or save your own.' },
-  { icon: command, color: 'butter', title: 'Quick search', text: 'Press Ctrl+K (⌘K on a Mac) to find any note or action.' },
-  { icon: fileInput, color: 'rose', title: 'Bring your notes', text: 'Import from Obsidian, Notion or other Markdown files.' },
-  { icon: phone, color: 'lilac', title: 'On your phone', text: 'Add it to your home screen, and share links and photos to it.' },
+  { icon: history, color: 'butter', title: 'Earlier versions', text: 'Changed your mind? Go back to how a note was before, for 90 days.' },
+  { icon: fileInput, color: 'rose', title: 'Bring your notes', text: 'Import from Obsidian, Notion or other Markdown files, with folders, tags and links.' },
+  { icon: phone, color: 'lilac', title: 'On your phone', text: 'Add it to your home screen. On Android, share links and photos to it.' },
 ]
 ---
 
 <Base
   title="Lodoc: notes that stay on your device"
-  description="A free app for notes and boards that runs in your browser. No account, it works offline, and your notes stay on your device."
+  description="A free app for notes and boards in a look of your own. It runs in your browser without an account, works offline, and keeps your notes on your device."
   image="about/overview-light.png"
-  wide
 >
   {/* Sections fade in as they come into view (site.css), only with motion on (data-motion, set in Base.astro).
       Set here, before the sections, so they don't show and then hide; without scripts they simply show. */}
   <script is:inline>
     if (document.documentElement.dataset.motion === 'full' && 'IntersectionObserver' in window) document.documentElement.classList.add('reveal-ready')
   </script>
-  <section class="relative text-center friendly:pt-14 lg:friendly:pt-0" aria-labelledby="hero">
-    {/* Friendly: a few soft shapes around the heading, in the margins on wide screens… */}
-    <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 -top-6 hidden h-80 lg:friendly:block">
-      <svg viewBox="0 0 120 60" class="absolute top-2 left-0 w-32 -rotate-[28deg]">
-        <rect x="4" y="8" width="112" height="44" rx="22" fill="oklch(0.78 0.11 300)" stroke="oklch(0.24 0.03 270)" stroke-width="1.4" />
-      </svg>
-      <Buddy shape="bloom" color="peach" face="happy" outline class="pointer-events-auto absolute top-0 right-4 size-24" />
-      <Buddy shape="peak" color="butter" face="wink" outline class="pointer-events-auto absolute top-44 left-10 size-20 -rotate-12" />
-      <Buddy shape="arch" color="mint" face="glad" outline class="pointer-events-auto absolute top-48 right-0 size-20 rotate-6" />
+  <section class="hero relative grid items-center gap-x-10 gap-y-8 xl:gap-x-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" aria-labelledby="hero">
+    <div class="max-lg:text-center">
+      <h1 id="hero" class="font-page text-4xl leading-[1.1] font-bold tracking-tight text-balance max-lg:mx-auto max-lg:max-w-xl sm:text-5xl lg:text-[3.5rem] xl:text-[4rem]">
+        Notes that feel like yours.
+      </h1>
+      <p class="mt-5 text-lg text-pretty text-muted-foreground max-lg:mx-auto max-lg:max-w-xl">
+        A free app for notes <span aria-hidden="true" class:list={[inlineChip, inText, chip.peach, 'size-7']}><Icon icon={note} class="size-4" /></span> and boards<span aria-hidden="true" class:list={[inlineChip, chip.lilac, 'mr-[0.1em] ml-[0.4em] size-7']}><Icon icon={board} class="size-4" /></span>. It runs in your browser, needs no account, and keeps everything on your device.
+      </p>
+      {/* The other ways in: a board, and the tour (the Getting started note). On smaller screens they come after the window */}
+      <div class="mt-5 -ml-3 flex flex-wrap gap-1 max-lg:hidden">
+        {waysIn.map((w) => <a href={`${base}${w.href}`} class={quiet} title={w.title}><Icon icon={w.icon} class="size-4" /> {w.text}</a>)}
+      </div>
     </div>
-    {/* …and on smaller screens a few smaller ones floating at the edges: two above the heading's corners… */}
-    <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 hidden h-12 friendly:block lg:friendly:hidden">
-      <Buddy shape="bloom" color="peach" face="happy" outline class="pointer-events-auto absolute top-0 left-[4%] size-10 -rotate-6 sm:left-[12%]" />
-      <svg viewBox="0 0 120 60" class="absolute top-2 right-[6%] w-12 rotate-[24deg] sm:right-[14%]"><rect x="4" y="8" width="112" height="44" rx="22" fill="oklch(0.78 0.11 300)" stroke="oklch(0.24 0.03 270)" stroke-width="2.4" /></svg>
-    </div>
-    <h1 id="hero" class="relative mx-auto max-w-2xl font-page text-4xl leading-[1.1] font-bold tracking-tight text-balance sm:text-6xl">
-      Notes that stay on your device.
-    </h1>
-    <p class="relative mx-auto mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-      A free app for notes <span aria-hidden="true" class:list={[inlineChip, inText, chip.peach, 'size-7']}><Icon icon={note} class="size-4" /></span> and boards<span aria-hidden="true" class:list={[inlineChip, chip.lilac, 'mr-[0.1em] ml-[0.4em] size-7']}><Icon icon={board} class="size-4" /></span>. It runs in your browser, needs no account, and keeps everything on your device.
-    </p>
-    {/* A note to start with: a title and a few lines, opened in Lodoc (the app reads ?note= and ?text=,
-        lib/new-from-url.ts). A card like a note rather than a search field. A plain form, so it works without
-        scripts too; an empty card just opens Lodoc. Its footer has the other ways in: a board, and the tour (the
-        Getting started note, ?guide). Nothing is focused on its own, so no keyboard pops up on a phone. */}
-    <form
-      action={base}
-      method="get"
-      data-start-card
-      class="start-card page-unscaled relative mx-auto mt-10 w-full max-w-xl rounded-2xl border bg-card text-left shadow-md"
-    >
-      {/* …and on smaller screens two buddies on its edges */}
-      <span aria-hidden="true" class="hidden friendly:contents lg:friendly:hidden">
-        <Buddy shape="peak" color="butter" face="wink" outline class="absolute -top-8 right-6 size-10 rotate-6" />
-        <Buddy shape="arch" color="mint" face="glad" outline class="absolute -bottom-11 left-5 size-9 -rotate-6" />
+    {/* One piece: Lodoc in a small window you can write in, and its theme right below it, which is the page's too */}
+    <div class="hero-stage relative">
+      <HeroWindow />
+      <div class="pt-3 sm:pt-4"><ThemePicker /></div>
+      {/* Friendly: two of the characters at its edges */}
+      <span aria-hidden="true" class="hidden friendly:contents">
+        <Buddy shape="bloom" color="peach" face="happy" outline class="absolute -top-6 right-5 size-12 rotate-6 sm:-top-8 sm:-right-5 sm:size-16" />
+        <Buddy shape="arch" color="mint" face="glad" outline class="absolute bottom-3 -left-5 size-14 -rotate-6 max-sm:hidden" />
       </span>
-      <div class="px-5 pt-5 sm:px-7 sm:pt-6">
-        <label for="start-title" class="sr-only">Title of a new note</label>
-        <input
-          id="start-title"
-          name="note"
-          type="text"
-          maxlength="200"
-          autocomplete="off"
-          enterkeyhint="next"
-          placeholder="Title"
-          class="w-full bg-transparent font-page text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/55 sm:text-3xl"
-        />
-        <label for="start-text" class="sr-only">A few lines to start the note with</label>
-        <textarea
-          id="start-text"
-          name="text"
-          rows="3"
-          maxlength="4000"
-          placeholder="Write a few lines, then keep going in Lodoc…"
-          class="start-text mt-2 block w-full resize-none bg-transparent text-base leading-relaxed outline-none placeholder:text-muted-foreground"
-        ></textarea>
-      </div>
-      <div class="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1 border-t px-3 py-3 sm:px-4">
-        <a href={`${base}?board`} class={quiet}><Icon icon={board} class="size-4" /> Start a board</a>
-        <a href={`${base}?guide`} class={quiet} title="A short note that shows you around"><Icon icon={sparkles} class="size-4" /> Take the tour</a>
-        {/* On a phone the button comes first, as wide as the card, with the two links under it */}
-        <span class="ml-auto flex items-center max-sm:order-first max-sm:mb-1 max-sm:w-full">
-          <button
-            type="submit"
-            class="site-button inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/60 max-sm:h-11 max-sm:w-full"
-          >
-            Open in Lodoc <Icon icon={arrow} class="arrow-nudge size-4" />
-          </button>
-        </span>
-      </div>
-    </form>
-    <div class="stage stage-warm mt-12 rounded-2xl p-3 sm:p-8 md:px-12 md:pt-10 md:pb-0">
-      <figure class="shot hero-shot max-w-4xl">
-        <img src={img('about/overview-light.png')} class="dark:hidden" alt="Lodoc's overview: the Scratchpad with this week's plan, the note to continue with, and recently edited notes as cards" width="1280" height="800" />
-        <img src={img('about/overview-dark.png')} class="hidden dark:block" alt="" width="1280" height="800" />
-      </figure>
     </div>
+    <div class="flex flex-wrap justify-center gap-1 lg:hidden">
+        {waysIn.map((w) => <a href={`${base}${w.href}`} class={quiet} title={w.title}><Icon icon={w.icon} class="size-4" /> {w.text}</a>)}
+      </div>
   </section>
 
-  <section aria-label="Why Lodoc" class="mt-20 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+  <section aria-label="Why Lodoc" class="mt-16 grid grid-cols-2 gap-x-5 gap-y-8 lg:mt-20 lg:grid-cols-4">
     {
       trust.map(({ icon, color, title, text }) => (
         <div>
@@ -204,36 +140,62 @@ const more = [
     }
   </section>
 
-  <div class="mt-24 space-y-24">
-    {
-      features.map((f, i) => (
-        <section data-reveal class="grid items-center gap-8 md:grid-cols-2 md:gap-12" aria-labelledby={`feature-${i}`}>
-          <div class:list={[i % 2 === 1 && 'md:order-2']}>
-            <h2 id={`feature-${i}`} class="flex items-center gap-3 font-page text-3xl font-bold tracking-tight">
-              <span aria-hidden="true" class:list={['flex size-[1.25em] shrink-0 items-center justify-center rounded-full', chip[f.color]]}>
-                <Icon icon={f.icon} class="size-[0.65em]" />
-              </span>
-              {f.title}
-            </h2>
-            <p class="mt-3 text-lg text-muted-foreground">{f.text}</p>
-            <a href={`${base}${f.docs}`} class:list={[readMore, 'mt-3']}>
-              {f.more} <Icon icon={arrow} class="arrow-nudge size-4" />
+  <div class="mt-24 space-y-24 lg:mt-32 lg:space-y-32">
+    <Feature id="write" title="Write it down" icon={pen} color="sky" docs="docs/writing/" more="More about writing">
+      <Fragment slot="text">Type / and pick what you need: a checklist, a table, a callout, a picture. Keep typing to find it by name. @ links to another note, and # adds a tag.</Fragment>
+      <div class="stage px-3 pt-3 sm:px-8 sm:pt-8">
+        <figure class="shot stage-cut shot-main"><Shot name="blocks" width={1024} height={800} alt="The menu that opens when you type / in a note: quote, callout, lists and more to choose from" /></figure>
+      </div>
+    </Feature>
+
+    <Feature id="boards" title="Lay it out on a board" icon={board} color="butter" docs="docs/boards/" more="More about boards" flip>
+      <Fragment slot="text">Put notes, sticky notes and images side by side, connect them with arrows and group them in frames. A note on a board is the note itself: change it in one place and it changes everywhere.</Fragment>
+      <div class="stage px-3 pt-3 sm:px-8 sm:pt-8">
+        <figure class="shot stage-cut shot-main"><Shot name="board" alt="A board with note cards in two frames joined by arrows, a line of large text and a photo" /></figure>
+      </div>
+    </Feature>
+
+    <Feature id="find" title="Find anything, do anything" icon={search} color="mint" docs="docs/organizing/" more="More about finding things" stacked>
+      <Fragment slot="text">Press <kbd class="key">Ctrl</kbd> <kbd class="key">K</kbd>, or choose Search, and type a word. One field searches everything you have written and runs almost everything Lodoc can do.</Fragment>
+      <div class="grid gap-x-6 gap-y-8 md:grid-cols-2">
+        {
+          finds.map((p) => (
+            <figure>
+              <div class="stage px-1 pt-3 pb-1 sm:p-6 sm:pb-3 lg:px-10">
+                <div class="shot shot-float"><Shot name={p.name} alt={p.alt} width={624} height={512} /></div>
+              </div>
+              <figcaption class="mt-4 text-pretty text-muted-foreground"><h3 class="text-xl font-semibold text-foreground">{p.title}</h3><p class="mt-1">{p.text}</p></figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </Feature>
+
+    <Feature id="themes" title="Mix your own theme" icon={palette} color="lilac" docs="docs/appearance/" more="More about themes">
+      <Fragment slot="text">Friendly, Tactile and Quiet are ready to use. Or take the buttons from one and the corners from another, then add a colour and a texture. A link shares it with others.</Fragment>
+      <AppearanceDemo />
+    </Feature>
+  </div>
+
+  <section data-reveal class="mt-24" aria-labelledby="safe">
+    <h2 id="safe" class="font-page text-3xl font-bold tracking-tight">Keep it safe</h2>
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
+      {
+        safe.map(({ icon, color, title, text, docs, more }) => (
+          <div class="flex flex-col items-start rounded-xl border bg-card p-6">
+            <span class:list={['friendly:flex friendly:size-11 friendly:items-center friendly:justify-center friendly:rounded-full', chip[color]]}>
+              <Icon icon={icon} class="size-6 text-(--joy) friendly:size-5 friendly:text-current" />
+            </span>
+            <h3 class="mt-3 text-xl font-semibold">{title}</h3>
+            <p class="mt-1 text-muted-foreground">{text}</p>
+            <a href={`${base}${docs}`} class:list={[readMore, 'mt-auto pt-2']}>
+              {more} <Icon icon={arrow} class="arrow-nudge size-4" />
             </a>
           </div>
-          {f.demo ? (
-            <AppearanceDemo />
-          ) : (
-            <div class:list={['stage relative rounded-2xl px-3 pt-3 sm:px-8 sm:pt-8', `stage-${f.color}`]}>
-              <figure class="shot stage-cut shot-main">
-                <img src={img(`${f.image}-light.png`)} class="dark:hidden" alt={f.alt} width="1280" height="800" loading="lazy" />
-                <img src={img(`${f.image}-dark.png`)} class="hidden dark:block" alt="" width="1280" height="800" loading="lazy" />
-              </figure>
-            </div>
-          )}
-        </section>
-      ))
-    }
-  </div>
+        ))
+      }
+    </div>
+  </section>
 
   <section data-reveal class="mt-24" aria-labelledby="more">
     <h2 id="more" class="font-page text-3xl font-bold tracking-tight">
@@ -272,7 +234,7 @@ const more = [
   }
 
   {/* Friendly: a block in the brand colour, with a few buddies sitting on its edge */}
-  <section class="cta relative mt-24 text-center friendly:mt-32 friendly:rounded-[2rem] friendly:px-6 friendly:pt-16 friendly:pb-14" aria-labelledby="start">
+  <section class="cta relative mt-24 text-center friendly:mt-32 friendly:rounded-[2.75rem] friendly:px-6 friendly:pt-16 friendly:pb-14" aria-labelledby="start">
     <div aria-hidden="true" class="absolute inset-x-0 -top-9 hidden justify-center gap-2 friendly:flex">
       <Buddy shape="arch" color="butter" face="happy" outline data-hop="cta" class="size-16" />
       <Buddy shape="dot" color="paper" face="glad" outline data-hop="cta" class="size-12 self-end" />
@@ -280,7 +242,7 @@ const more = [
     </div>
     <h2 id="start" class="font-page text-3xl font-bold tracking-tight">Start with a blank page</h2>
     <p class="mt-3 text-muted-foreground cta-text">It is free, there is nothing to install, and your first note is one click away.</p>
-    <a href={base} data-hop-for="cta" class="cta-button site-button page-unscaled mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/60 friendly:h-12 friendly:rounded-full friendly:px-6">
+    <a href={base} data-hop-for="cta" class="cta-button site-button page-unscaled mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/60 friendly:h-12 friendly:px-6">
       Open Lodoc <Icon icon={arrow} class="arrow-nudge size-4" />
     </a>
   </section>
@@ -288,26 +250,6 @@ const more = [
 
 <script>
   import { bindBuddy, hopBuddy } from '../../../../src/lib/buddy-play'
-
-  // The note card: Enter in the title goes on to the text (instead of sending a note with only a title), and
-  // Ctrl+Enter (⌘+Enter on a Mac) opens it in Lodoc from either field, for those who expect it (it isn't shown, to
-  // keep the card simple). Tab leaves it as usual.
-  const card = document.querySelector<HTMLFormElement>('[data-start-card]')
-  if (card) {
-    const title = card.querySelector<HTMLInputElement>('input[name="note"]')!
-    const text = card.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
-    const mac = /Mac|iPhone|iPad/.test(navigator.platform)
-    card.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || e.isComposing) return
-      if (mac ? e.metaKey : e.ctrlKey) {
-        e.preventDefault()
-        card.requestSubmit()
-      } else if (e.target === title) {
-        e.preventDefault()
-        text.focus()
-      }
-    })
-  }
 
   // Fade in each marked section once, as it comes into view
   const reveal = new IntersectionObserver(
@@ -324,8 +266,8 @@ const more = [
 
   // Every buddy plays (src/lib/buddy-play.ts): it hops when pointed at and can be poked. Those that belong to
   // something (data-hop: the "New in" card, Open Lodoc) also hop, one after another, when that is pointed at. The
-  // buddy in the appearance demo is part of its picture and stays put.
-  const buddies = [...document.querySelectorAll<SVGSVGElement>('svg.buddy')].filter((b) => !b.closest('[data-demo]'))
+  // buddies in the theme picker and the appearance demo are part of their pictures and stay put.
+  const buddies = [...document.querySelectorAll<SVGSVGElement>('svg.buddy')].filter((b) => !b.closest('[data-demo], [data-theme-picker]'))
   for (const buddy of buddies) bindBuddy(buddy)
   for (const host of document.querySelectorAll<HTMLElement>('[data-hop-for]')) {
     const group = buddies.filter((b) => b.dataset.hop === host.dataset.hopFor)

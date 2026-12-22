@@ -5,38 +5,44 @@ import { useLookEditing } from '@/components/settings/useLookEditing'
 import { Button } from '@/components/ui/button'
 import { openSettings } from '@/hooks/useRoute'
 import { STYLES } from '@/lib/appearance-options'
-import { withStyle } from '@/lib/appearance'
+import { themeOf, withTheme } from '@/lib/appearance'
 import { markStep } from '@/lib/first-steps'
 
 /**
- * The "Pick your look" step: the three styles and light or dark, right here, taking effect at once (the same choices
+ * The "Pick your look" step: the three themes and light or dark, right here, taking effect at once (the same choices
  * as Settings › Appearance, which has the rest). Choosing ticks the step off; so does keeping the look as it is.
  */
 export function LookStep() {
-  const { a, theme, setMode, choose } = useLookEditing()
+  const { a, mode, setMode, pickTheme } = useLookEditing()
   return (
     <div className="space-y-3" data-look-step>
       <PreviewTiles
-        label="Style"
-        value={a.style}
-        onChange={(style) => {
-          choose('style')(style)
+        label="Theme"
+        // None of the three while an own theme is on
+        value={themeOf(a)}
+        onChange={(theme) => {
+          pickTheme(theme)
           markStep('look')
         }}
-        options={STYLES.map((s) => ({ value: s.id, name: s.name, hint: s.hint, preview: <StylePreview style={s.id} tint={s.id === a.style ? a.tint : withStyle(a, s.id).tint} colorOn={s.id === a.style ? a.colorOn : 'both'} /> }))}
+        options={STYLES.map((s) => ({
+          value: s.id as string,
+          name: s.name,
+          hint: s.hint,
+          preview: <StylePreview look={s.id === themeOf(a) ? a : withTheme(a, s.id)} />,
+        }))}
         columns={3}
       />
       <p className="text-xs text-muted-foreground">
-        <span className="hidden friendly:inline">Friendly has us, the little shapes. In Tactile and Quiet we take a rest. </span>
-        <span className="friendly:hidden">Friendly brings back the little shapes with faces. </span>
-        Every style keeps your notes as they are.
+        <span className="hidden characters:inline">Friendly has us, the little shapes. In Tactile and Quiet we take a rest. </span>
+        <span className="characters:hidden">Friendly brings back the little shapes with faces. </span>
+        Every theme keeps your notes as they are.
       </p>
       <Segmented
         className="sm:w-80"
         label="Color mode"
-        value={(theme ?? 'system') as 'light' | 'dark' | 'system'}
-        onChange={(mode) => {
-          setMode(mode)
+        value={(mode ?? 'system') as 'light' | 'dark' | 'system'}
+        onChange={(next) => {
+          setMode(next)
           markStep('look')
         }}
         options={[

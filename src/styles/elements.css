@@ -4,7 +4,7 @@
    few details of its own:
    - Quiet (the base, in index.css): flat, fine lines, little shadow.
    - Friendly: paper. Sticky notes and Polaroids taped down and set slightly askew, round corners, soft shadows, the
-     brand colour in quotes, code and dividers, pills for frame names and arrow labels.
+     brand colour in quotes, code and dividers, pills for frame names and arrow labels (with Corners on Round).
    - Tactile: the device. Sticky notes and note cards are slabs, frames are wells in the housing with a
      light by their name that comes on while the frame is chosen; code and the open checkbox are small wells,
      quotes and dividers are grooves.
@@ -93,7 +93,7 @@
     box-shadow: var(--soft-shadow), 0 0 0 2px color-mix(in oklch, var(--ring) 40%, transparent);
   }
 
-  /* Frames: a pastel field without a line (a frame without a colour in the brand's), its name on a pill */
+  /* Frames: a pastel field without a line (a frame without a colour in the brand's), its name on a small label */
   .react-flow .board-frame {
     border-radius: var(--radius-2xl);
   }
@@ -107,7 +107,7 @@
     flex: 0 1 auto;
     margin-right: auto;
     padding: 0.125rem 0.625rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-md);
     background: var(--card);
     box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
   }
@@ -115,21 +115,24 @@
     border-color: var(--ring);
   }
 
-  /* Arrows with round ends, their labels on a pill */
+  /* Arrows with round ends */
   .react-flow__edge-path {
     stroke-linecap: round;
   }
   .board-arrow-label {
-    border-radius: 9999px;
     padding-inline: 0.625rem;
   }
 
-  /* The tool bar a pill, like Friendly's buttons (a note's format bar on a phone too); the bars above items rounder */
   .board-dock,
   .note-format-bar .bn-toolbar {
-    border-radius: 9999px;
     padding-inline: 0.375rem;
   }
+  /* With Corners on Round, pills like Friendly's buttons: the tool bar (a note's format bar on a phone too), the names
+     of frames and the labels of arrows; otherwise they take the chosen corners */
+  &[data-corners='round'] :is(.board-dock, .note-format-bar .bn-toolbar, .react-flow .board-frame-title, .board-arrow-label) {
+    border-radius: 9999px;
+  }
+  /* The bars above items rounder */
   .board-toolbar {
     border-radius: var(--radius-2xl);
   }

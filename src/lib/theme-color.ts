@@ -29,6 +29,6 @@ export function followThemeColor() {
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(sync)
   }
-  new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-tint', 'data-tint-surfaces', 'data-gradient'] })
+  new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-style', 'data-tint', 'data-tint-surfaces', 'data-gradient'] })
   schedule()
 }

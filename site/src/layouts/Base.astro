@@ -3,24 +3,23 @@ import '../styles/site.css'
 import '../styles/text-size.css'
 import { APPEARANCE_KEY } from '../../../src/lib/appearance'
 import { hasImprint } from '../lib/imprint'
-import { siteLookAttributes } from '../lib/site-look'
+import { SITE_PICK_KEY } from '../../../src/lib/site-pick'
+import { siteLookAttributes, siteLooks, siteTints } from '../lib/site-look'
 import SiteMenu from '../components/SiteMenu.astro'
 import ThemeToggle from '../components/ThemeToggle.astro'
 
 interface Props {
   title: string
   description: string
-  /** Wider content (the docs with their navigation, the about page); the header and footer are the same on every page */
-  wide?: boolean
   /** The picture shown when the page is shared (a path inside the site, like "about/overview-light.png") */
   image?: string
   /** Keeps the page out of search results */
   noindex?: boolean
 }
-const { title, description, wide = false, image, noindex = false } = Astro.props
-// The header and footer keep one width on every page, so moving between pages doesn't make them jump
-const frame = 'max-w-5xl'
-const width = wide ? 'max-w-5xl' : 'max-w-3xl'
+const { title, description, image, noindex = false } = Astro.props
+// One width for the header, the content and the footer on every page, so moving between pages doesn't make them jump.
+// Long text keeps to a readable line inside it (site.css, .prose-lodoc).
+const frame = 'max-w-7xl'
 const base = import.meta.env.BASE_URL
 // The app is at the root of the site, wherever that is (lodoc.app/ or the GitHub Pages folder)
 const app = base
@@ -52,10 +51,10 @@ const nav = [
     <link rel="alternate" type="application/rss+xml" title="Lodoc: what's new" href={`${base}changelog/rss.xml`} />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
-    <!-- Light or dark (one setting with the app) and the app's Contrast and Motion, before the first paint. The rest
-         of the look is fixed (SITE_LOOK, on <html> above); scripts/look.ts runs applyAppearance with it once the page
-         has loaded. -->
-    <script is:inline define:vars={{ key: APPEARANCE_KEY }}>
+    <!-- Light or dark (one setting with the app), the app's Contrast and Motion, and the theme picked on the About page
+         (Friendly until then, on <html> above), before the first paint; scripts/look.ts runs applyAppearance with it
+         once the page has loaded. -->
+    <script is:inline define:vars={{ key: APPEARANCE_KEY, pickKey: SITE_PICK_KEY, looks: siteLooks, tints: siteTints }}>
       try {
         const root = document.documentElement
         const media = (query) => matchMedia(query).matches
@@ -69,6 +68,16 @@ const nav = [
         root.dataset.contrast = high ? 'high' : 'standard'
         const less = a.motion === 'reduce' || (a.motion !== 'full' && media('(prefers-reduced-motion: reduce)'))
         root.dataset.motion = less ? 'reduce' : 'full'
+        const pick = JSON.parse(localStorage.getItem(pickKey) ?? 'null')
+        if (pick && Object.hasOwn(looks, pick.style)) {
+          const look = looks[pick.style]
+          const tint = Object.hasOwn(tints, pick.tint) ? pick.tint : look.tint
+          Object.assign(root.dataset, { style: pick.style, tint, corners: look.corners, tintSurfaces: look.surfaces, accent: look.accent && tint !== 'neutral', texture: look.texture })
+          root.style.setProperty('--tint-h', tints[tint][0])
+          root.style.setProperty('--tint-c', tints[tint][1])
+          root.style.setProperty('--corner', look.corner)
+          root.style.setProperty('--texture-strength', look.strength * (high ? 0.4 : 1))
+        }
       } catch {}
     </script>
     <script>
@@ -77,7 +86,7 @@ const nav = [
   </head>
   <body class="min-h-dvh">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2">Skip to content</a>
-    <!-- A floating bar, like Friendly's floating sidebar in the app (rounded, a border all round, a little room around
+    <!-- A floating bar, like the app's floating sidebar (rounded, a border all round, a little room around
          it); the floating: classes keep the attached version for a look without it -->
     <header class="sticky top-0 z-10 border-b bg-background/85 backdrop-blur floating:border-b-0 floating:bg-transparent floating:px-2 floating:pt-2 floating:backdrop-blur-none">
       <div
@@ -110,7 +119,7 @@ const nav = [
           <ThemeToggle />
           <a
             href={app}
-            class="site-button inline-flex h-9 shrink-0 items-center rounded-lg bg-primary px-3 friendly:rounded-full friendly:px-4 whitespace-nowrap sm:px-3.5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/60"
+            class="site-button inline-flex h-9 shrink-0 items-center rounded-lg bg-primary px-3 whitespace-nowrap sm:px-3.5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             Open app
           </a>
@@ -118,7 +127,7 @@ const nav = [
         </div>
       </div>
     </header>
-    <main id="main" class:list={['page-scaled mx-auto px-4 pt-12 pb-24', width]}>
+    <main id="main" class:list={['page-scaled mx-auto px-4 pt-12 pb-24', frame]}>
       <slot />
     </main>
     <footer class="border-t">

@@ -26,8 +26,8 @@ export function FirstStepsPill() {
               type="button"
               className="flex h-9 items-center gap-2 rounded-full pr-2 pl-2.5 text-sm outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/60"
             >
-              <ListChecks aria-hidden className="size-4 text-muted-foreground friendly:hidden" />
-              <span aria-hidden className="hidden items-end friendly:flex">
+              <ListChecks aria-hidden className="size-4 text-muted-foreground characters:hidden" />
+              <span aria-hidden className="hidden items-end characters:flex">
                 <Buddy shape="dot" color="sky" className="size-5" />
                 <Buddy shape="bloom" color="mint" face="wink" className="-ml-1 size-4 -rotate-6" />
               </span>

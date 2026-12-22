@@ -1,82 +1,104 @@
-import { Blend, Monitor, Moon, MousePointerClick, PaintBucket, Sun } from 'lucide-react'
+import { Blend, Copy, Ellipsis, Link, Monitor, Moon, MousePointerClick, PaintBucket, Pencil, Share, Sun, Trash2 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   PreviewTiles,
   Segmented,
+  SelectMenu,
   SettingRow,
   SettingsPanel,
   StrengthSlider,
   SwatchPicker,
   SwitchRow,
 } from '@/components/settings/controls'
-import { FontSample, SidebarGlyph, StylePreview, TexturePreview } from '@/components/settings/previews'
-import { useLookEditing } from '@/components/settings/useLookEditing'
+import { FontSample, SidebarGlyph, StylePreview, TexturePreview, ThemeCard } from '@/components/settings/previews'
+import { canShare, useLookEditing } from '@/components/settings/useLookEditing'
+import { RenameInput } from '@/components/sidebar/RenameInput'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useRootData } from '@/hooks/useRootData'
 import { useWideScreen } from '@/hooks/useWideScreen'
 import {
+  FONTS,
+  menuFamily,
+  ownThemeOf,
   RADIUS_PRESETS,
   STYLES,
   styleOf,
   TEXT_SIZE_NAMES,
   TEXT_SIZES,
-  textureIn,
-  texturesFor,
+  TEXTURES,
+  themeOf,
   TINTS,
   tintSwatchColor,
-  withStyle,
-  type Style,
+  withTheme,
   type TextSize,
+  type OwnTheme,
 } from '@/lib/appearance'
-import { showPaperTextureSamples } from '@/lib/paper-texture'
+import { TINT_FACES } from '@/lib/buddies'
+import { holdKeyboard, isTouchScreen } from '@/lib/keyboard'
+import { showLaidPaper } from '@/lib/paper-texture'
 
 /**
- * Settings › Appearance: the whole look in one place, in four panels. Theme (style, light or dark, the tint and where
- * it shows), Text (its size, for all of Lodoc, and the font of notes), Background (gradient and texture) and
- * Interface (sidebar, corners, grain). Each setting is one row with its control beside it, without a description
- * where the name and the control say enough; a row the style or another setting decides is greyed and says why. The
- * styles and textures have pictures, the app around them shows every other change as it is made.
+ * Settings › Appearance: the whole look in one place. Theme comes first: three ready-made ones and under them the ones
+ * people made, with light or dark and the tint for any of them. Only an own theme opens the panel that takes it apart
+ * (its fonts, buttons, characters, corners and background), so with the others there is little to decide. Text (its size, for all of
+ * Lodoc, and the font of notes) and Layout (the sidebar) are the same in every theme. Each setting is one row with
+ * its control beside it, without a description where the name and the control say enough; a row another setting
+ * decides is greyed and says why. The themes and textures have pictures, the app around them shows every other change
+ * as it is made.
  */
 export function AppearanceSettings() {
-  const { a, theme, setMode, change, choose, resetFor, actions } = useLookEditing()
+  const editing = useLookEditing()
+  const { a, mode, setMode, choose, pickTheme, newTheme, resetFor, resetAllAction } = editing
   const wide = useWideScreen()
   const { resolvedTheme } = useTheme()
-  const mode = resolvedTheme === 'dark' ? 'dark' : 'light'
-  // High contrast leaves the gradient out (lib/appearance.ts), so its switch would do nothing then: it says so
-  const high = useRootData('contrast') === 'high'
-  const style = styleOf(a.style)
-  // Each style's tile: the current look for the chosen one, the others as choosing them would make it (withStyle)
-  const lookOf = (id: Style) => {
-    const look = id === a.style ? a : withStyle(a, id)
-    return { tint: look.tint, colorOn: look.colorOn }
-  }
+  const theme = themeOf(a)
+  const own = ownThemeOf(a)
   const tint = TINTS.find((t) => t.id === a.tint) ?? TINTS[0]
-  // A texture of another style (Shapes outside Friendly) shows as none
-  const texture = textureIn(a.texture, a.style)
-
-  // The texture tiles show the shader-rendered papers, not only the chosen one. They are drawn just after the page
-  // has appeared, so the shader work doesn't hold up showing it
+  // Laid paper on the cards of own themes is drawn by a shader, just after the page has appeared, so the work doesn't
+  // hold up showing it. An own theme's panel has a tile of it, so it draws it too
+  const papers = !!own || a.ownThemes.some((t) => t.texture === 'laid')
   useEffect(() => {
-    const id = window.setTimeout(showPaperTextureSamples, 150)
+    if (!papers) return
+    const id = window.setTimeout(showLaidPaper, 150)
     return () => window.clearTimeout(id)
-  }, [])
+  }, [papers])
 
   return (
     <div className="space-y-8">
       <SettingsPanel title="Theme" onReset={resetFor('theme')}>
-        <SettingRow label="Style" setting="style" stacked>
+        <SettingRow setting="theme" stacked>
           <PreviewTiles
-            label="Style"
-            value={a.style}
-            onChange={choose('style')}
-            options={STYLES.map((s) => ({ value: s.id, name: s.name, hint: s.hint, preview: <StylePreview {...lookOf(s.id)} style={s.id} /> }))}
-            columns={3}
+            label="Theme"
+            value={theme}
+            onChange={pickTheme}
+            // The current look for the chosen one, the others as choosing them would make it
+            options={STYLES.map((s) => ({ value: s.id as string, name: s.name, hint: s.hint, preview: <StylePreview look={s.id === theme ? a : withTheme(a, s.id)} /> }))}
+          />
+        </SettingRow>
+        <SettingRow label="Your themes" setting="ownThemes" stacked>
+          <PreviewTiles
+            label="Your themes"
+            value={theme}
+            onChange={pickTheme}
+            options={a.ownThemes.map((t) => ({ value: t.id, name: t.name, preview: <ThemeCard theme={t} /> }))}
+            columns={4}
+            onAdd={newTheme}
+            addLabel="New theme"
+            addHint={a.ownThemes.length ? undefined : 'Mix your own'}
           />
         </SettingRow>
         <SettingRow label="Mode" setting="mode">
           <Segmented
             label="Color mode"
-            value={(theme ?? 'system') as 'light' | 'dark' | 'system'}
+            value={(mode ?? 'system') as 'light' | 'dark' | 'system'}
             onChange={setMode}
             options={[
               { value: 'system', name: 'System', ariaLabel: 'Follow system', icon: <Monitor /> },
@@ -85,31 +107,24 @@ export function AppearanceSettings() {
             ]}
           />
         </SettingRow>
-        {/* The name, as the swatches have none */}
+        {/* The name, as the swatches have none. With the characters on, the chosen one has a face, on its light colour in
+            dark mode too, so the face shows */}
         <SettingRow label="Tint" hint={tint.name} setting="tint">
           <SwatchPicker
             label="Tint"
             value={a.tint}
             onChange={choose('tint')}
-            options={TINTS.map((t) => ({ value: t.id, name: t.name, color: tintSwatchColor(t, mode) }))}
+            options={TINTS.map((t) => ({
+              value: t.id,
+              name: t.name,
+              color: tintSwatchColor(t, resolvedTheme === 'dark' && !(a.characters && t.id === a.tint) ? 'dark' : 'light'),
+              face: a.characters ? TINT_FACES[t.id] : undefined,
+            }))}
           />
         </SettingRow>
-        {/* Only with a tint: Neutral has no colour to show */}
-        {a.tint !== 'neutral' && (
-          <SettingRow label="Colour on" setting="colorOn">
-            <Segmented
-              label="Where the tint shows"
-              value={a.colorOn}
-              onChange={choose('colorOn')}
-              options={[
-                { value: 'background', name: 'Background', icon: <PaintBucket /> },
-                { value: 'accent', name: 'Accent', icon: <MousePointerClick /> },
-                { value: 'both', name: 'Both', icon: <Blend /> },
-              ]}
-            />
-          </SettingRow>
-        )}
       </SettingsPanel>
+
+      {own && <OwnThemePanel key={own.id} theme={own} editing={editing} />}
 
       <SettingsPanel title="Text" onReset={resetFor('text')}>
         <SettingRow label="Size" setting="textSize">
@@ -124,46 +139,25 @@ export function AppearanceSettings() {
             }))}
           />
         </SettingRow>
-        <SettingRow label="Font for notes" setting="pageFont">
-          <Segmented
-            label="Page font"
-            value={a.pageFont}
-            onChange={choose('pageFont')}
-            options={[
-              { value: 'sans', name: 'Sans serif', icon: <FontSample font="sans" /> },
-              { value: 'serif', name: 'Serif', icon: <FontSample font="serif" /> },
-            ]}
-          />
-        </SettingRow>
-      </SettingsPanel>
-
-      <SettingsPanel title="Background" onReset={resetFor('background')}>
-        <SwitchRow
-          id="ap-gradient"
-          setting="gradient"
-          label="Gradient"
-          disabledReason={!style.gradient ? `${style.name} keeps one flat surface for its shadows` : high ? 'Off while high contrast is on' : undefined}
-          checked={a.gradient}
-          onChange={(gradient) => change({ gradient })}
-        />
-        <SettingRow label="Texture" setting="texture" stacked>
-          <PreviewTiles
-            label="Page texture"
-            value={texture}
-            onChange={choose('texture')}
-            options={texturesFor(a.style).map((t) => ({ value: t.id, name: t.name, preview: <TexturePreview texture={t.id} /> }))}
-          />
-        </SettingRow>
-        {texture !== 'none' && (
-          <SettingRow label="Texture strength" stacked>
-            <StrengthSlider label="Page texture strength" value={a.textureStrength} onChange={(textureStrength) => change({ textureStrength })} />
+        {/* An own theme has a font for notes of its own, in its panel */}
+        {!own && (
+          <SettingRow label="Font for notes" setting="pageFont">
+            <Segmented
+              label="Page font"
+              value={a.pageFont}
+              onChange={choose('pageFont')}
+              options={[
+                { value: 'sans', name: 'Sans serif', icon: <FontSample font="sans" /> },
+                { value: 'serif', name: 'Serif', icon: <FontSample font="serif" /> },
+              ]}
+            />
           </SettingRow>
         )}
       </SettingsPanel>
 
-      <SettingsPanel title="Interface" onReset={resetFor('interface')}>
-        {/* Desktop only: on a phone the sidebar lies over the page, and a floating one would only take room */}
-        {wide && (
+      {/* Desktop only: on a phone the sidebar lies over the page, and a floating one would only take room */}
+      {wide && (
+        <SettingsPanel title="Layout" onReset={resetFor('layout')}>
           <SettingRow label="Sidebar" setting="sidebar">
             <Segmented
               label="Sidebar style"
@@ -175,34 +169,166 @@ export function AppearanceSettings() {
               ]}
             />
           </SettingRow>
-        )}
-        <SettingRow label="Corners" setting="corners">
-          <Segmented
-            label="Corner style"
-            value={a.corners}
-            onChange={choose('corners')}
-            options={RADIUS_PRESETS.map((p) => ({ value: p.id, name: p.name, icon: <CornerSample px={p.px} /> }))}
-          />
-        </SettingRow>
-        <SwitchRow
-          id="ap-ui-grain"
-          setting="uiGrain"
-          label="Grain"
-          checked={a.uiGrain}
-          onChange={(uiGrain) => change({ uiGrain })}
-        />
-        {a.uiGrain && (
-          <SettingRow label="Grain intensity" stacked>
-            <StrengthSlider label="Interface grain intensity" value={a.uiGrainStrength} onChange={(uiGrainStrength) => change({ uiGrainStrength })} />
-          </SettingRow>
-        )}
-      </SettingsPanel>
-      {/* At the end: the two that change everything above, each with its Undo beside it */}
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 border-t pt-5">{actions}</div>
+        </SettingsPanel>
+      )}
+      {/* At the end: the one that changes everything above, with its Undo beside it */}
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 border-t pt-5">{resetAllAction}</div>
     </div>
   )
 }
 
-function CornerSample({ px }: { px: number }) {
-  return <span className="block size-3.5 border-t-2 border-l-2 border-current" style={{ borderTopLeftRadius: Math.round(px * 0.7) }} />
+/** The own theme in use, piece by piece: everything a ready-made one decides for you, and Randomize for a surprise */
+function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnType<typeof useLookEditing> }) {
+  const { a, change, choose, rename, duplicate, share, remove, resetFor, randomizeAction } = editing
+  const [renaming, setRenaming] = useState(false)
+  // Rename starts once the menu has closed: until then it holds the focus, and the name's field would lose it at once
+  const renameNext = useRef(false)
+  // High contrast leaves the gradient out (lib/appearance.ts), so its switch would do nothing then: it says so
+  const high = useRootData('contrast') === 'high'
+  const style = styleOf(a.style)
+
+  return (
+    <SettingsPanel
+      title={theme.name}
+      titleEditor={
+        renaming && (
+          <RenameInput
+            initial={theme.name}
+            onDone={(name) => {
+              setRenaming(false)
+              if (name !== null && name !== theme.name) rename(name)
+            }}
+          />
+        )
+      }
+      onReset={resetFor('own')}
+      actions={
+        <>
+          {randomizeAction}
+          {/* On touch the menu doesn't trap the focus, so the keyboard can open during the tap (holdKeyboard) */}
+          <DropdownMenu modal={!isTouchScreen()}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-xs" aria-label={`More for ${theme.name}`} className="order-last">
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-44"
+              onCloseAutoFocus={(e) => {
+                if (!renameNext.current) return
+                e.preventDefault()
+                renameNext.current = false
+                setRenaming(true)
+              }}
+            >
+              <DropdownMenuItem
+                onSelect={() => {
+                  holdKeyboard()
+                  renameNext.current = true
+                }}
+              >
+                <Pencil /> Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={duplicate}>
+                <Copy /> Duplicate
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void share()}>
+                {canShare() ? (
+                  <>
+                    <Share /> Share…
+                  </>
+                ) : (
+                  <>
+                    <Link /> Copy link
+                  </>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={remove}>
+                <Trash2 /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      }
+    >
+      <SettingRow label="Menu font" setting="uiFont">
+        <SelectMenu label="Menu font" value={a.uiFont} onChange={choose('uiFont')} options={FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: menuFamily(f.id) }))} />
+      </SettingRow>
+      <SettingRow label="Font for notes" setting="noteFont">
+        <SelectMenu
+          label="Font for notes"
+          value={a.noteFont}
+          onChange={choose('noteFont')}
+          options={[{ value: 'menus', name: 'Same as menus', fontFamily: undefined }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
+        />
+      </SettingRow>
+      <SettingRow label="Buttons and shapes" setting="style">
+        <Segmented
+          label="Buttons and shapes"
+          value={a.style}
+          onChange={choose('style')}
+          options={STYLES.map((s) => ({ value: s.id, name: s.name }))}
+        />
+      </SettingRow>
+      <SwitchRow
+        id="ap-characters"
+        setting="characters"
+        label="Characters"
+        hint="Little shapes with faces, on the Overview and in empty places"
+        checked={a.characters}
+        onChange={(characters) => change({ characters })}
+      />
+      <SettingRow label="Corners" setting="corners">
+        <Segmented
+          label="Corner style"
+          value={a.corners}
+          onChange={choose('corners')}
+          options={RADIUS_PRESETS.map((p) => ({ value: p.id, name: p.name, icon: <CornerSample id={p.id} px={p.px} /> }))}
+        />
+      </SettingRow>
+      {/* Only with a tint: Neutral has no colour to show */}
+      {a.tint !== 'neutral' && (
+        <SettingRow label="Colour on" setting="colorOn">
+          <Segmented
+            label="Where the tint shows"
+            value={a.colorOn}
+            onChange={choose('colorOn')}
+            options={[
+              { value: 'background', name: 'Background', icon: <PaintBucket /> },
+              { value: 'accent', name: 'Accent', icon: <MousePointerClick /> },
+              { value: 'both', name: 'Both', icon: <Blend /> },
+            ]}
+          />
+        </SettingRow>
+      )}
+      <SwitchRow
+        id="ap-gradient"
+        setting="gradient"
+        label="Gradient"
+        disabledReason={!style.gradient ? `${style.name} buttons need a flat surface for their shadows` : high ? 'Off while high contrast is on' : undefined}
+        checked={a.gradient}
+        onChange={(gradient) => change({ gradient })}
+      />
+      <SettingRow label="Texture" setting="texture" stacked>
+        <PreviewTiles
+          label="Texture"
+          value={a.texture}
+          onChange={choose('texture')}
+          options={TEXTURES.map((t) => ({ value: t.id, name: t.name, preview: <TexturePreview texture={t.id} /> }))}
+          columns={3}
+        />
+      </SettingRow>
+      {a.texture !== 'none' && (
+        <SettingRow label="Texture strength" stacked>
+          <StrengthSlider label="Texture strength" value={a.textureStrength} onChange={(textureStrength) => change({ textureStrength })} />
+        </SettingRow>
+      )}
+    </SettingsPanel>
+  )
+}
+
+function CornerSample({ id, px }: { id: string; px: number }) {
+  return <span data-corner-sample={id} className="block size-3.5 border-t-2 border-l-2 border-current" style={{ borderTopLeftRadius: `calc(${Math.round(px * 0.7)}px * var(--corner-scale, 1))` }} />
 }

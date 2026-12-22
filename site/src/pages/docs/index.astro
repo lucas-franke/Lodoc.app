@@ -11,7 +11,7 @@ const pages = (await getCollection('docs')).sort((a, b) => a.data.order - b.data
   <p class="mt-2 max-w-prose text-muted-foreground">
     Everything about Lodoc, page by page. New here? Start with <a href={`${base}docs/getting-started/`} class="text-link underline underline-offset-4 hover:no-underline">Getting started</a>.
   </p>
-  <ul class="mt-10 grid gap-3 sm:grid-cols-2">
+  <ul class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     {
       pages.map((page) => (
         <li>

@@ -1,39 +1,44 @@
 /* Shared by the app (index.css) and the website (site/: the appearance demo shows a texture per style). */
 
-/* Textures (Appearance panel): a layer that never takes clicks. The page texture lies on the background of
-   each [data-texture-surface] (the page; never on a board, which keeps just its dots), under everything on it:
-   cards, buttons and fields with a fill stay plain. The interface grain lies over the sidebar, menus, panels
-   and dialogs. Each texture sets
-   its image, tile size, strength and blend; the preview tiles in the panel use the same variables. */
+/* Textures (Appearance panel): a layer that never takes clicks. It lies on the background of each
+   [data-texture-surface] (the page; never on a board, which keeps just its dots), under everything on it: text, cards,
+   buttons and fields with a fill stay plain. The sidebar is a surface too, for Grain only: there it makes the whole
+   window look like one material. Each texture sets its image, tile size, strength and blend; the preview tiles in the
+   panel use the same variables. */
 :root {
-    /* The interface grain */
-    --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --texture-blend: multiply;
 }
 :root.dark {
     --texture-blend: soft-light;
 }
-/* Paper and Laid paper: tiles rendered by a shader (lib/paper-texture.ts sets --texture-paper-image,
-   --texture-laid-image and --paper-size); until then, or without WebGL, a CSS stand-in */
-:root[data-texture='paper'],
-[data-texture-sample='paper'] {
-    --texture: var(--texture-paper-image, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='1.6'%3E%3CfeDistantLight azimuth='45' elevation='55'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"));
-    --texture-size: var(--paper-size, 320px);
-    --texture-opacity: 0.18;
+/* Grain: fine noise as black and white specks, the clearer the further from the middle, so on average the background
+   keeps its colour (and the text on it its contrast) in light and dark alike */
+:root[data-texture='grain'],
+[data-texture-sample='grain'] {
+    --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='0 1'/%3E%3CfeFuncG type='discrete' tableValues='0 1'/%3E%3CfeFuncB type='discrete' tableValues='0 1'/%3E%3CfeFuncA type='table' tableValues='1 0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --texture-size: 200px;
+    --texture-opacity: 0.2;
+    --texture-blend: normal;
 }
+:root.dark[data-texture='grain'],
+.dark [data-texture-sample='grain'] {
+    --texture-opacity: 0.16;
+}
+/* Laid paper: a tile rendered by a shader (lib/paper-texture.ts sets --texture-laid-image and --paper-size); until
+   then, or without WebGL, a CSS stand-in */
 :root[data-texture='laid'],
 [data-texture-sample='laid'] {
     --texture: var(--texture-laid-image, repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.35) 0 1px, transparent 1px 5px));
     --texture-size: var(--paper-size, 100% 5px);
     --texture-opacity: 0.18;
 }
-:root.dark:is([data-texture='paper'], [data-texture='laid']),
-.dark :is([data-texture-sample='paper'], [data-texture-sample='laid']) {
+:root.dark[data-texture='laid'],
+.dark [data-texture-sample='laid'] {
     --texture-opacity: 0.22;
 }
-/* The papers are mostly light: in dark mode invert them and add only their highlights, so the page does not wash out */
-:root.dark:is([data-texture='paper'], [data-texture='laid']) [data-texture-surface]::after,
-.dark :is([data-texture-sample='paper'], [data-texture-sample='laid'])::after {
+/* The paper is mostly light: in dark mode invert it and add only its highlights, so the page does not wash out */
+:root.dark[data-texture='laid'] [data-texture-surface]::after,
+.dark [data-texture-sample='laid']::after {
     filter: invert(1);
     mix-blend-mode: screen;
 }
@@ -48,7 +53,18 @@
 [data-texture-sample='dots'] {
     --texture-size: 7px 7px;
 }
-/* Shapes (Friendly only, lib/appearance-options.ts): a small Memphis pattern in the characters' soft colours
+/* Squared paper: fine lines, like Dot grid in plain CSS and in the text color */
+:root[data-texture='squared'],
+[data-texture-sample='squared'] {
+    --texture: linear-gradient(var(--foreground) 1px, transparent 1px), linear-gradient(to right, var(--foreground) 1px, transparent 1px);
+    --texture-size: 24px 24px;
+    --texture-opacity: 0.06;
+    --texture-blend: normal;
+}
+[data-texture-sample='squared'] {
+    --texture-size: 9px 9px;
+}
+/* Shapes: a small Memphis pattern in the characters' soft colours
    (lib/buddies.ts): dots, rings, triangles, arches, squiggles, pluses and dashes, one to a cell of a 4×4 grid so they
    spread evenly, none crossing the tile's edge. Faint: a sprinkle under the text, not a print. */
 :root[data-texture='shapes'],
@@ -84,6 +100,10 @@
     background-size: var(--texture-size);
     opacity: calc(var(--texture-opacity) * var(--texture-strength, 1));
     mix-blend-mode: var(--texture-blend);
+}
+/* The sidebar has only the grain */
+:root[data-texture]:not([data-texture='grain']) [data-texture-surface='sidebar']::after {
+    content: none;
 }
 [data-texture-sample] {
     position: relative;

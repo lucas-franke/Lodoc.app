@@ -6,7 +6,7 @@ import { Notifications } from '@/components/Notifications'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import './index.css'
 import App from './App.tsx'
-import { applySavedAppearance } from '@/hooks/useAppearance'
+import { applySavedAppearance, startWithSiteLook } from '@/hooks/useAppearance'
 import { setAssetSource } from '@/hooks/useAssetUrl'
 import { databaseBlocked, db } from '@/db/db'
 import { purgeOldTrash } from '@/db/trash'
@@ -24,6 +24,8 @@ import { startSync } from '@/sync/runner'
 
 // Images in notes, covers and boards come from the database
 setAssetSource((id) => db.assets.get(id).then((asset) => asset?.blob))
+// The theme picked on the About page, for a new Lodoc
+startWithSiteLook()
 // Appearance settings (font, corners, …) are applied before the first render, so nothing jumps
 applySavedAppearance()
 // The phone's status bar matches the page background (tint, dark mode)

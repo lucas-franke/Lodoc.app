@@ -1,50 +1,38 @@
 ---
-// "Make it yours", live: one small note (a title, a checklist and a button) on the About page's stage, and a small
-// switch in its corner that shows it in each of the three styles (Friendly, Tactile and Quiet), with the app's own
-// tints and corners (src/lib/appearance-options.ts) and its colour rules for [data-look] (tokens.css). The website
-// itself always stays Friendly (lib/site-look.ts): only the note and the surface under it change, in the page's light
-// or dark, and nothing is carried over to the app.
-import { RADIUS_PRESETS, STYLES, TINTS } from '../../../src/lib/appearance-options'
+// "Mix your own theme", live: one small note (a title, a checklist and a button) on the About page's stage, in a theme
+// of its own, and a Shuffle button that mixes another one the way Randomize does in the app (src/lib/appearance.ts). Only
+// the note and the surface under it change; the website's own theme is picked in the hero (ThemePicker.astro).
+import { __iconData as shuffle } from 'lucide-react/dist/esm/icons/shuffle.mjs'
+import { DEFAULT_APPEARANCE } from '../../../src/lib/appearance'
+import { DEMO_MIX, demoAttributes } from '../lib/demo-mix'
 import Buddy from './Buddy.astro'
+import Icon from './Icon.astro'
 
-/** A page texture from the app under each style's note (styles/textures.css): Friendly's shapes, none for Tactile's
-    plain housing and for Quiet */
-const TEXTURE = { friendly: 'shapes', tactile: 'none', quiet: 'none' } as const
-const looks = STYLES.map((s) => {
-  const tint = TINTS.find((t) => t.id === s.defaults.tint)!
-  const corners = RADIUS_PRESETS.find((r) => r.id === s.defaults.corners)!
-  // Where the tint shows, as the style brings it (Tactile: the accent only, so the housing stays grey)
-  const surfaces = s.defaults.colorOn !== 'accent'
-  const accent = s.defaults.colorOn !== 'background' && tint.id !== 'neutral'
-  return { id: s.id, name: s.name, texture: TEXTURE[s.id], tint: tint.id, hue: tint.hue, chroma: tint.chroma, radius: `${corners.px / 16}rem`, surfaces, accent }
-})
-const first = looks[0]
+const first = { ...DEFAULT_APPEARANCE, ...DEMO_MIX }
+const { data, vars, texture } = demoAttributes(first)
 ---
 
 <div data-demo class="not-prose">
-  <div class="stage relative h-[23rem] overflow-hidden rounded-2xl sm:h-96">
+  <div class="stage relative h-[23rem] overflow-hidden sm:h-96 lg:h-[31rem]">
     <!-- The note and the surface under it: their look comes from these attributes, exactly as the app's comes from
-         <html>. A picture, not text: its words can't be selected and aren't read out (its label says which style it
-         shows) -->
+         <html>. A picture, not text: its words can't be selected and aren't read out -->
     <div
       data-look
+      data-follow-page
       data-demo-view
-      data-style={first.id}
-      data-tint={first.tint}
-      data-tint-surfaces={String(first.surfaces)}
-      data-accent={String(first.accent)}
       data-texture="none"
       data-page-font="sans"
-      style={`--tint-h: ${first.hue}; --tint-c: ${first.chroma}; --radius: ${first.radius};`}
-      class="demo-view absolute inset-0 flex items-center justify-center bg-background pb-10 font-sans text-foreground select-none"
+      {...Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, v]))}
+      style={vars}
+      class="demo-view absolute inset-0 flex items-center justify-center bg-background pb-12 font-sans text-foreground select-none"
       role="img"
-      aria-label={`A small note in Lodoc's ${first.name} style`}
+      aria-label="A small note in a theme mixed from parts"
     >
-      <span aria-hidden="true" class="pointer-events-none absolute inset-0"><span data-texture-sample={first.texture} data-demo-texture class="block size-full"></span></span>
+      <span aria-hidden="true" class="pointer-events-none absolute inset-0"><span data-texture-sample={texture} data-demo-texture class="block size-full"></span></span>
       <!-- Drawn as the app draws these parts (index.css, styles/elements.css; their rules are mirrored in site.css):
            a card as on the Overview, a checklist as in a note, and a button -->
       <div aria-hidden="true" class="demo-card relative w-60 border bg-card p-3 text-xs sm:w-64">
-        <span class="block h-12 rounded-[calc(var(--radius)*0.8)]" style="background-image: linear-gradient(135deg, #43cea2, #185a9d)"></span>
+        <span class="demo-cover block h-12" style="background-image: linear-gradient(135deg, #43cea2, #185a9d)"></span>
         <Buddy shape="bloom" color="butter" face="glad" class="demo-buddy absolute top-9 right-4 size-9" />
         <span class="demo-title mt-3 block font-page text-lg leading-tight font-bold">Morning pages</span>
         <span class="mt-0.5 block text-[10px] text-muted-foreground">Edited just now</span>
@@ -54,90 +42,42 @@ const first = looks[0]
           <span class="flex items-center gap-2"><span class="demo-check"></span>Call Sam back</span>
         </span>
         <span class="mt-3 flex justify-end">
-          <span class="demo-button inline-flex h-7 items-center rounded-[var(--radius)] bg-primary px-3 font-medium text-primary-foreground">+ Add item</span>
+          <span class="demo-button inline-flex h-7 items-center bg-primary px-3 font-medium text-primary-foreground">+ Add item</span>
         </span>
       </div>
     </div>
-
-    <!-- The three styles, a small segmented control at the stage's foot, like the ones in the app's Settings: a fill in
-         the brand colour glides to the chosen one. Arrow keys move between them, like any group of radio buttons. -->
-    <div
-      class="page-unscaled absolute bottom-3 left-1/2 grid -translate-x-1/2 grid-cols-3 rounded-full border border-control-border bg-card/90 p-0.5 shadow-sm backdrop-blur"
-      role="radiogroup"
-      aria-label="Style"
-      data-demo-looks
+    <button
+      type="button"
+      data-demo-shuffle
+      class="site-button site-button-plain page-unscaled absolute bottom-4 left-1/2 inline-flex h-10 -translate-x-1/2 items-center gap-2 rounded-lg border bg-card px-4 text-sm font-medium shadow-sm outline-none hover:bg-accent"
     >
-      <span aria-hidden="true" class="style-switch-fill absolute inset-y-0.5 left-0.5 w-[calc((100%-0.25rem)/3)] rounded-full bg-brand" data-demo-fill></span>
-      {
-        looks.map((l, i) => (
-          <button
-            type="button"
-            role="radio"
-            data-look-preset={JSON.stringify(l)}
-            aria-checked={i === 0 ? 'true' : 'false'}
-            tabindex={i === 0 ? 0 : -1}
-            class="relative z-[1] h-7 rounded-full px-3 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:text-primary-foreground aria-checked:hover:text-primary-foreground"
-          >
-            {l.name}
-          </button>
-        ))
-      }
-    </div>
+      <Icon icon={shuffle} class="size-4" /> Shuffle
+    </button>
   </div>
 </div>
 
 <script>
-  import { getTheme, onThemeChange } from '../scripts/theme'
+  import { DEFAULT_APPEARANCE, randomAppearance, type Appearance } from '../../../src/lib/appearance'
+  import { showLaidPaper } from '../../../src/lib/paper-texture'
+  import { DEMO_MIX, demoAttributes } from '../lib/demo-mix'
+  import '../scripts/follow-page'
 
-  type Look = { id: string; name: string; texture: string; tint: string; hue: number; chroma: number; radius: string; surfaces: boolean; accent: boolean }
   const root = document.querySelector<HTMLElement>('[data-demo]')
   const view = root?.querySelector<HTMLElement>('[data-demo-view]')
-  const fill = root?.querySelector<HTMLElement>('[data-demo-fill]')
   const texture = root?.querySelector<HTMLElement>('[data-demo-texture]')
-  const radios = [...(root?.querySelectorAll<HTMLButtonElement>('[data-look-preset]') ?? [])]
-  if (root && view && radios.length) {
-    const apply = (button: HTMLButtonElement) => {
-      const look = JSON.parse(button.dataset.lookPreset!) as Look
-      view.dataset.style = look.id
-      view.dataset.tint = look.tint
-      view.dataset.tintSurfaces = String(look.surfaces)
-      view.dataset.accent = String(look.accent)
-      if (texture) texture.dataset.textureSample = look.texture
-      view.style.setProperty('--tint-h', String(look.hue))
-      view.style.setProperty('--tint-c', String(look.chroma))
-      view.style.setProperty('--radius', look.radius)
-      view.setAttribute('aria-label', `A small note in Lodoc's ${look.name} style`)
-      const at = radios.indexOf(button)
-      if (fill) fill.style.transform = `translateX(${at * 100}%)`
-      for (const r of radios) {
-        r.setAttribute('aria-checked', String(r === button))
-        r.tabIndex = r === button ? 0 : -1
-      }
-    }
-    // Light or dark as on the page, and high contrast when the page has it
-    const followPage = () => {
-      const theme = getTheme()
-      view.classList.toggle('dark', theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
-      view.dataset.contrast = document.documentElement.dataset.contrast === 'high' ? 'high' : 'standard'
-    }
-    followPage()
-    onThemeChange(followPage)
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', followPage)
-    new MutationObserver(followPage).observe(document.documentElement, { attributes: true, attributeFilter: ['data-contrast'] })
-
-    root.addEventListener('click', (e) => {
-      const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-look-preset]')
-      if (button) apply(button)
-    })
-    root.querySelector('[data-demo-looks]')?.addEventListener('keydown', (e) => {
-      const key = (e as KeyboardEvent).key
-      const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 0
-      const at = radios.indexOf(document.activeElement as HTMLButtonElement)
-      if (!step || at < 0) return
-      e.preventDefault()
-      const next = radios[(at + step + radios.length) % radios.length]
-      apply(next)
-      next.focus()
+  if (root && view && texture) {
+    let look: Appearance = { ...DEFAULT_APPEARANCE, ...DEMO_MIX }
+    root.querySelector('[data-demo-shuffle]')?.addEventListener('click', () => {
+      const before = look
+      // Other buttons and another tint each time, so every press is a clear change
+      while (look.style === before.style || look.tint === before.tint) look = randomAppearance(before)
+      // Most mixes on a plain page: Randomize picks a texture every other time, here it is about one in four, never two in a row
+      if (before.texture !== 'none' || Math.random() < 0.3) look = { ...look, texture: 'none' }
+      const next = demoAttributes(look)
+      Object.assign(view.dataset, next.data)
+      view.style.cssText = next.vars
+      texture.dataset.textureSample = next.texture
+      if (look.texture === 'laid') showLaidPaper()
     })
   }
 </script>

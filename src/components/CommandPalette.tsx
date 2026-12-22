@@ -42,7 +42,7 @@ import { createNote, noteSnippetText, noteText, noteTitle, tagCounts } from '@/d
 import type { Board, Folder, Note } from '@/db/schema'
 import { SECTION_META } from '@/components/settings/section-meta'
 import { openBoard, openFolder, openNote, openTag, openActivity, useRoute, openSettings, SETTINGS_SECTIONS } from '@/hooks/useRoute'
-import { updateAppearance } from '@/hooks/useAppearance'
+import { getAppearance, updateAppearance } from '@/hooks/useAppearance'
 import { emitAppEvent } from '@/lib/app-events'
 import { reducedMotion } from '@/lib/joy'
 import { isTouchScreen } from '@/lib/keyboard'
@@ -157,7 +157,7 @@ export function CommandPalette({
     : actions
   // Single settings by name, while searching: they open Settings at that setting
   const settingMatches = terms.length
-    ? SETTINGS_INDEX.filter((s) => hasAllTerms(`${s.label} ${s.keywords} ${SECTION_META[s.section].title}`, terms)).slice(0, 5)
+    ? SETTINGS_INDEX.filter((s) => !(getAppearance().own ? s.own === false : s.key === 'noteFont') && hasAllTerms(`${s.label} ${s.keywords} ${SECTION_META[s.section].title}`, terms)).slice(0, 5)
     : []
   const folderName = (id: string | null) => (id ? data?.folders.find((f) => f.id === id)?.name : undefined)
 
@@ -277,7 +277,7 @@ export function CommandPalette({
                   onSelect={run(() => openSettings(s.section, s.key))}
                   hint={SECTION_META[s.section].title}
                 >
-                  {s.label}
+                  {s.own && !getAppearance().own ? `${s.label} (own theme)` : s.label}
                 </Item>
               ))}
             </CommandGroup>

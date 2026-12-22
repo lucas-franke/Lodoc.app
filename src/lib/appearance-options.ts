@@ -36,27 +36,6 @@ export function tintSwatchColor(t: (typeof TINTS)[number], mode: 'light' | 'dark
   return `oklch(${mode === 'dark' ? 0.55 : 0.78} ${'swatchChroma' in t ? t.swatchChroma : 0.095} ${t.hue})`
 }
 
-/**
- * The styles: Lodoc's character (shapes, depth, font and small touches). Each one's look lives in CSS under
- * [data-style='…'] (tokens.css, index.css); here what the code needs: names for Settings, and the tint and corners
- * a style starts with. Choosing a style brings them (withStyle in lib/appearance.ts); the user can change them after.
- * - Friendly (the default): a brand colour from the tint, pastel touches, buddies, Google Sans Flex.
- * - Tactile: like a well-made device: keys and slabs lit from above on a light grey housing, wells for fields and
- *   what is chosen, one signal colour (orange, its own tint).
- * - Quiet: the plain grey look, colour only where you add it.
- * `gradient: false`: the style doesn't show the Gradient (Tactile's shadows need a flat surface).
- */
-export const STYLES = [
-  { id: 'friendly', name: 'Friendly', hint: 'A little colour, rounder shapes', gradient: true, defaults: { tint: 'periwinkle', corners: 'round', colorOn: 'both', texture: 'none' } },
-  { id: 'tactile', name: 'Tactile', hint: 'Keys and dials on a light housing, one signal colour', gradient: false, defaults: { tint: 'orange', corners: 'rounded', colorOn: 'accent', texture: 'none' } },
-  { id: 'quiet', name: 'Quiet', hint: 'Greys only, colour where you add it', gradient: true, defaults: { tint: 'neutral', corners: 'rounded', colorOn: 'both', texture: 'none' } },
-] as const satisfies readonly { id: string; name: string; hint: string; gradient: boolean; defaults: { tint: Tint; corners: Corners; colorOn: 'background' | 'accent' | 'both'; /** each style starts on a plain page */ texture: 'none' } }[]
-export type Style = (typeof STYLES)[number]['id']
-export const STYLE_IDS = STYLES.map((s) => s.id) as [Style, ...Style[]]
-
-/** A style's entry (Friendly for anything unknown) */
-export const styleOf = (style: string) => STYLES.find((s) => s.id === style) ?? STYLES[0]
-
 export const RADIUS_PRESETS = [
   { id: 'sharp', name: 'Sharp', px: 0 },
   { id: 'rounded', name: 'Rounded', px: 10 },
@@ -64,23 +43,71 @@ export const RADIUS_PRESETS = [
 ] as const
 export type Corners = (typeof RADIUS_PRESETS)[number]['id']
 
-/** Page textures. `styles`: only offered (and shown) in these styles; Shapes belongs to Friendly's playfulness */
+/** Textures: behind the text on the page, Grain on the sidebar too. Shapes is a pattern in the colours of the little characters */
 export const TEXTURES = [
   { id: 'none', name: 'None' },
-  { id: 'paper', name: 'Paper' },
+  { id: 'grain', name: 'Grain' },
   { id: 'laid', name: 'Laid paper' },
   { id: 'dots', name: 'Dot grid' },
-  { id: 'shapes', name: 'Shapes', styles: ['friendly'] },
-] as const satisfies readonly { id: string; name: string; styles?: readonly Style[] }[]
+  { id: 'squared', name: 'Squared paper' },
+  { id: 'shapes', name: 'Shapes' },
+] as const
 export type Texture = (typeof TEXTURES)[number]['id']
 export const TEXTURE_IDS = TEXTURES.map((t) => t.id) as [Texture, ...Texture[]]
 
-/** The textures a style offers */
-export const texturesFor = (style: Style) =>
-  TEXTURES.filter((t) => !('styles' in t) || (t.styles as readonly Style[]).includes(style))
-
-/** The texture a page shows in a style: one the style doesn't offer shows as none (the choice itself stays) */
-export const textureIn = (texture: Texture, style: Style): Texture =>
-  texturesFor(style).some((t) => t.id === texture) ? texture : 'none'
 /** Texture strength in percent; 50 is each texture's tuned default, 100 twice as strong */
 export const TEXTURE_STRENGTH_DEFAULT = 50
+
+/** Where a tint's colour shows */
+export type ColorOn = 'background' | 'accent' | 'both'
+
+/**
+ * The fonts of an own theme, for menus and for notes; all bundled, and loaded only where they are used. Geist Mono
+ * is wider than the others, so menus get it a little smaller (index.css, Geist Mono UI).
+ */
+export const FONTS = [
+  { id: 'google-sans', name: 'Google Sans Flex', family: "'Google Sans Flex Variable', 'Geist Variable', sans-serif" },
+  { id: 'geist', name: 'Geist', family: "'Geist Variable', sans-serif" },
+  { id: 'plex', name: 'IBM Plex Sans', family: "'IBM Plex Sans Variable', 'Geist Variable', sans-serif" },
+  { id: 'source-serif', name: 'Source Serif', family: "'Source Serif 4 Variable', ui-serif, Georgia, serif" },
+  { id: 'geist-mono', name: 'Geist Mono', family: "'Geist Mono Variable', ui-monospace, monospace", menuFamily: "'Geist Mono UI', 'Geist Mono Variable', ui-monospace, monospace" },
+] as const
+export type Font = (typeof FONTS)[number]['id']
+export const FONT_IDS = FONTS.map((f) => f.id) as [Font, ...Font[]]
+export const fontOf = (id: string) => FONTS.find((f) => f.id === id) ?? FONTS[0]
+/** A font's CSS family in menus and buttons */
+export const menuFamily = (id: string) => {
+  const font = fontOf(id)
+  return 'menuFamily' in font ? font.menuFamily : font.family
+}
+
+/** What every theme starts with: a plain page, and notes in the font of its menus */
+const PLAIN = { noteFont: 'menus', texture: 'none', textureStrength: TEXTURE_STRENGTH_DEFAULT } as const
+
+/**
+ * The styles: the character of Lodoc's buttons, cards and fields (shapes, depth, font and small touches). Each one's
+ * look lives in CSS under [data-style='…'] (tokens.css, index.css); here what the code needs: names for Settings, and
+ * the rest of the theme that is built on it. Each is a ready-made theme as it comes, with its tint the only
+ * thing to choose; in the themes people make themselves, every value is up to them (lib/appearance.ts, withTheme).
+ * - Friendly (the default): squircle corners (Rounded; its Round has pills instead), a brand colour from the tint, pastel touches, the characters, Google Sans Flex.
+ * - Tactile: like a well-made device: keys and slabs lit from above on a light grey housing, wells for fields and
+ *   what is chosen, one signal colour (orange, its own tint), and a faint grain like the surface of its housing.
+ * - Quiet: the plain grey look with sharp corners, colour only where you add it.
+ * `gradient: false`: the style doesn't show the Gradient (Tactile's shadows need a flat surface).
+ */
+export const STYLES = [
+  { id: 'friendly', name: 'Friendly', hint: 'Rounded, with little characters', gradient: true, defaults: { uiFont: 'google-sans', tint: 'periwinkle', corners: 'rounded', colorOn: 'accent', gradient: true, characters: true, ...PLAIN } },
+  { id: 'tactile', name: 'Tactile', hint: 'Raised keys, like a device', gradient: false, defaults: { uiFont: 'plex', tint: 'orange', corners: 'round', colorOn: 'accent', gradient: true, characters: false, ...PLAIN, texture: 'grain', textureStrength: 30 } },
+  { id: 'quiet', name: 'Quiet', hint: 'Flat, with sharp corners', gradient: true, defaults: { uiFont: 'geist', tint: 'neutral', corners: 'sharp', colorOn: 'both', gradient: true, characters: false, ...PLAIN } },
+] as const satisfies readonly {
+  id: string
+  name: string
+  hint: string
+  gradient: boolean
+  defaults: { uiFont: Font; tint: Tint; corners: Corners; colorOn: ColorOn; gradient: boolean; characters: boolean; noteFont: 'menus'; texture: Texture; textureStrength: number }
+}[]
+export type Style = (typeof STYLES)[number]['id']
+export const STYLE_IDS = STYLES.map((s) => s.id) as [Style, ...Style[]]
+
+/** A style's entry (Friendly for anything unknown) */
+export const styleOf = (style: string) => STYLES.find((s) => s.id === style) ?? STYLES[0]

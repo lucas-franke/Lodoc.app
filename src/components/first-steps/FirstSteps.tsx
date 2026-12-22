@@ -21,7 +21,7 @@ type Steps = ReturnType<typeof useFirstSteps>
 /**
  * "First steps" on the Overview: six things to do once (lib/first-steps.ts), each ticking itself off when done. One
  * step is open at a time, with a line on what it is and a button to do it right away. The steps are numbered, a check
- * once done; in the Friendly style two buddies sit in the heading and hop when a step gets done.
+ * once done; with the characters on, two buddies sit in the heading and hop when a step gets done.
  */
 export function FirstSteps() {
   const state = useFirstSteps()
@@ -48,10 +48,10 @@ function Header({ state, collapsible = false }: { state: Steps; collapsible?: bo
   const { steps, doneCount, allDone, collapsed } = state
   const inner = (
     <>
-      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground friendly:hidden">
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground characters:hidden">
         <ListChecks className="size-4" />
       </span>
-      <span aria-hidden className="hidden shrink-0 items-end friendly:flex" data-first-steps-buddies>
+      <span aria-hidden className="hidden shrink-0 items-end characters:flex" data-first-steps-buddies>
         <Buddy shape="dot" color="sky" face={allDone ? 'glad' : 'happy'} className="size-7" />
         <Buddy shape="bloom" color="mint" face={allDone ? 'glad' : 'wink'} className="-ml-1 size-5.5 -rotate-6" />
       </span>
@@ -87,7 +87,7 @@ function Body({ state }: { state: Steps }) {
   const [open, setOpen] = useState<StepId | null>(() => steps.find((s) => !s.done)?.id ?? null)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  // A step that gets done while you watch: the buddies in the heading hop (Friendly); all of them done, a few sparks
+  // A step that gets done while you watch: the buddies in the heading hop; all of them done, a few sparks
   const doneIds = steps.filter((s) => s.done).map((s) => s.id).join()
   const seen = useRef(doneIds)
   useEffect(() => {

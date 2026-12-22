@@ -1,0 +1,18 @@
+---
+// A screenshot of the app in the website's theme, in light or dark: one picture for each, made by
+// scripts/site-screenshots.mjs. Only the matching one is displayed (site.css, [data-shot]), and as they are lazy, the
+// browser only loads that one.
+import { STYLES } from '../../../src/lib/appearance-options'
+
+interface Props {
+  name: 'blocks' | 'board' | 'search' | 'commands'
+  alt: string
+  /** The picture's shape, so the page keeps its place while it loads */
+  width?: number
+  height?: number
+}
+const { name, alt, width = 1280, height = 800 } = Astro.props
+const shots = STYLES.flatMap((s) => ['light', 'dark'].map((mode) => `${s.id}-${mode}`))
+---
+
+{shots.map((shot) => <img src={`${import.meta.env.BASE_URL}about/${name}-${shot}.webp`} data-shot={shot} alt={alt} width={width} height={height} loading="lazy" />)}

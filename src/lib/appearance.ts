@@ -1,16 +1,22 @@
+import { nanoid } from 'nanoid'
 import { z } from 'zod'
-import { showPaperTexture } from './paper-texture'
+import { showLaidPaper } from './paper-texture'
 import {
+  FONT_IDS,
+  fontOf,
+  menuFamily,
   RADIUS_PRESETS,
   STYLE_IDS,
   STYLES,
   styleOf,
   TEXTURE_IDS,
   TEXTURE_STRENGTH_DEFAULT,
-  textureIn,
-  texturesFor,
+  TEXTURES,
   TINTS,
+  type ColorOn,
+  type Corners,
   type Style,
+  type Texture,
   type Tint,
 } from './appearance-options'
 
@@ -33,28 +39,79 @@ export const TEXT_SIZE_NAMES: Record<TextSize, string> = { s: 'Small', m: 'Defau
  */
 export const WIDE_SCREEN = '(min-width: 48rem) and (min-height: 32rem), (min-width: 48rem) and (pointer: fine)'
 
-const schema = z.object({
-  /** Friendly, Tactile or Quiet (appearance-options.ts); looks saved before there was a choice: parseAppearance */
+const first = STYLES[0].defaults
+
+/**
+ * What a theme is made of. In Friendly, Tactile and Quiet only the tint is up to the user and the rest is the theme's
+ * own (STYLES in appearance-options.ts); in a theme people make themselves all of it is.
+ */
+const themeFields = {
+  /** The character of buttons, cards and fields: Friendly, Tactile or Quiet */
   style: z.enum(STYLE_IDS).catch(STYLES[0].id),
-  /** The first style's tint, corners and colorOn are the defaults; another style brings its own (withStyle) */
-  tint: z.enum(TINTS.map((t) => t.id) as [Tint, ...Tint[]]).catch(STYLES[0].defaults.tint),
-  /** A soft wash of colour from the top (Friendly: pastels; Quiet: the tint from the top left). On for new looks */
-  gradient: z.boolean().catch(true),
+  tint: z.enum(TINTS.map((t) => t.id) as [Tint, ...Tint[]]).catch(first.tint),
   /**
    * Where a tint's colour shows: on the surfaces, in the accent (buttons, what is chosen, focus rings), or both. The
    * text keeps its own colour. Neutral has no colour to show. It used to be tintOn, with the text in place of the accent: migrate
    */
-  colorOn: z.enum(['background', 'accent', 'both']).catch('both'),
+  colorOn: z.enum(['background', 'accent', 'both']).catch(first.colorOn),
+  corners: z.enum(['sharp', 'rounded', 'round']).catch(first.corners),
+  /** A soft wash of colour from the top (Friendly: pastels; Quiet: the tint from the top left) */
+  gradient: z.boolean().catch(first.gradient),
+  /** Behind the text on the page; Grain lies on the sidebar too. Earlier ones: olderTexture */
+  texture: z.enum(TEXTURE_IDS).catch('none'),
+  textureStrength: z.number().int().min(0).max(100).catch(TEXTURE_STRENGTH_DEFAULT),
+  /** The little shapes with faces (lib/buddies.ts) in empty places, on the Overview and in First steps */
+  characters: z.boolean().catch(first.characters),
+  /** The font of menus, buttons and everything around the notes */
+  uiFont: z.enum(FONT_IDS).catch(first.uiFont),
+  /** The font of notes: the same as the menus', or one of its own */
+  noteFont: z.enum(['menus', ...FONT_IDS]).catch('menus'),
+}
+const themeSchema = z.object(themeFields)
+export type ThemeValues = z.infer<typeof themeSchema>
+const THEME_KEYS = Object.keys(themeFields) as (keyof ThemeValues)[]
+
+/**
+ * Up to 0.9 there was one more texture, Paper, and the grain was a switch of its own (uiGrain, with its strength), only
+ * on the sidebar, menus and dialogs. Paper becomes Laid paper; the grain becomes the texture where there was none.
+ */
+function olderTexture(values: Record<string, unknown>): Record<string, unknown> {
+  const { uiGrain, uiGrainStrength, ...out } = values
+  if (out.texture === 'paper') out.texture = 'laid'
+  const plain = out.texture === 'none' || !TEXTURE_IDS.includes(out.texture as Texture)
+  if (uiGrain === true && plain) return { ...out, texture: 'grain', textureStrength: uiGrainStrength }
+  return out
+}
+
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+
+/** Any theme values, e.g. from a shared link (lib/theme-link.ts), including older ones: unknown or bad ones become defaults */
+export const parseTheme = (values: Record<string, unknown>): ThemeValues => themeSchema.parse(olderTexture(values))
+
+const DEFAULT_NAME = 'My theme'
+const MAX_NAME = 40
+/** A theme's name on one line and not too long, without characters that would turn the text around it (it may come from a link) */
+export const cleanName = (name: string) =>
+  [...name.replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069\s]+/gu, ' ').trim()].slice(0, MAX_NAME).join('').trim() || DEFAULT_NAME
+
+const ownThemeSchema = z.object({
+  id: z.string().min(1).catch(() => nanoid(8)),
+  name: z.string().catch(DEFAULT_NAME).transform(cleanName),
+  ...themeFields,
+})
+export type OwnTheme = z.infer<typeof ownThemeSchema>
+
+const schema = z.object({
+  /** The theme in use, value by value. Of a ready-made theme only the tint can differ from what it comes with */
+  ...themeFields,
+  /** The id of the own theme in use, or null with a ready-made one (then it is the style's) */
+  own: z.string().nullable().catch(null),
+  /** The themes people made or added from a link; the one in use is kept in step with the values above (changeLook) */
+  ownThemes: z.array(ownThemeSchema).catch([]),
+  /** The font of notes with a ready-made theme; an own theme has its noteFont */
   pageFont: z.enum(['sans', 'serif']).catch('sans'),
   textSize: z.enum(Object.keys(TEXT_SIZES) as [TextSize, ...TextSize[]]).catch('m'),
   sidebar: z.enum(['connected', 'floating']).catch('connected'),
-  corners: z.enum(['sharp', 'rounded', 'round']).catch(STYLES[0].defaults.corners),
-  /** Grain and Linen were page textures until they were replaced; saved ones fall back to none */
-  texture: z.enum(TEXTURE_IDS).catch('none'),
-  textureStrength: z.number().int().min(0).max(100).catch(TEXTURE_STRENGTH_DEFAULT),
-  /** Grain on the interface (sidebar, menus, panels), separate from the page texture */
-  uiGrain: z.boolean().catch(false),
-  uiGrainStrength: z.number().int().min(0).max(100).catch(TEXTURE_STRENGTH_DEFAULT),
   /** System follows prefers-contrast; "more" is high contrast */
   contrast: z.enum(['system', 'more', 'standard']).catch('system'),
   /** System follows prefers-reduced-motion; "full" animates even when the system asks for less */
@@ -66,10 +123,13 @@ const schema = z.object({
  * color of neutral, the tint's or one of its own, later a Tinted text switch (then tintOn: text in the tint's colour
  * meant the surfaces and the text), and then tintOn: the tint on the background, the text or both. The text is no
  * longer tinted; the accent is. Friendly's and Tactile's buttons always took the tint, so for them Background meant
- * what Both means now.
+ * what Both means now. The textures: olderTexture.
  */
 function migrate(saved: Record<string, unknown>): Record<string, unknown> {
-  const out = { ...saved }
+  // Shapes was Friendly's until there were own themes: it stayed chosen in the other styles but didn't show
+  const hidden = saved.texture === 'shapes' && 'style' in saved && saved.style !== 'friendly' && !('own' in saved) && !('custom' in saved)
+  const out = olderTexture(hidden ? { ...saved, texture: 'none' } : saved)
+  if (Array.isArray(saved.ownThemes)) out.ownThemes = saved.ownThemes.map((t) => (isRecord(t) ? olderTexture(t) : t))
   if (typeof saved.radius === 'number' && !('corners' in saved))
     out.corners = saved.radius <= 4 ? 'sharp' : saved.radius <= 12 ? 'rounded' : 'round'
   if (typeof saved.textColor === 'string' && !('tintedText' in saved)) out.tintedText = saved.textColor !== 'neutral'
@@ -79,6 +139,8 @@ function migrate(saved: Record<string, unknown>): Record<string, unknown> {
   if (saved.style === 'tactile' && out.tint === 'neutral' && !('colorOn' in saved)) out.tint = 'orange'
   if (typeof out.tintOn === 'string' && !('colorOn' in saved))
     out.colorOn = out.tintOn === 'text' ? 'accent' : out.tintOn === 'background' && saved.style === 'quiet' ? 'background' : 'both'
+  // A look saved before there was a choice had the tint on both
+  if ('style' in saved && !('colorOn' in out)) out.colorOn = 'both'
   delete out.radius
   delete out.grain
   delete out.textColor
@@ -91,49 +153,149 @@ function migrate(saved: Record<string, unknown>): Record<string, unknown> {
 export type Appearance = z.infer<typeof schema>
 export const DEFAULT_APPEARANCE: Appearance = schema.parse({})
 
-/** The defaults in a style: its own tint and corners, everything else as for any style */
-export function defaultsFor(style: Style): Appearance {
-  return { ...DEFAULT_APPEARANCE, ...styleOf(style).defaults, style }
+export const themeValues = (a: ThemeValues) => Object.fromEntries(THEME_KEYS.map((k) => [k, a[k]])) as ThemeValues
+
+/** The theme in use: the id of an own one, or the style of a ready-made one */
+export const themeOf = (a: Appearance): string => a.own ?? a.style
+
+/** The own theme in use, if it is one */
+export const ownThemeOf = (a: Appearance) => a.ownThemes.find((t) => t.id === a.own)
+
+/** Some settings changed; with an own theme in use, the theme takes them on */
+export function changeLook(a: Appearance, patch: Partial<Appearance>): Appearance {
+  const next = { ...a, ...patch }
+  if (!next.own) return next
+  return { ...next, ownThemes: next.ownThemes.map((t) => (t.id === next.own ? { ...t, ...themeValues(next) } : t)) }
 }
 
 /**
- * Another style, with its own theme: its tint, corners, where the tint shows and the page texture (Tactile: the
- * accent only, on a plain housing). Each style starts
- * as the look it was made to be; changing those afterwards is up to the user (until the next switch)
+ * Another theme. Friendly, Tactile and Quiet come as they were made to be, with their own tint; an own theme comes as
+ * it was left. Text size, sidebar, contrast and motion are no part of a theme and stay.
  */
-export function withStyle(a: Appearance, style: Style): Appearance {
-  return { ...a, ...styleOf(style).defaults, style }
+export function withTheme(a: Appearance, theme: string): Appearance {
+  const own = a.ownThemes.find((t) => t.id === theme)
+  if (own) return { ...a, ...themeValues(own), own: own.id }
+  const style = styleOf(theme)
+  return { ...a, ...style.defaults, style: style.id, own: null }
 }
 
-/** Back to the defaults for some settings, in the style they end up in (a reset of the style itself brings its tint and corners along) */
-export function resetKeys(a: Appearance, keys: readonly (keyof Appearance)[]): Appearance {
-  const next = keys.includes('style') ? withStyle(a, DEFAULT_APPEARANCE.style) : a
-  const target = defaultsFor(next.style)
-  return { ...next, ...Object.fromEntries(keys.map((k) => [k, target[k]])) }
+/** The look in use as the values of a theme: a ready-made one keeps the font of notes beside it (pageFont) */
+const valuesInUse = (a: Appearance): ThemeValues => ({
+  ...themeValues(a),
+  noteFont: a.own ? a.noteFont : a.pageFont === 'serif' ? 'source-serif' : 'menus',
+})
+
+/** "Evening", or "Evening 2" where there is one already */
+function freeName(themes: readonly OwnTheme[], name: string) {
+  const taken = new Set(themes.map((t) => t.name))
+  if (!taken.has(name)) return name
+  const base = name.replace(/ \d+$/, '')
+  let n = 2
+  while (taken.has(`${base} ${n}`)) n++
+  return `${base} ${n}`
 }
 
-/** Which settings each panel of Settings › Appearance owns (for "Reset" per panel); Accessibility has its own section */
-export const APPEARANCE_SECTIONS = {
-  theme: ['style', 'tint', 'colorOn'],
+/** A new own theme, in use from then on: as the look is now, or with the values and name given (a shared one) */
+export function addTheme(a: Appearance, values: ThemeValues = valuesInUse(a), name = DEFAULT_NAME): Appearance {
+  const theme: OwnTheme = { id: nanoid(8), name: freeName(a.ownThemes, cleanName(name)), ...themeValues(values) }
+  return withTheme({ ...a, ownThemes: [...a.ownThemes, theme] }, theme.id)
+}
+
+export function renameTheme(a: Appearance, id: string, name: string): Appearance {
+  if (!name.trim()) return a
+  return { ...a, ownThemes: a.ownThemes.map((t) => (t.id === id ? { ...t, name: cleanName(name) } : t)) }
+}
+
+/** Without an own theme; where it was in use, the ready-made one with its buttons takes over */
+export function deleteTheme(a: Appearance, id: string): Appearance {
+  const next = { ...a, ownThemes: a.ownThemes.filter((t) => t.id !== id) }
+  return a.own === id ? withTheme(next, a.style) : next
+}
+
+/** A deleted theme back in its place, and in use (Undo) */
+export function restoreTheme(a: Appearance, theme: OwnTheme, index: number): Appearance {
+  const others = a.ownThemes.filter((t) => t.id !== theme.id)
+  return withTheme({ ...a, ownThemes: [...others.slice(0, index), theme, ...others.slice(index)] }, theme.id)
+}
+
+/** What each panel of Settings › Appearance resets, besides Theme and the own theme (resetSection) */
+const SECTION_KEYS = {
   text: ['textSize', 'pageFont'],
-  background: ['gradient', 'texture', 'textureStrength'],
-  interface: ['sidebar', 'corners', 'uiGrain', 'uiGrainStrength'],
-  accessibility: ['contrast', 'motion'],
+  layout: ['sidebar'],
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
+export type AppearanceSection = 'theme' | 'own' | keyof typeof SECTION_KEYS
+
+/**
+ * One panel back to its defaults. Theme: the first theme with its own tint (own themes are kept).
+ * The own theme: what the chosen buttons come with, but the tint stays, as it is set in the panel above.
+ */
+export function resetSection(a: Appearance, section: AppearanceSection): Appearance {
+  if (section === 'theme') return withTheme(a, DEFAULT_APPEARANCE.style)
+  if (section === 'own') return changeLook(a, { ...styleOf(a.style).defaults, tint: a.tint })
+  return { ...a, ...Object.fromEntries(SECTION_KEYS[section].map((k) => [k, DEFAULT_APPEARANCE[k]])) }
+}
+
+/** Everything back to the defaults, but for contrast and motion (Accessibility) and the own themes, which are kept */
+export function resetAll(a: Appearance): Appearance {
+  return { ...DEFAULT_APPEARANCE, contrast: a.contrast, motion: a.motion, ownThemes: a.ownThemes }
+}
+
+/** Whether two looks are the same (the own themes that aren't in use don't show, so they don't count) */
+export const sameLook = (a: Appearance, b: Appearance) =>
+  (Object.keys(a) as (keyof Appearance)[]).every((k) => k === 'ownThemes' || a[k] === b[k])
 
 /** Where the settings are kept; the website (site/) reads Contrast and Motion from it */
 export const APPEARANCE_KEY = 'localnotes:appearance'
 /** The page font used to live in its own key (with a "mono" option that no longer exists) */
 const OLD_FONT_KEY = 'localnotes:pageFont'
 
+/** The corners and Colour on each style came with before (up to 0.9), besides today's (STYLES) */
+const EARLIER_DEFAULTS: Record<Style, readonly [Corners, ColorOn][]> = {
+  friendly: [['round', 'both']],
+  tactile: [
+    ['rounded', 'accent'],
+    ['rounded', 'both'],
+  ],
+  quiet: [['rounded', 'both']],
+}
+
+/**
+ * For a look saved before there were own themes: whether anything besides the tint was changed from what the style
+ * came with, then or now. What didn't show doesn't count: strengths of something switched off, the gradient in
+ * Tactile, and Colour on with Neutral.
+ */
+function wasCustomized(a: Appearance): boolean {
+  const { gradient: showsGradient, defaults } = styleOf(a.style)
+  if (a.texture !== 'none' || (showsGradient && !a.gradient)) return true
+  return ![[defaults.corners, defaults.colorOn] as const, ...EARLIER_DEFAULTS[a.style]].some(
+    ([corners, colorOn]) => a.corners === corners && (a.colorOn === colorOn || a.tint === 'neutral'),
+  )
+}
+
 /**
  * Settings as saved (here or in a backup file), including older forms; unknown or bad values become defaults. Looks
- * from before there were styles were Quiet's: they become Friendly, with its tint and corners where they had the
- * old defaults (withStyle).
+ * from before there were styles become Friendly. Looks from before there were own themes become the ready-made theme
+ * they were, as it is today, with their tint; the ones that were changed become an own theme and look as they did.
  */
 export function parseAppearance(saved: Record<string, unknown>): Appearance {
-  const parsed = schema.parse(migrate(saved))
-  return 'style' in saved ? parsed : withStyle({ ...parsed, style: 'quiet' }, 'friendly')
+  const a = schema.parse(migrate(saved))
+  if (!('style' in saved)) return withTheme(a, 'friendly')
+  if (!('own' in saved)) {
+    // A theme used to take its fonts from its style and the font of notes
+    const fonts = (style: string) => ({ uiFont: styleOf(style).defaults.uiFont, noteFont: a.pageFont === 'serif' ? ('source-serif' as const) : ('menus' as const) })
+    const values: ThemeValues = { ...themeValues(a), ...fonts(a.style) }
+    // For a short while there was one Custom theme: `custom` while it was on, `ownTheme` while it was not
+    // Before that, the characters were Friendly's
+    if (!('custom' in saved)) values.characters = a.style === 'friendly'
+    if ('custom' in saved ? saved.custom === true : wasCustomized({ ...a, ...values })) return addTheme(a, values)
+    const kept = saved.ownTheme
+    if (isRecord(kept)) {
+      const own = parseTheme(kept)
+      a.ownThemes = addTheme(a, { ...own, ...fonts(own.style) }).ownThemes
+    }
+  }
+  if (a.own && ownThemeOf(a)) return withTheme(a, a.own)
+  return { ...withTheme(a, a.style), tint: a.tint }
 }
 
 export function readAppearance(): Appearance {
@@ -161,6 +323,9 @@ const LESS_MOTION = '(prefers-reduced-motion: reduce)'
 
 let applied: Appearance | null = null
 
+const setOrClear = (el: HTMLElement, property: string, value: string | null | false) =>
+  value ? el.style.setProperty(property, value) : el.style.removeProperty(property)
+
 export function applyAppearance(a: Appearance) {
   const root = document.documentElement
   // Follow the window across the wide/narrow line (the floating sidebar only applies on wide screens), and the
@@ -173,22 +338,23 @@ export function applyAppearance(a: Appearance) {
   const high = a.contrast === 'system' ? system(MORE_CONTRAST) : a.contrast === 'more'
   root.dataset.contrast = high ? 'high' : 'standard'
   root.dataset.motion = (a.motion === 'system' ? system(LESS_MOTION) : a.motion === 'reduce') ? 'reduce' : 'full'
-  // High contrast: no gradient behind the text, and textures and grain at less than half their strength. A style
+  // High contrast: no gradient behind the text, and textures at less than half their strength. A style
   // may leave the gradient out too (Tactile).
   const textureScale = high ? 0.4 : 1
   root.dataset.style = a.style
-  root.dataset.pageFont = a.pageFont
+  // The ready-made themes' fonts are in tokens.css; an own theme's are set here, over them
+  const noteFont = a.noteFont === 'menus' ? a.uiFont : a.noteFont
+  root.dataset.pageFont = a.own ? (noteFont === 'source-serif' ? 'serif' : 'sans') : a.pageFont
+  setOrClear(root, '--ui-font', a.own && menuFamily(a.uiFont))
+  setOrClear(root, '--page-font', a.own && fontOf(noteFont).family)
   root.dataset.tint = a.tint
   root.dataset.gradient = String(a.gradient && !high && styleOf(a.style).gradient)
   root.dataset.sidebar = a.sidebar === 'floating' && window.matchMedia(WIDE_SCREEN).matches ? 'floating' : 'connected'
-  // A texture of another style (Shapes outside Friendly) stays chosen but isn't shown
-  const texture = textureIn(a.texture, a.style)
-  root.dataset.texture = texture
-  // The paper textures are rendered by a shader on first use; until then (or without WebGL) index.css shows a stand-in
-  if (texture === 'paper' || texture === 'laid') showPaperTexture(texture)
+  root.dataset.characters = String(a.characters)
+  root.dataset.texture = a.texture
+  // Laid paper is rendered by a shader on first use; until then (or without WebGL) textures.css shows a stand-in
+  if (a.texture === 'laid') showLaidPaper()
   root.style.setProperty('--texture-strength', String((a.textureStrength / TEXTURE_STRENGTH_DEFAULT) * textureScale))
-  root.dataset.uiGrain = String(a.uiGrain)
-  root.style.setProperty('--ui-grain-strength', String((a.uiGrainStrength / TEXTURE_STRENGTH_DEFAULT) * textureScale))
   const tint = TINTS.find((t) => t.id === a.tint) ?? TINTS[0]
   root.style.setProperty('--tint-h', String(tint.hue))
   root.style.setProperty('--tint-c', String(tint.chroma))
@@ -197,7 +363,9 @@ export function applyAppearance(a: Appearance) {
   root.dataset.tintSurfaces = String(a.colorOn !== 'accent')
   root.dataset.accent = String(a.colorOn !== 'background' && a.tint !== 'neutral')
   const corners = RADIUS_PRESETS.find((p) => p.id === a.corners) ?? RADIUS_PRESETS[1]
-  root.style.setProperty('--radius', `${corners.px / 16}rem`)
+  root.dataset.corners = corners.id
+  // --radius and everything rounded follows from it; Friendly's squircles take a larger radius (styles/corners.css)
+  root.style.setProperty('--corner', `${corners.px / 16}rem`)
   // Text size scales everything in rem (index.css: html font-size), notes included
   root.style.setProperty('--ui-scale', String(TEXT_SIZES[a.textSize]))
 }
@@ -205,28 +373,24 @@ export function applyAppearance(a: Appearance) {
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
 /**
- * A random look for "Randomize": style, colors, fonts, texture and interface shape. Text size, generated covers,
- * strengths, contrast, motion and the light/dark mode stay as they are, since those are about reading comfort,
- * not style.
+ * Random values for the own theme in use ("Randomize"): fonts, buttons, colours, corners, texture and small touches.
+ * About half of them have a plain page. The texture's strength stays as it is, and so does all that is no part of a theme (text size, sidebar, contrast, motion,
+ * light or dark). Mono stays a choice of one's own.
  */
 export function randomAppearance(current: Appearance): Appearance {
   for (;;) {
-    const tint = pick(TINTS).id
-    const style = pick(STYLES).id
-    const next: Appearance = {
-      ...current,
-      style,
-      tint,
+    const next = changeLook(current, {
+      style: pick(STYLES).id,
+      tint: pick(TINTS).id,
       gradient: Math.random() < 0.5,
       // The tint on both stays the most common
       colorOn: pick(['both', 'both', 'both', 'background', 'accent'] as const),
-      pageFont: pick(['sans', 'serif'] as const),
-      texture: pick(texturesFor(style)).id,
-      sidebar: pick(['connected', 'floating'] as const),
+      texture: Math.random() < 0.5 ? 'none' : pick(TEXTURES.filter((t) => t.id !== 'none')).id,
       corners: pick(RADIUS_PRESETS).id,
-      uiGrain: Math.random() < 0.3,
-    }
-    const keys = Object.keys(next) as (keyof Appearance)[]
-    if (keys.some((k) => next[k] !== current[k])) return next
+      characters: Math.random() < 0.5,
+      uiFont: pick(['google-sans', 'geist', 'plex'] as const),
+      noteFont: pick(['menus', 'menus', 'source-serif'] as const),
+    })
+    if (!sameLook(next, current)) return next
   }
 }

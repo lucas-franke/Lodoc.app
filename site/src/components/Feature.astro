@@ -1,0 +1,37 @@
+---
+// A feature on the About page: its name, a few words and a link to the docs, with a picture (the slot) beside them, the
+// larger half on wide screens. `flip` puts the picture on the left, `stacked` under the words, over the whole width.
+import { __iconData as arrow } from 'lucide-react/dist/esm/icons/arrow-right.mjs'
+import { chip, readMore } from '../lib/about-classes'
+import Icon from './Icon.astro'
+
+interface Props {
+  id: string
+  title: string
+  icon: any
+  /** Friendly: the pastel of the small icon before the title */
+  color: string
+  docs: string
+  more: string
+  flip?: boolean
+  stacked?: boolean
+}
+const { id, title, icon, color, docs, more, flip = false, stacked = false } = Astro.props
+const columns = flip ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
+---
+
+<section data-reveal class:list={['grid items-center gap-8', !stacked && ['md:grid-cols-2 md:gap-12 xl:gap-16', columns]]} aria-labelledby={id}>
+  <div class:list={[flip && 'md:order-2', stacked && 'max-w-2xl']}>
+    <h2 id={id} class="flex items-center gap-3 font-page text-3xl font-bold tracking-tight lg:text-4xl">
+      <span aria-hidden="true" class:list={['flex shrink-0 items-center justify-center rounded-full friendly:size-[1.25em]', chip[color]]}>
+        <Icon icon={icon} class="size-[0.8em] text-(--joy) friendly:size-[0.65em] friendly:text-current" />
+      </span>
+      {title}
+    </h2>
+    <p class="mt-3 text-lg text-pretty text-muted-foreground"><slot name="text" /></p>
+    <a href={`${import.meta.env.BASE_URL}${docs}`} class:list={[readMore, 'mt-3']}>
+      {more} <Icon icon={arrow} class="arrow-nudge size-4" />
+    </a>
+  </div>
+  <slot />
+</section>

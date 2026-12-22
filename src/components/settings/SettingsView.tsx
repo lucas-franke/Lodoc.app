@@ -8,6 +8,7 @@ import { BackupSettings } from '@/components/settings/BackupSettings'
 import { SECTION_META } from '@/components/settings/section-meta'
 import { ShortcutsSettings } from '@/components/settings/ShortcutsSettings'
 import { useEscapeToLeave } from '@/hooks/useEscapeToLeave'
+import { useKeepPlace } from '@/hooks/useKeepPlace'
 import {
   SETTINGS_SECTIONS,
   SHOW_SETTING_EVENT,
@@ -97,7 +98,7 @@ function SectionNav({ current }: { current: SettingsSection }) {
                 href={settingsHash(id)}
                 aria-current={id === current ? 'page' : undefined}
                 className={cn(
-                  'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60',
+                  'settings-nav-link flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60',
                   // A fill from the text color, so it shows on every tint and gradient
                   id === current &&
                     'settings-nav-current bg-foreground/8 font-medium text-foreground hover:bg-foreground/8 friendly:bg-brand-container friendly:text-on-brand-container friendly:hover:bg-brand-container',
@@ -175,12 +176,17 @@ function SectionPage({ section }: { section: SettingsSection }) {
   const { title, description } = SECTION_META[section]
   const Body = BODY[section]
   const ref = useRef<HTMLDivElement>(null)
+  const spacer = useRef<HTMLDivElement>(null)
+  // A row that closes at the end of the page doesn't pull the switch away from the pointer
+  useKeepPlace(ref, spacer, section)
 
   useEffect(() => {
     let timer = 0
     const show = () => {
       const key = takePendingSetting()
-      const row = key ? ref.current?.querySelector<HTMLElement>(`[data-setting="${key}"]`) : null
+      const find = (k: string) => ref.current?.querySelector<HTMLElement>(`[data-setting="${k}"]`)
+      // A setting of an own theme while a ready-made one is on: the row where own themes are made and chosen
+      const row = key ? (find(key) ?? find('ownThemes')) : null
       if (!row) return
       row.scrollIntoView({ block: 'center' })
       row.dataset.found = 'true'
@@ -198,12 +204,15 @@ function SectionPage({ section }: { section: SettingsSection }) {
   }, [section])
 
   return (
-    <div ref={ref} className="min-w-0 max-w-2xl">
-      <header className="mb-6">
-        <h2 className="font-page text-3xl font-bold tracking-tight max-sm:text-2xl">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      </header>
-      <Body />
-    </div>
+    <>
+      <div ref={ref} className="min-w-0 max-w-2xl">
+        <header className="mb-6">
+          <h2 className="font-page text-3xl font-bold tracking-tight max-sm:text-2xl">{title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        </header>
+        <Body />
+      </div>
+      <div ref={spacer} aria-hidden />
+    </>
   )
 }
