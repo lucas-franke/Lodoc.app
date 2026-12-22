@@ -48,14 +48,14 @@ export function AboutSettings() {
         <button
           type="button"
           onClick={async () => openNote(await openGuideNote())}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-accent/60 focus-visible:bg-accent"
+          className="flex w-full items-center gap-3 px-4 py-3 roomy:px-5 text-left outline-none hover:bg-accent/60 focus-visible:bg-accent"
         >
           <RowIcon>
             <BookOpen />
           </RowIcon>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Getting started guide</span>
-            <span className="block text-xs text-muted-foreground">A note that shows you around, inside Lodoc</span>
+            <span className="block text-sm font-medium roomy:text-[0.9375rem]">Getting started guide</span>
+            <span className="block text-xs text-muted-foreground roomy:text-[0.8125rem]">A note that shows you around, inside Lodoc</span>
           </span>
         </button>
         <button
@@ -64,15 +64,15 @@ export function AboutSettings() {
             showFirstSteps()
             openNote(null)
           }}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-accent/60 focus-visible:bg-accent"
+          className="flex w-full items-center gap-3 px-4 py-3 roomy:px-5 text-left outline-none hover:bg-accent/60 focus-visible:bg-accent"
           data-show-first-steps
         >
           <RowIcon>
             <ListChecks />
           </RowIcon>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Show first steps again</span>
-            <span className="block text-xs text-muted-foreground">Six things to try, on the Overview</span>
+            <span className="block text-sm font-medium roomy:text-[0.9375rem]">Show first steps again</span>
+            <span className="block text-xs text-muted-foreground roomy:text-[0.8125rem]">Six things to try, on the Overview</span>
           </span>
         </button>
         <LinkRow href="./docs/privacy/" icon={<Lock />} label="Privacy" hint="What Lodoc does and doesn't do with your data" />
@@ -89,11 +89,11 @@ function RowIcon({ children }: { children: ReactNode }) {
 
 function LinkRow({ href, icon, label, hint }: { href: string; icon: ReactNode; label: string; hint: string }) {
   return (
-    <a href={href} className="group flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent/60 focus-visible:bg-accent">
+    <a href={href} className="group flex items-center gap-3 px-4 py-3 roomy:px-5 outline-none hover:bg-accent/60 focus-visible:bg-accent">
       <RowIcon>{icon}</RowIcon>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-xs text-muted-foreground">{hint}</span>
+        <span className="block text-sm font-medium roomy:text-[0.9375rem]">{label}</span>
+        <span className="block text-xs text-muted-foreground roomy:text-[0.8125rem]">{hint}</span>
       </span>
       <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
     </a>

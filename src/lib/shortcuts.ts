@@ -21,6 +21,9 @@ export const SHORTCUT_GROUPS: { title: string; items: [keys: string[], what: str
       [['-', 'Space'], 'Bulleted list'],
       // Two keys, not "[]": side by side in one key cap the brackets read as a box
       [['[', ']', 'Space'], 'Checklist'],
+      // The editor's own (BlockNote), as the "/" menu doesn't show them (editor/slash-items.tsx). Not its Ctrl Alt ones:
+      // on German keyboards most of them type a character instead (Ctrl Alt 2 is ²), and Ctrl Alt C does nothing
+      [['Ctrl', 'Shift', '8'], 'Turn a line into a list (7 numbered, 9 checks, 6 toggle)'],
       [['Ctrl', 'K'], 'Link (with text selected)'],
     ],
   },

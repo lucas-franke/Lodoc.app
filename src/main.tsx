@@ -16,6 +16,7 @@ import { startAutoBackup } from '@/lib/auto-backup'
 import { shrinkNoteImages } from '@/lib/shrink-note-images'
 import { pruneVersions } from '@/db/versions'
 import { followThemeColor, keepInstalledColor } from '@/lib/theme-color'
+import { markScrollbars } from '@/lib/scrollbars'
 import { collectShared, markArrived, takeShared } from '@/lib/collect'
 import { openTodaysJournal, takeJournalFromUrl } from '@/lib/journal'
 import { notify } from '@/lib/notify'
@@ -28,6 +29,7 @@ setAssetSource((id) => db.assets.get(id).then((asset) => asset?.blob))
 startWithSiteLook()
 // Appearance settings (font, corners, …) are applied before the first render, so nothing jumps
 applySavedAppearance()
+markScrollbars()
 // The phone's status bar matches the page background (tint, dark mode), and so does an installed app's bottom bar on Android
 followThemeColor(keepInstalledColor)
 // Deleted items older than the trash period are removed for good

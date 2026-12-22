@@ -1,6 +1,6 @@
 import { Blend, Copy, Ellipsis, Link, Monitor, Moon, MousePointerClick, PaintBucket, Pencil, Share, Sun, Trash2 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   PreviewTiles,
   Segmented,
@@ -12,6 +12,7 @@ import {
   SwitchRow,
 } from '@/components/settings/controls'
 import { FontSample, SidebarGlyph, StylePreview, TexturePreview, ThemeCard } from '@/components/settings/previews'
+import { showOwnGroup, useOwnGroup } from '@/components/settings/own-group'
 import { canShare, useLookEditing } from '@/components/settings/useLookEditing'
 import { RenameInput } from '@/components/sidebar/RenameInput'
 import { Button } from '@/components/ui/button'
@@ -44,15 +45,16 @@ import {
 import { TINT_FACES } from '@/lib/buddies'
 import { holdKeyboard, isTouchScreen } from '@/lib/keyboard'
 import { showLaidPaper } from '@/lib/paper-texture'
+import type { OwnGroup } from '@/lib/settings-index'
 
 /**
  * Settings › Appearance: the whole look in one place. Theme comes first: three ready-made ones and under them the ones
  * people made, with light or dark for any of them and the tint for the ready-made ones. Only an own theme opens the panel
- * that takes it apart (its colours first, then its shapes, fonts and texture), so with the others there is little to decide. Text (its
+ * that takes it apart (colour, shape, fonts and texture, one group at a time), so with the others there is little to decide. Text (its
  * size, for all of Lodoc, and the font of notes) and Layout (the sidebar) are the same in every theme. Each setting is one row with
  * its control beside it, without a description where the name and the control say enough; a row another setting
- * decides is greyed and says why. The themes and textures have pictures, the app around them shows every other change
- * as it is made.
+ * decides is greyed and says why. The themes and textures have pictures; every change
+ * shows at once in Settings itself, and on a computer in the page around the window.
  */
 export function AppearanceSettings() {
   const editing = useLookEditing()
@@ -187,7 +189,47 @@ function TintRow({ editing: { a, choose } }: { editing: ReturnType<typeof useLoo
   )
 }
 
-/** The own theme in use, piece by piece: everything a ready-made one decides for you, and Randomize for a surprise */
+const OWN_GROUPS: { id: OwnGroup; name: string }[] = [
+  { id: 'colour', name: 'Colour' },
+  { id: 'shape', name: 'Shape' },
+  { id: 'fonts', name: 'Fonts' },
+  { id: 'texture', name: 'Texture' },
+]
+
+/** The groups as tabs along the top of the panel: words with a line under the open one, so they don't look like a setting */
+function GroupTabs({ value }: { value: OwnGroup }) {
+  const list = useRef<HTMLDivElement>(null)
+  const onKeyDown = (e: KeyboardEvent) => {
+    const index = OWN_GROUPS.findIndex((g) => g.id === value)
+    const last = OWN_GROUPS.length - 1
+    const next = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    showOwnGroup(OWN_GROUPS[next].id)
+    list.current?.querySelectorAll<HTMLElement>('[role=tab]')[next]?.focus()
+  }
+  return (
+    <div ref={list} role="tablist" aria-label="Parts of the theme" onKeyDown={onKeyDown} className="flex px-1.5">
+      {OWN_GROUPS.map((g) => (
+        <button
+          key={g.id}
+          type="button"
+          role="tab"
+          id={`own-tab-${g.id}`}
+          aria-selected={g.id === value}
+          aria-controls="own-group"
+          tabIndex={g.id === value ? 0 : -1}
+          onClick={() => showOwnGroup(g.id)}
+          className="relative h-11 flex-1 rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-selected:font-medium aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-3 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-foreground branded:aria-selected:after:bg-brand sm:flex-none sm:px-4 roomy:text-[0.9375rem]"
+        >
+          {g.name}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The own theme in use, group by group: everything a ready-made one decides for you, and Randomize for a surprise */
 function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnType<typeof useLookEditing> }) {
   const { a, change, choose, rename, duplicate, share, remove, resetFor, randomizeAction } = editing
   const [renaming, setRenaming] = useState(false)
@@ -196,6 +238,7 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
   // High contrast leaves the gradient out (lib/appearance.ts), so its switch would do nothing then: it says so
   const high = useRootData('contrast') === 'high'
   const style = styleOf(a.style)
+  const group = useOwnGroup()
 
   return (
     <SettingsPanel
@@ -263,79 +306,98 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
         </>
       }
     >
-      <TintRow editing={editing} />
-      {/* Only with a tint: Grey has no colour to show */}
-      {a.tint !== 'neutral' && (
-        <SettingRow label="Colour on" setting="colorOn">
-          <Segmented
-            label="Where the tint shows"
-            value={a.colorOn}
-            onChange={choose('colorOn')}
-            options={[
-              { value: 'background', name: 'Background', icon: <PaintBucket /> },
-              { value: 'accent', name: 'Accent', icon: <MousePointerClick /> },
-              { value: 'both', name: 'Both', icon: <Blend /> },
-            ]}
-          />
-        </SettingRow>
-      )}
-      <SwitchRow
-        id="ap-gradient"
-        setting="gradient"
-        label="Gradient"
-        disabledReason={!style.gradient ? `${style.name} buttons need a flat surface for their shadows` : high ? 'Off while high contrast is on' : undefined}
-        checked={a.gradient}
-        onChange={(gradient) => change({ gradient })}
-      />
-      <SettingRow label="Button style" setting="style">
-        <Segmented
-          label="Button style"
-          value={a.style}
-          onChange={choose('style')}
-          options={STYLES.map((s) => ({ value: s.id, name: s.name }))}
-        />
-      </SettingRow>
-      <SettingRow label="Corners" setting="corners">
-        <Segmented
-          label="Corner style"
-          value={a.corners}
-          onChange={choose('corners')}
-          options={RADIUS_PRESETS.map((p) => ({ value: p.id, name: p.name, icon: <CornerSample id={p.id} px={p.px} /> }))}
-        />
-      </SettingRow>
-      <SwitchRow
-        id="ap-characters"
-        setting="characters"
-        label="Characters"
-        hint="Little shapes with faces, on the Overview and in empty places"
-        checked={a.characters}
-        onChange={(characters) => change({ characters })}
-      />
-      <SettingRow label="Menu font" setting="uiFont">
-        <SelectMenu label="Menu font" value={a.uiFont} onChange={choose('uiFont')} options={FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: menuFamily(f.id) }))} />
-      </SettingRow>
-      <SettingRow label="Font for notes" setting="noteFont">
-        <SelectMenu
-          label="Font for notes"
-          value={a.noteFont}
-          onChange={choose('noteFont')}
-          options={[{ value: 'menus', name: 'Same as menus', fontFamily: undefined }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
-        />
-      </SettingRow>
-      <SettingRow label="Texture" setting="texture" stacked>
-        <PreviewTiles
-          label="Texture"
-          value={a.texture}
-          onChange={choose('texture')}
-          options={TEXTURES.map((t) => ({ value: t.id, name: t.name, preview: <TexturePreview texture={t.id} /> }))}
-          columns={3}
-        />
-      </SettingRow>
-      {a.texture !== 'none' && (
-        <SettingRow label="Texture strength" stacked>
-          <StrengthSlider label="Texture strength" value={a.textureStrength} onChange={(textureStrength) => change({ textureStrength })} />
-        </SettingRow>
-      )}
+      <GroupTabs value={group} />
+      <div role="tabpanel" id="own-group" aria-labelledby={`own-tab-${group}`} data-own-group={group} className="divide-y">
+        {group === 'colour' && (
+          <>
+            <TintRow editing={editing} />
+            {/* Only with a tint: Grey has no colour to show */}
+            {a.tint !== 'neutral' && (
+              <SettingRow label="Colour on" setting="colorOn">
+                <Segmented
+                  label="Where the tint shows"
+                  value={a.colorOn}
+                  onChange={choose('colorOn')}
+                  options={[
+                    { value: 'background', name: 'Background', icon: <PaintBucket /> },
+                    { value: 'accent', name: 'Accent', icon: <MousePointerClick /> },
+                    { value: 'both', name: 'Both', icon: <Blend /> },
+                  ]}
+                />
+              </SettingRow>
+            )}
+            <SwitchRow
+              id="ap-gradient"
+              setting="gradient"
+              label="Gradient"
+              disabledReason={!style.gradient ? `${style.name} buttons need a flat surface for their shadows` : high ? 'Off while high contrast is on' : undefined}
+              checked={a.gradient}
+              onChange={(gradient) => change({ gradient })}
+            />
+          </>
+        )}
+        {group === 'shape' && (
+          <>
+            <SettingRow label="Button style" setting="style">
+              <Segmented
+                label="Button style"
+                value={a.style}
+                onChange={choose('style')}
+                options={STYLES.map((s) => ({ value: s.id, name: s.name }))}
+              />
+            </SettingRow>
+            <SettingRow label="Corners" setting="corners">
+              <Segmented
+                label="Corner style"
+                value={a.corners}
+                onChange={choose('corners')}
+                options={RADIUS_PRESETS.map((p) => ({ value: p.id, name: p.name, icon: <CornerSample id={p.id} px={p.px} /> }))}
+              />
+            </SettingRow>
+            <SwitchRow
+              id="ap-characters"
+              setting="characters"
+              label="Characters"
+              hint="Little shapes with faces, on the Overview and in empty places"
+              checked={a.characters}
+              onChange={(characters) => change({ characters })}
+            />
+          </>
+        )}
+        {group === 'fonts' && (
+          <>
+            <SettingRow label="Menu font" setting="uiFont">
+              <SelectMenu label="Menu font" value={a.uiFont} onChange={choose('uiFont')} options={FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: menuFamily(f.id) }))} />
+            </SettingRow>
+            <SettingRow label="Font for notes" setting="noteFont">
+              <SelectMenu
+                label="Font for notes"
+                value={a.noteFont}
+                onChange={choose('noteFont')}
+                options={[{ value: 'menus', name: 'Same as menus', fontFamily: undefined }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
+              />
+            </SettingRow>
+          </>
+        )}
+        {group === 'texture' && (
+          <>
+            <SettingRow label="Texture" setting="texture" stacked>
+              <PreviewTiles
+                label="Texture"
+                value={a.texture}
+                onChange={choose('texture')}
+                options={TEXTURES.map((t) => ({ value: t.id, name: t.name, preview: <TexturePreview texture={t.id} /> }))}
+                columns={3}
+              />
+            </SettingRow>
+            {a.texture !== 'none' && (
+              <SettingRow label="Texture strength" setting="textureStrength" stacked>
+                <StrengthSlider label="Texture strength" value={a.textureStrength} onChange={(textureStrength) => change({ textureStrength })} />
+              </SettingRow>
+            )}
+          </>
+        )}
+      </div>
     </SettingsPanel>
   )
 }

@@ -1,16 +1,15 @@
 import { Settings } from 'lucide-react'
 import { preloadSettings } from '@/components/settings/load-settings'
-import { settingsHash, useSettingsTab } from '@/hooks/useRoute'
+import { settingsHash } from '@/hooks/useRoute'
 import { rowClass, rowLinkClass } from './row-styles'
 
-/** The sidebar footer's way into Settings, above Backup; a page like Activity, marked while it is open */
+/** The sidebar footer's way into Settings, above Backup. It opens over the page, whose own row stays the marked one */
 export function SettingsRow() {
-  const onSettings = useSettingsTab() !== null
   return (
-    <div className={rowClass(onSettings)}>
+    <div className={rowClass(false)}>
       <a
         href={settingsHash()}
-        aria-current={onSettings ? 'page' : undefined}
+        aria-haspopup="dialog"
         aria-keyshortcuts="Control+Comma"
         onPointerEnter={preloadSettings}
         onFocus={preloadSettings}

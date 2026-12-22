@@ -1,5 +1,5 @@
 import { FileText, Folder, LayoutGrid } from 'lucide-react'
-import { RADIUS_PRESETS, TEXT_SIZES, TEXTURES, TINTS, tintColor } from '@/lib/appearance'
+import { RADIUS_PRESETS, TEXT_SIZE_NAMES, TEXT_SIZES, TEXTURES, TINTS, tintColor, type TextSize } from '@/lib/appearance'
 import { COVER_GRADIENTS, gradientStyle } from '@/lib/gradients'
 import { CALLOUT_TONES, CALLOUT_INFO } from '@/lib/callout'
 import { Caption, Example, Section } from '../Example'
@@ -78,13 +78,13 @@ export function Foundations() {
           <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 font-page">
             {Object.entries(TEXT_SIZES).map(([id, scale]) => (
               <span key={id} style={{ fontSize: `${scale}rem` }}>
-                Text {id.toUpperCase()} · {Math.round(scale * 100)}%
+                {TEXT_SIZE_NAMES[id as TextSize]} · {Math.round(scale * 100)}%
               </span>
             ))}
           </div>
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-muted-foreground">
-            <span className="text-sm">14 px for labels and rows</span>
-            <span className="text-xs">12 px for hints and dates</span>
+            <span className="text-sm">Labels and rows, 87.5% of the text</span>
+            <span className="text-xs">Hints and dates, 75%</span>
           </div>
         </div>
       </Example>

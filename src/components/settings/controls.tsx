@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 // (picture tiles, sliders). Choices come in a few kinds: a segmented control for a few short words (most of them),
 // tiles with a small picture only where words can't say it (the themes, the paper textures), color swatches, and a list that opens for many names (the fonts). The chosen option is always filled in the text
 // color, or the brand colour where there is one (branded:, tokens.css), and carries a check or a filled segment, so it shows without relying on color. Every control has an outline
-// of at least 3:1 against the panel (--control-border, WCAG 1.4.11).
+// of at least 3:1 against the panel (--control-border, WCAG 1.4.11). roomy: is their larger size in the window on a wide screen (index.css).
 
 /** A card of settings rows, with an optional title (and Reset) above it */
 export function SettingsPanel({
@@ -49,8 +49,8 @@ export function SettingsPanel({
       {title && (
         <div className="flex min-h-7 items-end justify-between gap-2 px-1">
           <div className="flex min-w-0 flex-1 flex-col">
-            {titleEditor || <h2 className="settings-panel-title truncate text-sm font-semibold">{title}</h2>}
-            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+            {titleEditor || <h2 className="settings-panel-title truncate text-sm font-semibold roomy:text-base">{title}</h2>}
+            {hint && <p className="text-xs text-muted-foreground roomy:text-[0.8125rem]">{hint}</p>}
           </div>
           {(onReset || actions) && (
             <div className="flex shrink-0 items-center gap-1">
@@ -103,7 +103,7 @@ export function SettingRow({
       data-setting={setting}
       data-disabled={disabledReason ? true : undefined}
       className={cn(
-        'scroll-mt-24 px-4 py-3.5 transition-colors data-[found=true]:bg-accent',
+        'scroll-mt-24 px-4 py-3.5 transition-colors data-[found=true]:bg-accent roomy:px-5 roomy:py-4',
         // A row that can't be changed now steps back: a faint grey behind it, as well as its muted name
         disabledReason && 'bg-muted/45',
         stacked
@@ -114,19 +114,19 @@ export function SettingRow({
       {label && (
         <div className={cn('min-w-0 space-y-0.5', nowrap ? 'flex-1' : 'sm:max-w-[60%]')}>
           {htmlFor ? (
-            <Label htmlFor={htmlFor} className={cn('leading-normal', disabledReason && 'text-muted-foreground')}>
+            <Label htmlFor={htmlFor} className={cn('leading-normal roomy:text-[0.9375rem]', disabledReason && 'text-muted-foreground')}>
               {label}
             </Label>
           ) : (
-            <div className={cn('text-sm font-medium', disabledReason && 'text-muted-foreground')}>{label}</div>
+            <div className={cn('text-sm font-medium roomy:text-[0.9375rem]', disabledReason && 'text-muted-foreground')}>{label}</div>
           )}
           {disabledReason ? (
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1 text-xs text-muted-foreground roomy:text-[0.8125rem]">
               <Lock aria-hidden className="size-3 shrink-0" />
               {disabledReason}
             </p>
           ) : (
-            hint && <p className="text-xs text-muted-foreground">{hint}</p>
+            hint && <p className="text-xs text-muted-foreground roomy:text-[0.8125rem]">{hint}</p>
           )}
         </div>
       )}
@@ -211,7 +211,7 @@ export function Segmented<T extends string>({
       data-stacked={stacked || undefined}
       className={cn(
         'settings-segmented relative grid w-full',
-        stacked ? 'gap-0.5' : 'rounded-lg border border-control-border bg-muted/60 p-0.5 sm:w-auto sm:min-w-64',
+        stacked ? 'gap-0.5' : 'rounded-lg border border-control-border bg-muted/60 p-0.5 sm:w-auto sm:min-w-64 roomy:min-w-80',
         className,
       )}
       style={{ gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : `repeat(${options.length}, minmax(0, 1fr))` } as CSSProperties}
@@ -232,7 +232,7 @@ export function Segmented<T extends string>({
             'relative z-10 min-w-0 rounded-md! font-normal transition-colors hover:text-foreground data-[state=on]:bg-transparent [&_svg]:size-4',
             stacked
               ? 'h-10 justify-start gap-3 px-1 hover:bg-muted/60 data-[state=on]:font-medium data-[state=on]:hover:bg-muted/60'
-              : 'h-8 gap-1.5 px-2 hover:bg-transparent data-[state=on]:font-medium data-[state=on]:text-background data-[state=on]:hover:text-background branded:data-[state=on]:text-primary-foreground branded:data-[state=on]:hover:text-primary-foreground sm:px-3 pointer-coarse:h-10',
+              : 'h-8 gap-1.5 px-2 hover:bg-transparent data-[state=on]:font-medium data-[state=on]:text-background data-[state=on]:hover:text-background branded:data-[state=on]:text-primary-foreground branded:data-[state=on]:hover:text-primary-foreground sm:px-3 pointer-coarse:h-10 roomy:h-9 roomy:pointer-coarse:h-10',
           )}
         >
           {stacked && <span aria-hidden data-segment-radio className="settings-radio" />}
@@ -275,8 +275,9 @@ export function PreviewTiles<T extends string>({
   /** `hint`: a short line under the name (the themes) */
   options: (Option<T> & { preview: ReactNode; hint?: string })[]
   /**
-   * Tiles per row where there is room. In a narrow space tiles with a line of words (the ready-made themes) become
-   * rows, the picture beside the name and hint so the words stay whole; the others go two in a row
+   * Tiles per row where there is room. In a narrow space tiles with a line of words (the ready-made themes) stay side
+   * by side but show only their name (the line is still read out), which keeps them low on a phone; where even the
+   * names don't fit they become rows. The others go two in a row
    */
   columns?: number
   /** A last tile with a plus that adds an option: a button, not a choice */
@@ -284,8 +285,8 @@ export function PreviewTiles<T extends string>({
   addLabel?: string
   addHint?: string
 }) {
-  const rows = options.some((o) => o.hint)
-  const narrowColumns = rows ? 1 : 2
+  const hinted = options.some((o) => o.hint)
+  const narrowColumns = hinted ? columns : 2
   return (
     <div className="@container w-full">
       <ToggleGroup
@@ -294,7 +295,7 @@ export function PreviewTiles<T extends string>({
         onValueChange={(v) => v && onChange(v as T)}
         aria-label={label}
         spacing={0}
-        className="grid w-full grid-cols-(--cols-narrow) items-stretch gap-2 @md:grid-cols-(--cols) @md:gap-2.5"
+        className={cn('grid w-full grid-cols-(--cols-narrow) items-stretch gap-2 @md:grid-cols-(--cols) @md:gap-2.5 roomy:@md:gap-3.5', hinted && '@max-[14.5rem]:grid-cols-1')}
         style={
           {
             '--cols': `repeat(${columns}, minmax(0, 1fr))`,
@@ -311,14 +312,14 @@ export function PreviewTiles<T extends string>({
               aria-label={o.ariaLabel}
               className={cn(
                 'settings-tile h-auto min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-[calc(var(--radius)+0.125rem)]! border border-control-border bg-background p-0! text-left font-normal select-none hover:bg-background hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-foreground branded:data-[state=on]:border-brand branded:data-[state=on]:ring-brand',
-                rows && '@max-md:flex-row @max-md:items-center',
+                hinted && '@max-[14.5rem]:flex-row @max-[14.5rem]:items-center',
               )}
             >
               <span
                 aria-hidden
                 className={cn(
                   'relative block aspect-[16/7] w-full overflow-hidden border-b bg-muted/40',
-                  rows && '@max-md:aspect-[4/3] @max-md:w-24 @max-md:shrink-0 @max-md:self-stretch @max-md:border-r @max-md:border-b-0',
+                  hinted && '@max-md:aspect-[3/2] @max-[14.5rem]:w-24 @max-[14.5rem]:shrink-0 @max-[14.5rem]:border-r @max-[14.5rem]:border-b-0',
                 )}
               >
                 {o.preview}
@@ -328,10 +329,10 @@ export function PreviewTiles<T extends string>({
                   </span>
                 )}
               </span>
-              <span className={cn('block min-w-0 px-2.5 py-1.5', rows && '@max-md:px-3 @max-md:py-2')}>
-                <span className={cn('block truncate text-sm', chosen && 'font-medium', rows && '@max-md:whitespace-normal')}>{o.name}</span>
+              <span className={cn('block min-w-0 px-2.5 py-1.5 roomy:px-3.5 roomy:py-2.5', hinted && '@max-md:px-1.5')}>
+                <span className={cn('block truncate text-sm roomy:text-[0.9375rem]', chosen && 'font-medium', hinted && '@max-md:text-center @max-md:text-[0.8125rem]')}>{o.name}</span>
                 {o.hint && (
-                  <span className={cn('mt-0.5 line-clamp-3 text-xs leading-snug whitespace-normal text-muted-foreground', rows && '@max-md:line-clamp-none')}>
+                  <span className="mt-0.5 line-clamp-3 text-xs leading-snug whitespace-normal text-muted-foreground @max-md:sr-only roomy:text-[0.8125rem]">
                     {o.hint}
                   </span>
                 )}
@@ -343,11 +344,11 @@ export function PreviewTiles<T extends string>({
           <button
             type="button"
             onClick={onAdd}
-            className="settings-add-tile flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-[calc(var(--radius)+0.125rem)] border border-dashed border-control-border px-2 py-3 text-center text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="settings-add-tile flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-[calc(var(--radius)+0.125rem)] border border-dashed border-control-border px-2 py-3 text-center text-sm roomy:text-[0.9375rem] outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Plus aria-hidden className="size-5 text-muted-foreground" />
             {addLabel}
-            {addHint && <span className="text-xs text-muted-foreground">{addHint}</span>}
+            {addHint && <span className="text-xs text-muted-foreground roomy:text-[0.8125rem]">{addHint}</span>}
           </button>
         )}
       </ToggleGroup>
@@ -371,7 +372,7 @@ export function SelectMenu<T extends string>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={`${label}: ${chosen?.name ?? ''}`} className="w-full justify-between border-control-border font-normal sm:w-56">
+        <Button variant="outline" size="sm" aria-label={`${label}: ${chosen?.name ?? ''}`} className="w-full justify-between border-control-border font-normal sm:w-56 roomy:h-9 roomy:w-72 roomy:text-sm roomy:pointer-coarse:h-10">
           <span className="truncate" style={{ fontFamily: chosen?.fontFamily }}>
             {chosen?.name}
           </span>

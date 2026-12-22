@@ -14,6 +14,7 @@
 @import "../../../src/styles/buddies.css";
 /* The page textures, for the appearance demo */
 @import "../../../src/styles/textures.css";
+@import "../../../src/styles/scrollbars.css";
 
 :root {
   /* The page font: titles, and the text of docs and changelog (Friendly's own sans, tokens.css) */

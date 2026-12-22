@@ -24,8 +24,12 @@ function allItems(editor: Editor): DefaultReactSuggestionItem[] {
   return items
 }
 
-/** The items matching what was typed after "/"; `brief` (phones) leaves out the line under each name, so more fit above the keyboard */
+/** The items matching what was typed after "/", without their keyboard shortcuts, which crowd the list (they are in
+    lib/shortcuts.ts instead); `brief` (phones) leaves out the line under each name, so more fit above the keyboard */
 export function slashItems(editor: Editor, query: string, brief: boolean) {
-  const items = filterSuggestionItems(allItems(editor), query)
-  return brief ? items.map((item) => ({ ...item, subtext: undefined })) : items
+  return filterSuggestionItems(allItems(editor), query).map((item) => ({
+    ...item,
+    badge: undefined,
+    subtext: brief ? undefined : item.subtext,
+  }))
 }

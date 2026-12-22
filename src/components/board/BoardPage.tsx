@@ -20,8 +20,7 @@ import { useTheme } from 'next-themes'
 import { LayoutGrid } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { useBottomUi } from '@/hooks/useBottomUi'
-import { openNote } from '@/hooks/useRoute'
-import { useWideScreen } from '@/hooks/useWideScreen'
+import { openNote, useSettingsTab } from '@/hooks/useRoute'
 import { PointMenu } from '@/components/ItemMenu'
 import { Tip } from '@/components/Tip'
 import { Button } from '@/components/ui/button'
@@ -58,6 +57,7 @@ import { useBoardShortcuts, type Tool } from './use-board-shortcuts'
 import { useLongPress } from './use-long-press'
 import { useMinimapSetting } from './use-minimap'
 import { useTidy } from './use-tidy'
+import { useBarsFit } from './use-bars-fit'
 import { ZoomSlider } from './ZoomSlider'
 import { itemLabel, nodeRect, toBoardEdge, toBoardNode, toFlowEdge, withCardView, type BoardFlowEdge, type BoardFlowNode } from './flow'
 import { FrameNode } from './nodes/FrameNode'
@@ -77,6 +77,7 @@ const renderEditor = (note: Note) => (
 
 const nodeTypes = { note: NoteNode, text: TextNode, sticky: StickyNode, image: ImageNode, frame: FrameNode }
 const edgeTypes = { arrow: ArrowEdge }
+const DELETE_KEYS = ['Backspace', 'Delete']
 const NO_NOTES = new Map<string, Note>()
 const KIND_NAMES: Record<BoardNode['type'], string> = { note: 'Note', text: 'Text', sticky: 'Sticky note', image: 'Image', frame: 'Frame' }
 
@@ -94,9 +95,10 @@ type ArrowMode = { from: string | null } | null
 
 function Canvas({ board }: { board: Board }) {
   const { resolvedTheme } = useTheme()
+  const settingsOpen = useSettingsTab() !== null
   // Notifications keep clear of the tools and the zoom bar
   useBottomUi('board')
-  const wide = useWideScreen()
+  const barsFit = useBarsFit()
   const doc = useBoardDocument(board)
   const { nodes, edges, setNodes, setEdges, nodesRef, edgesRef, editingId, setEditingId, commit, interacting } = doc
 
@@ -705,7 +707,8 @@ function Canvas({ board }: { board: Board }) {
             setEdges((es) => es.map((x) => (x.selected === (x.id === edge.id) ? x : { ...x, selected: x.id === edge.id })))
             openMenu(e, { kind: 'edge', id: edge.id })
           }}
-          deleteKeyCode={['Backspace', 'Delete']}
+          // Not while Settings lies over the board: the keys would delete what is selected under it
+          deleteKeyCode={settingsOpen ? null : DELETE_KEYS}
           // The canvas runs behind the page header; saved viewports stay relative to the area below it
           onMoveEnd={(_, viewport) => void updateBoard(board.id, { viewport: { ...viewport, y: viewport.y - HEADER_HEIGHT } })}
           defaultViewport={{ ...board.viewport, y: board.viewport.y + HEADER_HEIGHT }}
@@ -724,7 +727,7 @@ function Canvas({ board }: { board: Board }) {
           {minimap && nodes.length > 0 && (
             <MiniMap
               position="bottom-left"
-              className={cn('overflow-hidden rounded-lg border shadow-sm', wide ? '!mb-16' : '!mb-[calc(15px+7rem)]')}
+              className={cn('overflow-hidden rounded-lg border shadow-sm', barsFit ? '!mb-16' : '!mb-[calc(15px+7rem)]')}
               ariaLabel="Minimap"
               pannable
               zoomable

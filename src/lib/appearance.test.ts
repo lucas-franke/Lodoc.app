@@ -67,13 +67,13 @@ describe('looks saved before there were own themes', () => {
   it('keep their tint, text and sidebar without becoming an own theme', () => {
     const a = parseAppearance({ ...friendly, tint: 'sage', textSize: 'l', pageFont: 'serif', sidebar: 'floating' })
     expect(themeOf(a)).toBe('friendly')
-    expect([a.tint, a.textSize, a.pageFont, a.sidebar]).toEqual(['sage', 'l', 'serif', 'floating'])
+    expect([a.tint, a.textSize, a.pageFont, a.sidebar]).toEqual(['sage', 'default', 'serif', 'floating'])
   })
 
   it('become an own theme, looking the same, where something was changed', () => {
     for (const change of [{ texture: 'dots' }, { gradient: false }, { corners: 'sharp' }, { colorOn: 'background' }]) {
       const a = parseAppearance({ ...friendly, ...change })
-      const { uiGrain: _, uiGrainStrength: __, ...shown } = { ...friendly, ...change }
+      const { uiGrain: _, uiGrainStrength: __, textSize: ___, ...shown } = { ...friendly, ...change }
       expect(a).toMatchObject({ ...shown, characters: true, uiFont: 'google-sans', noteFont: 'menus' })
       expect(a.ownThemes).toHaveLength(1)
       expect(ownThemeOf(a)).toMatchObject({ name: 'My theme', ...change })
@@ -90,7 +90,7 @@ describe('looks saved before there were own themes', () => {
 
   it('from before there were styles become Friendly', () => {
     const a = parseAppearance({ tint: 'sky', corners: 'sharp', gradient: false, textSize: 'xl' })
-    expect(a).toEqual({ ...DEFAULT_APPEARANCE, textSize: 'xl' })
+    expect(a).toEqual({ ...DEFAULT_APPEARANCE, textSize: 'large' })
   })
 
   it('from the short time with one Custom theme keep it, in use or not', () => {
@@ -139,11 +139,29 @@ describe('textures and grain saved up to 0.9', () => {
   })
 })
 
+describe('text sizes saved up to 0.9', () => {
+  const sizeOf = (textSize: unknown) => parseAppearance({ ...DEFAULT_APPEARANCE, textSize }).textSize
+
+  it('Small and Default grow a step, Large is the default now, Larger is Large', () => {
+    expect(['s', 'm', 'l', 'xl'].map(sizeOf)).toEqual(['small', 'default', 'default', 'large'])
+  })
+
+  it('a size chosen since then stays, also after saving it again', () => {
+    for (const size of ['small', 'default', 'large'] as const)
+      expect(parseAppearance(JSON.parse(JSON.stringify(parseAppearance({ ...DEFAULT_APPEARANCE, textSize: size })))).textSize).toBe(size)
+  })
+
+  it('anything else is the default', () => {
+    expect(['huge', 'toString', 3, null].map(sizeOf)).toEqual(['default', 'default', 'default', 'default'])
+    expect(parseAppearance({}).textSize).toBe('default')
+  })
+})
+
 describe('ready-made themes', () => {
   it('come as they were made to be, whatever was changed before, and leave text alone', () => {
-    const own = changeLook(addTheme({ ...DEFAULT_APPEARANCE, textSize: 'l' }), { corners: 'sharp', texture: 'dots', tint: 'sage', uiFont: 'geist-mono' })
+    const own = changeLook(addTheme({ ...DEFAULT_APPEARANCE, textSize: 'large' }), { corners: 'sharp', texture: 'dots', tint: 'sage', uiFont: 'geist-mono' })
     const tactile = withTheme(own, 'tactile')
-    expect(tactile).toMatchObject({ own: null, tint: 'orange', corners: 'rounded', colorOn: 'accent', texture: 'grain', characters: false, uiFont: 'plex', textSize: 'l' })
+    expect(tactile).toMatchObject({ own: null, tint: 'orange', corners: 'rounded', colorOn: 'accent', texture: 'grain', characters: false, uiFont: 'plex', textSize: 'large' })
     expect(withTheme(tactile, 'quiet')).toMatchObject({ tint: 'neutral', corners: 'sharp', colorOn: 'both', texture: 'none', textureStrength: 50 })
   })
 
@@ -153,11 +171,11 @@ describe('ready-made themes', () => {
 })
 
 describe('own themes', () => {
-  const sage: Appearance = { ...DEFAULT_APPEARANCE, tint: 'sage', pageFont: 'serif', textSize: 'l' }
+  const sage: Appearance = { ...DEFAULT_APPEARANCE, tint: 'sage', pageFont: 'serif', textSize: 'large' }
 
   it('start as the look before them, fonts included', () => {
     const a = addTheme(sage)
-    expect(a).toMatchObject({ ...themeValues(sage), noteFont: 'source-serif', textSize: 'l' })
+    expect(a).toMatchObject({ ...themeValues(sage), noteFont: 'source-serif', textSize: 'large' })
     expect(a.own).toBe(a.ownThemes[0].id)
   })
 
@@ -205,7 +223,7 @@ describe('own themes', () => {
 
   it('Reset keeps the buttons and takes the rest from them, the tint too', () => {
     const a = resetSection(changeLook(addTheme(sage), { style: 'tactile', corners: 'sharp', texture: 'dots', uiFont: 'geist-mono' }), 'own')
-    expect(a).toMatchObject({ style: 'tactile', tint: 'orange', colorOn: 'accent', corners: 'rounded', texture: 'grain', characters: false, uiFont: 'plex', noteFont: 'menus', textSize: 'l' })
+    expect(a).toMatchObject({ style: 'tactile', tint: 'orange', colorOn: 'accent', corners: 'rounded', texture: 'grain', characters: false, uiFont: 'plex', noteFont: 'menus', textSize: 'large' })
     expect(ownThemeOf(a)!.corners).toBe('rounded')
   })
 
@@ -213,7 +231,7 @@ describe('own themes', () => {
     const own = addTheme({ ...sage, sidebar: 'floating' })
     for (let i = 0; i < 50; i++) {
       const a = randomAppearance(own)
-      expect(a).toMatchObject({ own: own.own, textSize: 'l', sidebar: 'floating' })
+      expect(a).toMatchObject({ own: own.own, textSize: 'large', sidebar: 'floating' })
       expect(sameLook(a, own)).toBe(false)
       expect(ownThemeOf(a)).toMatchObject(themeValues(a))
     }

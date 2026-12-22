@@ -1,9 +1,29 @@
 import { useSyncExternalStore } from 'react'
+import { isSettingsHash, moved, NOTHING_BEHIND, pageAt, type Behind, type SettingsEntry } from '@/lib/page-behind'
 import { THEME_HASH } from '@/lib/theme-hash'
 
 /** The current view lives in the URL hash (#/note/<id>, #/folder/<id> or #/board/<id>) so reloads stay put. */
 export type RouteType = 'note' | 'folder' | 'board'
 export type Route = { type: RouteType; id: string } | null
+
+// Settings and a shared theme's question lie over a page: which one (lib/page-behind.ts). This listener is there before
+// any component's, so they all read the new state. The entry of Settings goes into the history as well, so going back
+// to it, or reloading, still finds its page.
+const savedEntry = () => (history.state as { settings?: SettingsEntry } | null)?.settings ?? null
+let behind: Behind = { ...NOTHING_BEHIND, entry: null }
+if (isSettingsHash(window.location.hash)) {
+  const entry = savedEntry()
+  if (entry) behind = { ...behind, settings: entry.from, entry }
+}
+let closing = false
+window.addEventListener('hashchange', (e) => {
+  closing = false
+  behind = moved(behind, new URL(e.oldURL).hash, window.location.hash, savedEntry())
+  if (isSettingsHash(window.location.hash) && !savedEntry()) history.replaceState({ ...history.state, settings: behind.entry }, '')
+})
+
+/** The address of the page shown: the current one, or what lies under Settings */
+export const pageHash = () => pageAt(window.location.hash, behind)
 
 function subscribe(callback: () => void) {
   window.addEventListener('hashchange', callback)
@@ -15,7 +35,7 @@ let cachedHash: string | null = null
 let cachedRoute: Route = null
 
 function getRoute(): Route {
-  const hash = window.location.hash
+  const hash = pageHash()
   if (hash !== cachedHash) {
     cachedHash = hash
     const match = /^#\/(note|folder|board)\/(.+)$/.exec(hash)
@@ -33,7 +53,7 @@ export type ActivityTab = 'all' | 'changes' | 'messages' | 'trash'
 
 /** #/activity, #/activity/<tab>, and the old #/trash (bookmarks, history) for the deleted items */
 const activityTabOfHash = (): ActivityTab | null => {
-  const hash = window.location.hash
+  const hash = pageHash()
   // Older links: the Trash page, and the tab's former name
   if (hash === '#/trash' || hash === '#/activity/deleted') return 'trash'
   const m = /^#\/activity(?:\/(changes|messages|trash))?$/.exec(hash)
@@ -47,7 +67,7 @@ export function useActivityTab(): ActivityTab | null {
 
 export const activityHash = (tab: ActivityTab = 'all') => (tab === 'all' ? '#/activity' : `#/activity/${tab}`)
 
-/** The sections of the Settings page, in the order of its section list (components/settings/sections.ts) */
+/** The sections of Settings, in the order of its section list (components/settings/sections.ts) */
 export const SETTINGS_SECTIONS = ['appearance', 'accessibility', 'backup', 'shortcuts', 'about'] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 /** The section shown at #/settings, or 'index' for the list of sections there on phones */
@@ -65,7 +85,7 @@ const settingsTabOfHash = (): SettingsTab | null => {
   return m ? ((m[1] as SettingsSection | undefined) ?? 'index') : null
 }
 
-/** The Settings section shown ('index' for plain #/settings), or null on other pages */
+/** The Settings section open ('index' for plain #/settings), or null while Settings is closed */
 export function useSettingsTab(): SettingsTab | null {
   return useSyncExternalStore(subscribe, settingsTabOfHash)
 }
@@ -77,13 +97,35 @@ let pendingSetting: string | null = null
 /** Sent when search asks for a setting in the section that is already open */
 export const SHOW_SETTING_EVENT = 'lodoc:show-setting'
 
-/** Opens Settings: its first page, a section, or a section scrolled to one setting (data-setting="<key>") */
+/**
+ * Opens Settings over the page: its first page, a section, or a section scrolled to one setting (data-setting="<key>").
+ * From one section to another it stays a single step, so Back closes Settings.
+ */
 export function openSettings(section?: SettingsSection, setting?: string) {
   pendingSetting = setting ?? null
   const hash = settingsHash(section)
   // Already there: no hashchange, so tell the open page directly
   if (window.location.hash === hash) window.dispatchEvent(new Event(SHOW_SETTING_EVENT))
-  else window.location.hash = hash
+  else if (isSettingsHash(window.location.hash)) {
+    const oldURL = window.location.href
+    history.replaceState(history.state, '', hash)
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: window.location.href }))
+  } else window.location.hash = hash
+}
+
+/** Closes Settings by going back to the page under it, so Back doesn't open Settings again */
+export function closeSettings() {
+  if (closing || !isSettingsHash(window.location.hash)) return
+  closing = true
+  const depth = behind.entry?.depth
+  if (depth) history.go(-depth)
+  else window.location.hash = behind.settings
+}
+
+/** From a section back to the list of them (phones): the step before, if that was the list, so Back doesn't return here */
+export function backToSections() {
+  if ((behind.entry?.depth ?? 0) > 1) history.back()
+  else openSettings()
 }
 
 /** The setting that search asked to show, handed out once */
@@ -93,51 +135,29 @@ export function takePendingSetting(): string | null {
   return key
 }
 
-/** The pages you step into and back out of (their "Back to …" link and Escape) */
-export type ReturnSection = 'settings' | 'activity'
-
-const sectionOf = (hash: string): ReturnSection | null =>
-  hash.startsWith('#/settings') ? 'settings' : hash.startsWith('#/activity') || hash === '#/trash' ? 'activity' : null
-
-// Where each was opened from; moving between its tabs keeps it. The overview ('') after a reload on the page.
-const returnTo: Record<ReturnSection, string> = { settings: '', activity: '' }
-window.addEventListener('hashchange', (e) => {
-  const from = new URL(e.oldURL).hash
-  const to = sectionOf(window.location.hash)
-  const fromSection = sectionOf(from)
-  // Going back to a page from the one it led to (Settings → Activity → back) keeps where that page leads, so
-  // the two don't send you back and forth between each other
-  const goingBack = fromSection !== null && sectionOf(returnTo[fromSection]) === to
-  // Not back to a shared theme's link: its dialog has been answered
-  if (to && fromSection !== to && !goingBack) returnTo[to] = from.startsWith(THEME_HASH) ? '' : from
-  if (window.location.hash.startsWith(THEME_HASH) && !from.startsWith(THEME_HASH)) beforeTheme = from
-})
-
-// The page a shared theme's link was opened over; the overview when Lodoc was opened with it
-let beforeTheme = ''
 const themeCodeOfHash = () => (window.location.hash.startsWith(THEME_HASH) ? window.location.hash.slice(THEME_HASH.length) : null)
 /** The code of the shared theme in the address (#/theme/<code>, lib/theme-link.ts), or null */
 export function useThemeRoute(): string | null {
   return useSyncExternalStore(subscribe, themeCodeOfHash)
 }
 /** Away from a shared theme's link, which leaves the history too, so Back doesn't ask again */
-export function leaveSharedTheme(hash = beforeTheme) {
+export function leaveSharedTheme(hash = behind.theme) {
   window.location.replace(hash || '#/')
 }
 
-/** The page (its hash) that Settings or Activity was opened from */
-export function useReturnTo(section: ReturnSection): string {
-  return useSyncExternalStore(subscribe, () => returnTo[section])
+/** The page (its hash) that Activity was opened from */
+export function useReturnTo(): string {
+  return useSyncExternalStore(subscribe, () => behind.activity)
 }
 
-/** Back to the page Settings or Activity was opened from */
-export function leavePage(section: ReturnSection) {
-  window.location.hash = returnTo[section]
+/** Back to the page Activity was opened from */
+export function leaveActivity() {
+  window.location.hash = behind.activity
 }
 
 /** The tag whose notes are shown (#/tag/<name>), or null */
 const tagOfHash = () => {
-  const m = /^#\/tag\/(.+)$/.exec(window.location.hash)
+  const m = /^#\/tag\/(.+)$/.exec(pageHash())
   return m ? decodeURIComponent(m[1]) : null
 }
 export function useTagRoute(): string | null {
@@ -149,8 +169,7 @@ export function useIsHome(): boolean {
   const route = useRoute()
   const activity = useActivityTab()
   const tag = useTagRoute()
-  const settings = useSettingsTab()
-  return route === null && activity === null && tag === null && settings === null
+  return route === null && activity === null && tag === null
 }
 
 export function useActiveNoteId(): string | null {

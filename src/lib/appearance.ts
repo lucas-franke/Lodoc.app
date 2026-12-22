@@ -29,9 +29,9 @@ export * from './appearance-options'
  * Text size: a scale for all of Lodoc (menus, sidebar, buttons, notes and boards), set as the root font size, so
  * everything measured in rem grows with it, like zooming the page. Larger is there for reading comfort.
  */
-export const TEXT_SIZES = { s: 0.9375, m: 1, l: 1.125, xl: 1.25 } as const
+export const TEXT_SIZES = { small: 1, default: 1.125, large: 1.25 } as const
 export type TextSize = keyof typeof TEXT_SIZES
-export const TEXT_SIZE_NAMES: Record<TextSize, string> = { s: 'Small', m: 'Default', l: 'Large', xl: 'Larger' }
+export const TEXT_SIZE_NAMES: Record<TextSize, string> = { small: 'Small', default: 'Default', large: 'Large' }
 /**
  * The desktop layout: wide enough for the sidebar beside the page, and tall enough too unless there is a mouse. Below
  * it (phones, and a phone held sideways) the sidebar lies over the page, so it stays connected there. The same query
@@ -83,6 +83,12 @@ function olderTexture(values: Record<string, unknown>): Record<string, unknown> 
   return out
 }
 
+/**
+ * Up to 0.9 the sizes were s (15px, too small to read well), m, l and xl, with m the default. What was l is the default
+ * now. m was saved for everyone who never chose a size too, so it becomes today's default and not Small.
+ */
+const OLDER_TEXT_SIZES: Record<string, TextSize> = { s: 'small', m: 'default', l: 'default', xl: 'large' }
+
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 
 /** Any theme values, e.g. from a shared link (lib/theme-link.ts), including older ones: unknown or bad ones become defaults */
@@ -110,7 +116,7 @@ const schema = z.object({
   ownThemes: z.array(ownThemeSchema).catch([]),
   /** The font of notes with a ready-made theme; an own theme has its noteFont */
   pageFont: z.enum(['sans', 'serif']).catch('sans'),
-  textSize: z.enum(Object.keys(TEXT_SIZES) as [TextSize, ...TextSize[]]).catch('m'),
+  textSize: z.enum(Object.keys(TEXT_SIZES) as [TextSize, ...TextSize[]]).catch('default'),
   sidebar: z.enum(['connected', 'floating']).catch('connected'),
   /** System follows prefers-contrast; "more" is high contrast */
   contrast: z.enum(['system', 'more', 'standard']).catch('system'),
@@ -123,12 +129,13 @@ const schema = z.object({
  * color of neutral, the tint's or one of its own, later a Tinted text switch (then tintOn: text in the tint's colour
  * meant the surfaces and the text), and then tintOn: the tint on the background, the text or both. The text is no
  * longer tinted; the accent is. Friendly's and Tactile's buttons always took the tint, so for them Background meant
- * what Both means now. The textures: olderTexture.
+ * what Both means now. The textures: olderTexture; the text sizes: OLDER_TEXT_SIZES.
  */
 function migrate(saved: Record<string, unknown>): Record<string, unknown> {
   // Shapes was Friendly's until there were own themes: it stayed chosen in the other styles but didn't show
   const hidden = saved.texture === 'shapes' && 'style' in saved && saved.style !== 'friendly' && !('own' in saved) && !('custom' in saved)
   const out = olderTexture(hidden ? { ...saved, texture: 'none' } : saved)
+  if (typeof saved.textSize === 'string' && Object.hasOwn(OLDER_TEXT_SIZES, saved.textSize)) out.textSize = OLDER_TEXT_SIZES[saved.textSize]
   if (Array.isArray(saved.ownThemes)) out.ownThemes = saved.ownThemes.map((t) => (isRecord(t) ? olderTexture(t) : t))
   if (typeof saved.radius === 'number' && !('corners' in saved))
     out.corners = saved.radius <= 4 ? 'sharp' : saved.radius <= 12 ? 'rounded' : 'round'
