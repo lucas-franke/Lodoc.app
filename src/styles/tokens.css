@@ -524,6 +524,8 @@
     /* Keys (buttons, the chosen segment, a switch's knob): a face lit from above, a bright top edge, a dark lower
        edge, and a short shadow beneath */
     --key-face: linear-gradient(to bottom, color-mix(in oklab, var(--card), white 55%), var(--card));
+    /* What has to stand out from the housing by itself: a switch's knob while off, a slider's handle */
+    --knob-face: var(--key-face);
     --key-face-primary: linear-gradient(to bottom, color-mix(in oklab, var(--primary), white 16%), var(--primary));
     --raise-sm: inset 0 1px 0 var(--tactile-hi), inset 0 -1px 0 var(--tactile-edge), 0 1px 1px var(--tactile-edge), 0 3px 8px -3px var(--tactile-lo);
     /* Slabs (cards, panels, a floating sidebar): the top edge and a wide, soft shadow */
@@ -533,4 +535,11 @@
     /* Wells: shade under the upper rim, a lit lower lip */
     --press: inset 0 1px 2px var(--tactile-well), inset 0 0 0 1px var(--tactile-edge), 0 1px 0 var(--tactile-hi);
     --press-soft: inset 0 1px 3px var(--tactile-edge), 0 1px 0 var(--tactile-hi);
+}
+/* Dark: only a breath of light on the keys, so the text on them stays clear (4.5:1 or more); knobs in a lighter grey
+   (3:1 or more against the housing and their groove) */
+:root.dark[data-style='tactile'],
+[data-look].dark[data-style='tactile'] {
+    --key-face: linear-gradient(to bottom, color-mix(in oklab, var(--card), white 10%), var(--card));
+    --knob-face: linear-gradient(to bottom, color-mix(in oklab, var(--card), white 52%), color-mix(in oklab, var(--card), white 42%));
 }

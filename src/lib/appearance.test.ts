@@ -203,9 +203,9 @@ describe('own themes', () => {
     expect(restoreTheme(gone, theme, 1)).toEqual(a)
   })
 
-  it('Reset keeps the buttons and the tint', () => {
+  it('Reset keeps the buttons and takes the rest from them, the tint too', () => {
     const a = resetSection(changeLook(addTheme(sage), { style: 'tactile', corners: 'sharp', texture: 'dots', uiFont: 'geist-mono' }), 'own')
-    expect(a).toMatchObject({ style: 'tactile', tint: 'sage', corners: 'rounded', texture: 'grain', characters: false, uiFont: 'plex', noteFont: 'menus', textSize: 'l' })
+    expect(a).toMatchObject({ style: 'tactile', tint: 'orange', colorOn: 'accent', corners: 'rounded', texture: 'grain', characters: false, uiFont: 'plex', noteFont: 'menus', textSize: 'l' })
     expect(ownThemeOf(a)!.corners).toBe('rounded')
   })
 

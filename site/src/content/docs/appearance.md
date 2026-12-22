@@ -41,13 +41,14 @@ The text size and the sidebar are the same in every theme: they stay as they are
 
 Under **Your themes**, choose **New theme** and nothing changes at first: it starts as the look you have, and a panel with its parts opens below. Mix them as you like; every change is saved in that theme. You can have several. Each is a card with a sample of its font, paper and buttons, and you switch between them and the ready-made themes with a click.
 
-- **Menu font**: Google Sans Flex, Geist, IBM Plex Sans, Source Serif, Geist Mono, whose letters are all equally wide, or Shantell Sans, which looks handwritten. All of them come with Lodoc.
-- **Font for notes**: the same as in the menus, or another one of these, for notes, cards and text on boards.
-- **Button style**: Friendly's, Tactile's or Neutral's buttons, with the cards and fields that belong to them. Their shape comes from **Corners**.
-- **Characters**: the small shapes with faces, with any buttons.
-- **Corners**: the shape of cards, menus, fields and buttons alike, the same with every button style. *Sharp* is square. *Rounded* corners flow softly into the sides (in browsers that can draw them, such as Chrome and Edge). *Round* turns buttons, search and the rows of the sidebar into pills.
+- **Tint**: the same colours as for the ready-made themes. With a theme of your own it is here, beside **Colour on**, instead of under the themes.
 - **Colour on**: where the tint shows: on the *Background* (the surfaces), on the *Accent* (the main buttons, focus rings and what is chosen), or on *Both* (shown once you pick a tint). The rest of the text keeps its own colour.
 - **Gradient**: a gentle wash of colour from the top, in your tint's colour. Not with Tactile buttons, as it would muddy their shadows, and not while high contrast is on.
+- **Button style**: Friendly's, Tactile's or Neutral's buttons, with the cards and fields that belong to them. Their shape comes from **Corners**.
+- **Corners**: the shape of cards, menus, fields and buttons alike, the same with every button style. *Sharp* is square. *Rounded* corners flow softly into the sides (in browsers that can draw them, such as Chrome and Edge). *Round* turns buttons, search and the rows of the sidebar into pills.
+- **Characters**: the small shapes with faces, with any buttons.
+- **Menu font**: Google Sans Flex, Geist, IBM Plex Sans, Source Serif, Geist Mono, whose letters are all equally wide, or Shantell Sans, which looks handwritten. All of them come with Lodoc.
+- **Font for notes**: the same as in the menus, or another one of these, for notes, cards and text on boards.
 - **Texture**: behind the text, with its strength. *Grain* is fine, like matte plastic, and lies on the page and the sidebar. *Laid paper* has the ribs of writing paper, *Dot grid* and *Squared paper* are like in a notebook, and *Shapes* is a fine pattern in the colours of the little characters. Covers, cards, buttons, menus and boards stay plain.
 
 **Randomize** at the top of the panel mixes a theme for you, with **Undo** beside it. **Reset** goes back to what the chosen buttons come with. The **⋯** menu beside them has the rest: **Rename**, **Duplicate**, **Copy link** and **Delete**, which you can take back with **Undo** in the message.
@@ -56,7 +57,7 @@ Under **Your themes**, choose **New theme** and nothing changes at first: it sta
 
 **Copy link** in the **⋯** menu (**Share…** on a phone) gives you a link to send. Whoever opens it sees the theme first, and it is only added when they choose **Add to my themes**. After that it is theirs: later changes to yours don't reach it.
 
-The whole theme is in the link itself, so nothing is uploaded. It holds the name, the tint and everything in the theme's panel, but not your text size, sidebar, light or dark mode, or anything from your notes.
+The whole theme is in the link itself, so nothing is uploaded. It holds the name and everything in the theme's panel, but not your text size, sidebar, light or dark mode, or anything from your notes.
 
 ## On this website
 

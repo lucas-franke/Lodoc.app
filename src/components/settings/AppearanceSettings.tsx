@@ -47,9 +47,9 @@ import { showLaidPaper } from '@/lib/paper-texture'
 
 /**
  * Settings › Appearance: the whole look in one place. Theme comes first: three ready-made ones and under them the ones
- * people made, with light or dark and the tint for any of them. Only an own theme opens the panel that takes it apart
- * (its fonts, buttons, characters, corners and background), so with the others there is little to decide. Text (its size, for all of
- * Lodoc, and the font of notes) and Layout (the sidebar) are the same in every theme. Each setting is one row with
+ * people made, with light or dark for any of them and the tint for the ready-made ones. Only an own theme opens the panel
+ * that takes it apart (its colours first, then its shapes, fonts and texture), so with the others there is little to decide. Text (its
+ * size, for all of Lodoc, and the font of notes) and Layout (the sidebar) are the same in every theme. Each setting is one row with
  * its control beside it, without a description where the name and the control say enough; a row another setting
  * decides is greyed and says why. The themes and textures have pictures, the app around them shows every other change
  * as it is made.
@@ -58,10 +58,8 @@ export function AppearanceSettings() {
   const editing = useLookEditing()
   const { a, mode, setMode, choose, pickTheme, newTheme, resetFor, resetAllAction } = editing
   const wide = useWideScreen()
-  const { resolvedTheme } = useTheme()
   const theme = themeOf(a)
   const own = ownThemeOf(a)
-  const tint = TINTS.find((t) => t.id === a.tint) ?? TINTS[0]
   // Laid paper on the cards of own themes is drawn by a shader, just after the page has appeared, so the work doesn't
   // hold up showing it. An own theme's panel has a tile of it, so it draws it too
   const papers = !!own || a.ownThemes.some((t) => t.texture === 'laid')
@@ -107,21 +105,8 @@ export function AppearanceSettings() {
             ]}
           />
         </SettingRow>
-        {/* The name, as the swatches have none. With the characters on, the chosen one has a face, on its light colour in
-            dark mode too, so the face shows */}
-        <SettingRow label="Tint" hint={tint.name} setting="tint">
-          <SwatchPicker
-            label="Tint"
-            value={a.tint}
-            onChange={choose('tint')}
-            options={TINTS.map((t) => ({
-              value: t.id,
-              name: t.name,
-              color: tintSwatchColor(t, resolvedTheme === 'dark' && !(a.characters && t.id === a.tint) ? 'dark' : 'light'),
-              face: a.characters ? TINT_FACES[t.id] : undefined,
-            }))}
-          />
-        </SettingRow>
+        {/* An own theme has it in its panel, beside Colour on */}
+        {!own && <TintRow editing={editing} />}
       </SettingsPanel>
 
       {own && <OwnThemePanel key={own.id} theme={own} editing={editing} />}
@@ -174,6 +159,31 @@ export function AppearanceSettings() {
       {/* At the end: the one that changes everything above, with its Undo beside it */}
       <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 border-t pt-5">{resetAllAction}</div>
     </div>
+  )
+}
+
+/**
+ * The tint: under the ready-made themes, or first in an own theme's panel, beside Colour on. With the name of the chosen
+ * one, as the swatches have none. With the characters on, the chosen one has a face, on its light colour in dark mode
+ * too, so the face shows
+ */
+function TintRow({ editing: { a, choose } }: { editing: ReturnType<typeof useLookEditing> }) {
+  const { resolvedTheme } = useTheme()
+  const tint = TINTS.find((t) => t.id === a.tint) ?? TINTS[0]
+  return (
+    <SettingRow label="Tint" hint={tint.name} setting="tint">
+      <SwatchPicker
+        label="Tint"
+        value={a.tint}
+        onChange={choose('tint')}
+        options={TINTS.map((t) => ({
+          value: t.id,
+          name: t.name,
+          color: tintSwatchColor(t, resolvedTheme === 'dark' && !(a.characters && t.id === a.tint) ? 'dark' : 'light'),
+          face: a.characters ? TINT_FACES[t.id] : undefined,
+        }))}
+      />
+    </SettingRow>
   )
 }
 
@@ -253,41 +263,7 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
         </>
       }
     >
-      <SettingRow label="Menu font" setting="uiFont">
-        <SelectMenu label="Menu font" value={a.uiFont} onChange={choose('uiFont')} options={FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: menuFamily(f.id) }))} />
-      </SettingRow>
-      <SettingRow label="Font for notes" setting="noteFont">
-        <SelectMenu
-          label="Font for notes"
-          value={a.noteFont}
-          onChange={choose('noteFont')}
-          options={[{ value: 'menus', name: 'Same as menus', fontFamily: undefined }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
-        />
-      </SettingRow>
-      <SettingRow label="Button style" setting="style">
-        <Segmented
-          label="Button style"
-          value={a.style}
-          onChange={choose('style')}
-          options={STYLES.map((s) => ({ value: s.id, name: s.name }))}
-        />
-      </SettingRow>
-      <SwitchRow
-        id="ap-characters"
-        setting="characters"
-        label="Characters"
-        hint="Little shapes with faces, on the Overview and in empty places"
-        checked={a.characters}
-        onChange={(characters) => change({ characters })}
-      />
-      <SettingRow label="Corners" setting="corners">
-        <Segmented
-          label="Corner style"
-          value={a.corners}
-          onChange={choose('corners')}
-          options={RADIUS_PRESETS.map((p) => ({ value: p.id, name: p.name, icon: <CornerSample id={p.id} px={p.px} /> }))}
-        />
-      </SettingRow>
+      <TintRow editing={editing} />
       {/* Only with a tint: Grey has no colour to show */}
       {a.tint !== 'neutral' && (
         <SettingRow label="Colour on" setting="colorOn">
@@ -311,6 +287,41 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
         checked={a.gradient}
         onChange={(gradient) => change({ gradient })}
       />
+      <SettingRow label="Button style" setting="style">
+        <Segmented
+          label="Button style"
+          value={a.style}
+          onChange={choose('style')}
+          options={STYLES.map((s) => ({ value: s.id, name: s.name }))}
+        />
+      </SettingRow>
+      <SettingRow label="Corners" setting="corners">
+        <Segmented
+          label="Corner style"
+          value={a.corners}
+          onChange={choose('corners')}
+          options={RADIUS_PRESETS.map((p) => ({ value: p.id, name: p.name, icon: <CornerSample id={p.id} px={p.px} /> }))}
+        />
+      </SettingRow>
+      <SwitchRow
+        id="ap-characters"
+        setting="characters"
+        label="Characters"
+        hint="Little shapes with faces, on the Overview and in empty places"
+        checked={a.characters}
+        onChange={(characters) => change({ characters })}
+      />
+      <SettingRow label="Menu font" setting="uiFont">
+        <SelectMenu label="Menu font" value={a.uiFont} onChange={choose('uiFont')} options={FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: menuFamily(f.id) }))} />
+      </SettingRow>
+      <SettingRow label="Font for notes" setting="noteFont">
+        <SelectMenu
+          label="Font for notes"
+          value={a.noteFont}
+          onChange={choose('noteFont')}
+          options={[{ value: 'menus', name: 'Same as menus', fontFamily: undefined }, ...FONTS.map((f) => ({ value: f.id, name: f.name, fontFamily: f.family }))]}
+        />
+      </SettingRow>
       <SettingRow label="Texture" setting="texture" stacked>
         <PreviewTiles
           label="Texture"
