@@ -3,12 +3,12 @@
 // them along with the stored settings.
 
 /**
- * Tints as oklch hue and chroma; index.css derives every surface color from --tint-h / --tint-c. Neutral is plain
- * grey in every style. Periwinkle is Friendly's own (STYLES), a touch paler than the others, so their
+ * Tints as oklch hue and chroma; index.css derives every surface color from --tint-h / --tint-c. Grey (id neutral, its name up
+ * to 0.9) is plain grey in every style. Periwinkle is Friendly's own (STYLES), a touch paler than the others, so their
  * pages stay close to white.
  */
 export const TINTS = [
-  { id: 'neutral', name: 'Neutral', hue: 0, chroma: 0 },
+  { id: 'neutral', name: 'Grey', hue: 0, chroma: 0 },
   // A fuller swatch than the others: at their strength it reads as peach
   { id: 'orange', name: 'Orange', hue: 55, chroma: 0.02, swatchChroma: 0.14 },
   { id: 'rose', name: 'Rose', hue: 10, chroma: 0.018 },
@@ -28,7 +28,7 @@ export function tintColor(t: (typeof TINTS)[number], mode: 'light' | 'dark') {
 
 /**
  * A tint's swatch in Settings (and the components page): a fuller shade of its hue, since the page colors themselves
- * are too pale to tell apart at this size; Neutral is the plain page. Only the swatch: the page keeps the colors above.
+ * are too pale to tell apart at this size; Grey is the plain page. Only the swatch: the page keeps the colors above.
  */
 export function tintSwatchColor(t: (typeof TINTS)[number], mode: 'light' | 'dark') {
   if (t.id === 'neutral') return mode === 'light' ? 'oklch(1 0 0)' : 'oklch(0.32 0 0)'
@@ -63,7 +63,8 @@ export type ColorOn = 'background' | 'accent' | 'both'
 
 /**
  * The fonts of an own theme, for menus and for notes; all bundled, and loaded only where they are used. Geist Mono
- * is wider than the others, so menus get it a little smaller (index.css, Geist Mono UI).
+ * is wider than the others, so menus get it a little smaller (index.css, Geist Mono UI). Shantell Sans is the
+ * handwritten one: open (OFL) like the others, with a real bold and italic, and readable in long notes.
  */
 export const FONTS = [
   { id: 'google-sans', name: 'Google Sans Flex', family: "'Google Sans Flex Variable', 'Geist Variable', sans-serif" },
@@ -71,6 +72,7 @@ export const FONTS = [
   { id: 'plex', name: 'IBM Plex Sans', family: "'IBM Plex Sans Variable', 'Geist Variable', sans-serif" },
   { id: 'source-serif', name: 'Source Serif', family: "'Source Serif 4 Variable', ui-serif, Georgia, serif" },
   { id: 'geist-mono', name: 'Geist Mono', family: "'Geist Mono Variable', ui-monospace, monospace", menuFamily: "'Geist Mono UI', 'Geist Mono Variable', ui-monospace, monospace" },
+  { id: 'shantell', name: 'Shantell Sans', family: "'Shantell Sans Variable', 'Geist Variable', sans-serif" },
 ] as const
 export type Font = (typeof FONTS)[number]['id']
 export const FONT_IDS = FONTS.map((f) => f.id) as [Font, ...Font[]]
@@ -85,20 +87,22 @@ export const menuFamily = (id: string) => {
 const PLAIN = { noteFont: 'menus', texture: 'none', textureStrength: TEXTURE_STRENGTH_DEFAULT } as const
 
 /**
- * The styles: the character of Lodoc's buttons, cards and fields (shapes, depth, font and small touches). Each one's
+ * The styles: the character of Lodoc's buttons, cards and fields (depth, fills, lines and small touches; the shapes come
+ * from Corners alone, styles/corners.css). Each one's
  * look lives in CSS under [data-style='…'] (tokens.css, index.css); here what the code needs: names for Settings, and
  * the rest of the theme that is built on it. Each is a ready-made theme as it comes, with its tint the only
  * thing to choose; in the themes people make themselves, every value is up to them (lib/appearance.ts, withTheme).
- * - Friendly (the default): squircle corners (Rounded; its Round has pills instead), a brand colour from the tint, pastel touches, the characters, Google Sans Flex.
+ * - Friendly (the default): squircle corners (Rounded), a brand colour from the tint, pastel touches, the characters, Google Sans Flex.
  * - Tactile: like a well-made device: keys and slabs lit from above on a light grey housing, wells for fields and
  *   what is chosen, one signal colour (orange, its own tint), and a faint grain like the surface of its housing.
- * - Quiet: the plain grey look with sharp corners, colour only where you add it.
+ * - Neutral: the plain grey look with sharp corners, colour only where you add it. Its id stays quiet, its name up to 0.9,
+ *   as it is in saved looks, backups and shared links (and neutral is the id of the tint Grey).
  * `gradient: false`: the style doesn't show the Gradient (Tactile's shadows need a flat surface).
  */
 export const STYLES = [
   { id: 'friendly', name: 'Friendly', hint: 'Rounded, with little characters', gradient: true, defaults: { uiFont: 'google-sans', tint: 'periwinkle', corners: 'rounded', colorOn: 'accent', gradient: true, characters: true, ...PLAIN } },
-  { id: 'tactile', name: 'Tactile', hint: 'Raised keys, like a device', gradient: false, defaults: { uiFont: 'plex', tint: 'orange', corners: 'round', colorOn: 'accent', gradient: true, characters: false, ...PLAIN, texture: 'grain', textureStrength: 30 } },
-  { id: 'quiet', name: 'Quiet', hint: 'Flat, with sharp corners', gradient: true, defaults: { uiFont: 'geist', tint: 'neutral', corners: 'sharp', colorOn: 'both', gradient: true, characters: false, ...PLAIN } },
+  { id: 'tactile', name: 'Tactile', hint: 'Raised keys, like a device', gradient: false, defaults: { uiFont: 'plex', tint: 'orange', corners: 'rounded', colorOn: 'accent', gradient: true, characters: false, ...PLAIN, texture: 'grain', textureStrength: 30 } },
+  { id: 'quiet', name: 'Neutral', hint: 'Flat, with sharp corners', gradient: true, defaults: { uiFont: 'geist', tint: 'neutral', corners: 'sharp', colorOn: 'both', gradient: true, characters: false, ...PLAIN } },
 ] as const satisfies readonly {
   id: string
   name: string

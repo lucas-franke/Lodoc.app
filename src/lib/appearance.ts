@@ -42,20 +42,20 @@ export const WIDE_SCREEN = '(min-width: 48rem) and (min-height: 32rem), (min-wid
 const first = STYLES[0].defaults
 
 /**
- * What a theme is made of. In Friendly, Tactile and Quiet only the tint is up to the user and the rest is the theme's
+ * What a theme is made of. In Friendly, Tactile and Neutral only the tint is up to the user and the rest is the theme's
  * own (STYLES in appearance-options.ts); in a theme people make themselves all of it is.
  */
 const themeFields = {
-  /** The character of buttons, cards and fields: Friendly, Tactile or Quiet */
+  /** The character of buttons, cards and fields: Friendly, Tactile or Neutral */
   style: z.enum(STYLE_IDS).catch(STYLES[0].id),
   tint: z.enum(TINTS.map((t) => t.id) as [Tint, ...Tint[]]).catch(first.tint),
   /**
    * Where a tint's colour shows: on the surfaces, in the accent (buttons, what is chosen, focus rings), or both. The
-   * text keeps its own colour. Neutral has no colour to show. It used to be tintOn, with the text in place of the accent: migrate
+   * text keeps its own colour. Grey has no colour to show. It used to be tintOn, with the text in place of the accent: migrate
    */
   colorOn: z.enum(['background', 'accent', 'both']).catch(first.colorOn),
   corners: z.enum(['sharp', 'rounded', 'round']).catch(first.corners),
-  /** A soft wash of colour from the top (Friendly: pastels; Quiet: the tint from the top left) */
+  /** A soft wash of colour from the top (Friendly: pastels; Neutral: the tint from the top left) */
   gradient: z.boolean().catch(first.gradient),
   /** Behind the text on the page; Grain lies on the sidebar too. Earlier ones: olderTexture */
   texture: z.enum(TEXTURE_IDS).catch('none'),
@@ -134,7 +134,7 @@ function migrate(saved: Record<string, unknown>): Record<string, unknown> {
     out.corners = saved.radius <= 4 ? 'sharp' : saved.radius <= 12 ? 'rounded' : 'round'
   if (typeof saved.textColor === 'string' && !('tintedText' in saved)) out.tintedText = saved.textColor !== 'neutral'
   if (typeof out.tintedText === 'boolean' && !('tintOn' in saved)) out.tintOn = out.tintedText ? 'both' : 'background'
-  // Sand became Orange, Tactile's own tint; Tactile's Neutral signalled in orange before that, so a look from then keeps it
+  // Sand became Orange, Tactile's own tint; Tactile's Grey (neutral) signalled in orange before that, so a look from then keeps it
   if (out.tint === 'sand') out.tint = 'orange'
   if (saved.style === 'tactile' && out.tint === 'neutral' && !('colorOn' in saved)) out.tint = 'orange'
   if (typeof out.tintOn === 'string' && !('colorOn' in saved))
@@ -169,7 +169,7 @@ export function changeLook(a: Appearance, patch: Partial<Appearance>): Appearanc
 }
 
 /**
- * Another theme. Friendly, Tactile and Quiet come as they were made to be, with their own tint; an own theme comes as
+ * Another theme. Friendly, Tactile and Neutral come as they were made to be, with their own tint; an own theme comes as
  * it was left. Text size, sidebar, contrast and motion are no part of a theme and stay.
  */
 export function withTheme(a: Appearance, theme: string): Appearance {
@@ -252,17 +252,14 @@ const OLD_FONT_KEY = 'localnotes:pageFont'
 /** The corners and Colour on each style came with before (up to 0.9), besides today's (STYLES) */
 const EARLIER_DEFAULTS: Record<Style, readonly [Corners, ColorOn][]> = {
   friendly: [['round', 'both']],
-  tactile: [
-    ['rounded', 'accent'],
-    ['rounded', 'both'],
-  ],
+  tactile: [['rounded', 'both']],
   quiet: [['rounded', 'both']],
 }
 
 /**
  * For a look saved before there were own themes: whether anything besides the tint was changed from what the style
  * came with, then or now. What didn't show doesn't count: strengths of something switched off, the gradient in
- * Tactile, and Colour on with Neutral.
+ * Tactile, and Colour on with Grey.
  */
 function wasCustomized(a: Appearance): boolean {
   const { gradient: showsGradient, defaults } = styleOf(a.style)
@@ -359,7 +356,7 @@ export function applyAppearance(a: Appearance) {
   root.style.setProperty('--tint-h', String(tint.hue))
   root.style.setProperty('--tint-c', String(tint.chroma))
   // Where the tint shows: the surfaces (tokens.css skips them with data-tint-surfaces="false") and/or the accent
-  // (data-accent="false": the style's own neutral one). Neutral has no colour, so it is plain either way.
+  // (data-accent="false": the style's own neutral one). Grey has no colour, so it is plain either way.
   root.dataset.tintSurfaces = String(a.colorOn !== 'accent')
   root.dataset.accent = String(a.colorOn !== 'background' && a.tint !== 'neutral')
   const corners = RADIUS_PRESETS.find((p) => p.id === a.corners) ?? RADIUS_PRESETS[1]

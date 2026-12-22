@@ -6,13 +6,13 @@ import type { SettingsSection } from '@/hooks/useRoute'
  * own theme in use; with another one, search says so and opens Settings at the themes. `own: false`: only there without one.
  */
 export const SETTINGS_INDEX: { key: string; label: string; section: SettingsSection; keywords: string; own?: boolean }[] = [
-  { key: 'theme', label: 'Theme', section: 'appearance', keywords: 'style friendly tactile quiet custom own randomize soft neumorphic neumorphism shadow depth colorful colourful playful plain minimal' },
+  { key: 'theme', label: 'Theme', section: 'appearance', keywords: 'style friendly tactile neutral quiet custom own randomize soft neumorphic neumorphism shadow depth colorful colourful playful plain minimal' },
   { key: 'ownThemes', label: 'Your themes', section: 'appearance', keywords: 'new own custom theme share link randomize' },
   { key: 'mode', label: 'Light or dark mode', section: 'appearance', keywords: 'theme dark light system night' },
-  { key: 'tint', label: 'Tint', section: 'appearance', keywords: 'color colour neutral orange sand rose sage sky periwinkle blue lavender' },
+  { key: 'tint', label: 'Tint', section: 'appearance', keywords: 'color colour grey gray neutral none orange sand rose sage sky periwinkle blue lavender' },
   { key: 'uiFont', label: 'Menu font', section: 'appearance', own: true, keywords: 'typeface interface mono monospace geist plex google sans serif' },
   { key: 'noteFont', label: 'Font for notes', section: 'appearance', own: true, keywords: 'typeface page mono monospace geist plex google sans serif' },
-  { key: 'style', label: 'Buttons and shapes', section: 'appearance', own: true, keywords: 'style friendly tactile quiet keys cards' },
+  { key: 'style', label: 'Button style', section: 'appearance', own: true, keywords: 'buttons shapes friendly tactile neutral quiet keys cards' },
   { key: 'characters', label: 'Characters', section: 'appearance', own: true, keywords: 'buddies avatars faces little shapes friendly' },
   { key: 'gradient', label: 'Gradient', section: 'appearance', own: true, keywords: 'background glow' },
   { key: 'colorOn', label: 'Tint: background, accent or both', section: 'appearance', own: true, keywords: 'tinted accent buttons color colour background surfaces' },

@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 // name (and a hint) on the left and its control on the right, or under it where the control needs the width
 // (picture tiles, sliders). Choices come in a few kinds: a segmented control for a few short words (most of them),
 // tiles with a small picture only where words can't say it (the themes, the paper textures), color swatches, and a list that opens for many names (the fonts). The chosen option is always filled in the text
-// color and carries a check or a filled segment, so it shows without relying on color. Every control has an outline
+// color, or the brand colour where there is one (branded:, tokens.css), and carries a check or a filled segment, so it shows without relying on color. Every control has an outline
 // of at least 3:1 against the panel (--control-border, WCAG 1.4.11).
 
 /** A card of settings rows, with an optional title (and Reset) above it */
@@ -219,7 +219,7 @@ export function Segmented<T extends string>({
       {!stacked && (
         <span
           aria-hidden
-          className="settings-segment-fill absolute inset-y-0.5 left-0.5 rounded-md bg-foreground shadow-sm transition-transform duration-200 ease-out friendly:bg-brand"
+          className="settings-segment-fill absolute inset-y-0.5 left-0.5 rounded-md bg-foreground shadow-sm transition-transform duration-200 ease-out branded:bg-brand"
           style={{ width: share, transform: `translateX(${index * 100}%)` }}
         />
       )}
@@ -232,7 +232,7 @@ export function Segmented<T extends string>({
             'relative z-10 min-w-0 rounded-md! font-normal transition-colors hover:text-foreground data-[state=on]:bg-transparent [&_svg]:size-4',
             stacked
               ? 'h-10 justify-start gap-3 px-1 hover:bg-muted/60 data-[state=on]:font-medium data-[state=on]:hover:bg-muted/60'
-              : 'h-8 gap-1.5 px-2 hover:bg-transparent data-[state=on]:font-medium data-[state=on]:text-background data-[state=on]:hover:text-background friendly:data-[state=on]:text-primary-foreground friendly:data-[state=on]:hover:text-primary-foreground sm:px-3 pointer-coarse:h-10',
+              : 'h-8 gap-1.5 px-2 hover:bg-transparent data-[state=on]:font-medium data-[state=on]:text-background data-[state=on]:hover:text-background branded:data-[state=on]:text-primary-foreground branded:data-[state=on]:hover:text-primary-foreground sm:px-3 pointer-coarse:h-10',
           )}
         >
           {stacked && <span aria-hidden data-segment-radio className="settings-radio" />}
@@ -306,7 +306,7 @@ export function PreviewTiles<T extends string>({
               value={o.value}
               aria-label={o.ariaLabel}
               className={cn(
-                'settings-tile h-auto min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-[calc(var(--radius)+0.125rem)]! border border-control-border bg-background p-0! text-left font-normal select-none hover:bg-background hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-foreground friendly:data-[state=on]:border-brand friendly:data-[state=on]:ring-brand',
+                'settings-tile h-auto min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-[calc(var(--radius)+0.125rem)]! border border-control-border bg-background p-0! text-left font-normal select-none hover:bg-background hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-foreground branded:data-[state=on]:border-brand branded:data-[state=on]:ring-brand',
                 rows && '@max-md:flex-row @max-md:items-center',
               )}
             >
@@ -319,7 +319,7 @@ export function PreviewTiles<T extends string>({
               >
                 {o.preview}
                 {chosen && (
-                  <span className="settings-tile-check absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-foreground text-background shadow-sm ring-2 ring-background friendly:bg-brand friendly:text-primary-foreground">
+                  <span className="settings-tile-check absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-foreground text-background shadow-sm ring-2 ring-background branded:bg-brand branded:text-primary-foreground">
                     <Check className="size-3!" strokeWidth={3} />
                   </span>
                 )}
@@ -424,7 +424,7 @@ export function SwatchPicker<T extends string>({
           <span
             className={cn(
               'settings-swatch flex size-7 items-center justify-center rounded-full border border-control-border text-foreground ring-offset-2 ring-offset-card transition-shadow',
-              o.value === value && 'ring-2 ring-foreground friendly:ring-brand',
+              o.value === value && 'ring-2 ring-foreground branded:ring-brand',
             )}
             style={{ backgroundColor: o.color }}
           >

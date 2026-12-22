@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 type Kind = 'trash' | 'folder' | 'board'
 
 /**
- * Small drawings for empty places (a spark of joy): the empty trash, an empty folder, an empty board. Quiet: grey
+ * Small drawings for empty places (a spark of joy): the empty trash, an empty folder, an empty board. Neutral: grey
  * lines with one touch in --joy (the tint's hue). With the characters: a few buddies instead (lib/buddies.ts). Decorative only.
  */
 export function EmptyArt({ kind, className }: { kind: Kind; className?: string }) {
@@ -61,7 +61,7 @@ function Sparkle({ className }: { className?: string }) {
   )
 }
 
-/** Quiet: grey lines with one touch in --joy */
+/** Neutral: grey lines with one touch in --joy */
 function LineArt({ kind, className }: { kind: Kind; className?: string }) {
   return (
     <svg

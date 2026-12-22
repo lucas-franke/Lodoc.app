@@ -101,7 +101,7 @@ function SectionNav({ current }: { current: SettingsSection }) {
                   'settings-nav-link flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60',
                   // A fill from the text color, so it shows on every tint and gradient
                   id === current &&
-                    'settings-nav-current bg-foreground/8 font-medium text-foreground hover:bg-foreground/8 friendly:bg-brand-container friendly:text-on-brand-container friendly:hover:bg-brand-container',
+                    'settings-nav-current bg-foreground/8 font-medium text-foreground hover:bg-foreground/8 branded:bg-brand-container branded:text-on-brand-container branded:hover:bg-brand-container',
                 )}
               >
                 <Icon aria-hidden className="size-(--icon) shrink-0" />
@@ -130,7 +130,7 @@ function SectionTabs({ current }: { current: SettingsSection }) {
                 className={cn(
                   'flex h-8 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60',
                   id === current &&
-                    'settings-tab-current bg-foreground font-medium text-background hover:bg-foreground hover:text-background friendly:bg-brand friendly:text-primary-foreground friendly:hover:bg-brand friendly:hover:text-primary-foreground',
+                    'settings-tab-current bg-foreground font-medium text-background hover:bg-foreground hover:text-background branded:bg-brand branded:text-primary-foreground branded:hover:bg-brand branded:hover:text-primary-foreground',
                 )}
               >
                 <Icon aria-hidden className="size-(--icon-sm) shrink-0" />

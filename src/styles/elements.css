@@ -2,16 +2,16 @@
    What goes on a board (sticky notes, frames, note cards, photos, arrows, the tool bar), the blocks of a note (images,
    quotes, code, tables, dividers, checklists, callouts) and the cards on the overview take on the chosen style with a
    few details of its own:
-   - Quiet (the base, in index.css): flat, fine lines, little shadow.
-   - Friendly: paper. Sticky notes and Polaroids taped down and set slightly askew, round corners, soft shadows, the
-     brand colour in quotes, code and dividers, pills for frame names and arrow labels (with Corners on Round).
+   - Neutral (id quiet; the base, in index.css): flat, fine lines, little shadow.
+   - Friendly: paper. Sticky notes and Polaroids taped down and set slightly askew, soft shadows, the brand colour in
+     quotes, code and dividers, frame names on small labels.
    - Tactile: the device. Sticky notes and note cards are slabs, frames are wells in the housing with a
      light by their name that comes on while the frame is chosen; code and the open checkbox are small wells,
      quotes and dividers are grooves.
-   The text of a note stays as it is. High contrast keeps the clear lines of the base (Tactile wholly, Friendly its
+   Their shapes come from Corners, the same in every style (below). The text of a note stays as it is. High contrast keeps the clear lines of the base (Tactile wholly, Friendly its
    colours). */
 
-/* Quiet values, used by the base rules in index.css */
+/* Neutral's values, used by the base rules in index.css */
 :root,
 [data-look] {
   /* Sticky notes: flat paper (the fine edge in its own colour is the fallback in index.css: --board-ink is only known
@@ -31,6 +31,56 @@
   border-radius: var(--radius-md);
 }
 
+/* ── Corners ────────────────────────────────────────────────────────────────────────────────────────────────────
+   With every style: cards, frames and what is in a note a step rounder than buttons. With Corners on Sharp it all keeps
+   the base's small or square corners. */
+:root:not([data-corners='sharp']) {
+  --sticky-radius: var(--radius-md);
+  .card-shell,
+  .react-flow :is(.board-note, .board-image-plain) {
+    border-radius: var(--radius-xl);
+  }
+  .react-flow .board-frame,
+  .board-toolbar {
+    border-radius: var(--radius-2xl);
+  }
+  .react-flow .board-frame-title {
+    border-radius: var(--radius-md);
+  }
+  .bn-root.bn-shadcn [data-file-block] .bn-visual-media,
+  .bn-root .callout {
+    border-radius: var(--radius-xl);
+  }
+  .bn-root.bn-shadcn .bn-block-content[data-content-type='codeBlock'],
+  .bn-root.bn-shadcn .bn-editor [data-content-type='table'] table {
+    border-radius: var(--radius-lg);
+  }
+  .bn-root .bn-editor .bn-inline-content code {
+    border-radius: 0.5em;
+  }
+  .excerpt-code,
+  .excerpt-image {
+    border-radius: 0.375rem;
+  }
+  .bn-root .bn-block-content[data-content-type='checkListItem'] > div > input {
+    border-radius: 5px;
+  }
+}
+/* Round: pills like the buttons for the tool bar (a note's format bar on a phone too), the names of frames and the
+   labels of arrows */
+:root[data-corners='round'] {
+  :is(.board-dock, .note-format-bar .bn-toolbar, .react-flow .board-frame-title, .board-arrow-label) {
+    border-radius: 9999px;
+  }
+  .board-dock,
+  .note-format-bar .bn-toolbar {
+    padding-inline: 0.375rem;
+  }
+  .board-arrow-label {
+    padding-inline: 0.625rem;
+  }
+}
+
 /* ── Friendly ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 :root[data-style='friendly'] {
   --soft-shadow: 0 1px 2px oklch(0.3 0.02 var(--brand-h) / 0.06), 0 12px 28px -16px oklch(0.3 0.04 var(--brand-h) / 0.28);
@@ -38,7 +88,6 @@
   /* A strip of tape: see-through paper, a little lighter than what it holds */
   --tape: oklch(0.99 0.01 95 / 0.6);
   --tape-edge: oklch(0.4 0.02 95 / 0.1);
-  --sticky-radius: var(--radius-md);
   --sticky-shadow: 0 1px 2px oklch(0 0 0 / 0.07), 0 12px 24px -14px oklch(0 0 0 / 0.32);
 }
 :root.dark[data-style='friendly'] {
@@ -74,16 +123,14 @@
     transform: rotate(calc(var(--tilt) * 0.7));
   }
 
-  /* Note cards and plain images: round, on a soft shadow */
+  /* Note cards and plain images: on a soft shadow */
   .react-flow .board-note {
-    border-radius: var(--radius-xl);
     box-shadow: var(--soft-shadow);
   }
   .react-flow .board-note:not(.border-ring) {
     border-color: color-mix(in oklch, var(--border) 70%, transparent);
   }
   .react-flow .board-image-plain {
-    border-radius: var(--radius-xl);
     box-shadow: var(--soft-shadow);
   }
   .react-flow__node.selected .board-image-plain {
@@ -94,9 +141,6 @@
   }
 
   /* Frames: a pastel field without a line (a frame without a colour in the brand's), its name on a small label */
-  .react-flow .board-frame {
-    border-radius: var(--radius-2xl);
-  }
   .react-flow .board-frame:not(.border-ring) {
     border-color: transparent;
   }
@@ -107,7 +151,6 @@
     flex: 0 1 auto;
     margin-right: auto;
     padding: 0.125rem 0.625rem;
-    border-radius: var(--radius-md);
     background: var(--card);
     box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
   }
@@ -127,19 +170,9 @@
   .note-format-bar .bn-toolbar {
     padding-inline: 0.375rem;
   }
-  /* With Corners on Round, pills like Friendly's buttons: the tool bar (a note's format bar on a phone too), the names
-     of frames and the labels of arrows; otherwise they take the chosen corners */
-  &[data-corners='round'] :is(.board-dock, .note-format-bar .bn-toolbar, .react-flow .board-frame-title, .board-arrow-label) {
-    border-radius: 9999px;
-  }
-  /* The bars above items rounder */
-  .board-toolbar {
-    border-radius: var(--radius-2xl);
-  }
 
-  /* Cards on the overview and in folders: round, on a soft shadow, rising a little under the pointer */
+  /* Cards on the overview and in folders: on a soft shadow, rising a little under the pointer */
   .card-shell {
-    border-radius: var(--radius-xl);
     box-shadow: var(--soft-shadow);
     transition: background-color 150ms, border-color 150ms, box-shadow 200ms ease-out, transform 200ms ease-out;
   }
@@ -152,28 +185,14 @@
     box-shadow: var(--soft-shadow), 0 0 0 2px color-mix(in oklch, var(--ring) 60%, transparent);
   }
 
-  /* In a note: rounder images, code and callouts */
   .bn-root.bn-shadcn [data-file-block] .bn-visual-media {
-    border-radius: var(--radius-xl);
     box-shadow: var(--soft-shadow);
   }
   .bn-root.bn-shadcn .bn-block-content[data-content-type='codeBlock'] {
     border-color: transparent;
-    border-radius: var(--radius-lg);
-  }
-  .bn-root .callout {
-    border-radius: var(--radius-xl);
-  }
-  .bn-root.bn-shadcn .bn-editor [data-content-type='table'] table {
-    border-radius: var(--radius-lg);
   }
   .bn-root .bn-editor .bn-inline-content code {
-    border-radius: 0.5em;
     padding-inline: 0.4em;
-  }
-  .excerpt-code,
-  .excerpt-image {
-    border-radius: 0.375rem;
   }
 }
 :root[data-style='friendly'][data-motion='reduce'] .card-shell:hover {
@@ -210,7 +229,6 @@
 
 /* ── Tactile ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 :root[data-style='tactile']:not([data-contrast='high']) {
-  --sticky-radius: var(--radius-md);
   --sticky-shadow: var(--raise);
   --photo-shadow: var(--raise);
 
@@ -240,12 +258,11 @@
   /* Plain images: mounted on a slab with a narrow rim */
   .react-flow .board-image-plain {
     padding: 4px;
-    border-radius: var(--radius-md);
     background: var(--card);
     box-shadow: var(--raise-sm);
   }
   .react-flow .board-image-plain img {
-    border-radius: max(0px, calc(var(--radius-md) - 4px));
+    border-radius: max(0px, calc(var(--radius-xl) - 4px));
     object-fit: cover;
   }
   .react-flow__node.selected .board-image-plain {
@@ -308,7 +325,6 @@
      checkbox a small well, table heads on the housing */
   .bn-root.bn-shadcn [data-file-block] .bn-visual-media {
     padding: 4px;
-    border-radius: var(--radius-lg);
     background: var(--card);
     box-shadow: var(--raise-sm);
   }

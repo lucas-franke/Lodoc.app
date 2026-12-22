@@ -54,7 +54,7 @@ export function StylePreview({
         <span className="h-1 w-2/3 rounded-full bg-foreground/20" />
         {tactile && <span className="mt-1 h-3.5 w-3/4 rounded-md bg-background" style={{ boxShadow: 'var(--raise-sm)' }} />}
         <span
-          className={cn('mt-auto h-3 w-9 bg-primary', buttonShape(style, corners))}
+          className={cn('mt-auto h-3 w-9 bg-primary', buttonShape(corners))}
           style={tactile ? { boxShadow: 'var(--raise-sm)' } : undefined}
         />
         {characters && <Buddy shape="arch" color="butter" face="glad" className="absolute right-1.5 bottom-1 size-6" />}
@@ -97,7 +97,7 @@ export function ThemeCard({ theme }: { theme: ThemeValues }) {
           Ag
         </span>
         <span
-          className={cn('relative z-1 h-3 w-8 bg-primary', buttonShape(style, corners))}
+          className={cn('relative z-1 h-3 w-8 bg-primary', buttonShape(corners))}
           style={style === 'tactile' && contrast !== 'high' ? { boxShadow: 'var(--raise-sm)' } : undefined}
         />
         {theme.characters && <Buddy shape="bloom" color="sky" face="happy" className="absolute right-1.5 bottom-1 z-1 size-6" />}
@@ -106,9 +106,8 @@ export function ThemeCard({ theme }: { theme: ThemeValues }) {
   )
 }
 
-/** The corners of a small button in a style */
-const buttonShape = (style: Appearance['style'], corners: Appearance['corners']) =>
-  corners === 'sharp' ? 'rounded-none' : style === 'tactile' || (style === 'friendly' && corners === 'round') ? 'rounded-full' : style === 'friendly' ? 'rounded-[6px]' : 'rounded-[3px]'
+/** The corners of a small button */
+const buttonShape = (corners: Appearance['corners']) => (corners === 'sharp' ? 'rounded-none' : corners === 'round' ? 'rounded-full' : 'rounded-[6px]')
 
 /** A window outline with its sidebar against the edge or floating inside it, for the Sidebar bar */
 export function SidebarGlyph({ floating }: { floating: boolean }) {

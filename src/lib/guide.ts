@@ -27,7 +27,7 @@ const CONTENT: StoredBlock[] = [
   li('A board is an infinite canvas: add notes as cards, text and images with the round + button.'),
   li('Drag a note from the sidebar onto a board, or pick it with + → Note. Double-click a card (or use its pencil) to edit the note right there.'),
   h(2, 'Make it yours'),
-  li('Pick a theme under Settings (bottom of the sidebar) → Appearance: ', { text: 'Friendly', bold: true }, ' (a little colour and small shapes with faces), ', { text: 'Tactile', bold: true }, ' (soft, raised shapes) or ', { text: 'Quiet', bold: true }, ' (flat and plain), or mix your own under Your themes. The three are also on the Overview, in First steps.'),
+  li('Pick a theme under Settings (bottom of the sidebar) → Appearance: ', { text: 'Friendly', bold: true }, ' (a little colour and small shapes with faces), ', { text: 'Tactile', bold: true }, ' (soft, raised shapes) or ', { text: 'Neutral', bold: true }, ' (flat and plain), or mix your own under Your themes. The three are also on the Overview, in First steps.'),
   li('The same page has light and dark, a tint, the font, text size, the sidebar, corners and textures.'),
   h(2, 'Keep your notes safe'),
   li('Everything lives in this browser. Use Backup (bottom of the sidebar) to export a copy now and then.'),
