@@ -1,8 +1,9 @@
 // The website's screenshots, in light and dark, taken from the running app with the same sample notes every time, without
 // the Gradient, so the pictures stay calm on their stage. The About page has the block menu and the search (Ctrl+K) up close and a
 // board, in each of the three themes (about/<name>-<theme>-<mode>.webp, site/src/components/Shot.astro); the docs and the
-// picture shown when the page is shared (the Overview) are in Friendly, as PNG. The docs also have Settings, Appearance
-// with a sage tint and two own themes, as JPEG.
+// picture shown when the page is shared (the Overview) are in Friendly, as PNG. The docs also have the welcome screen, the
+// Collected note on a phone, and, as JPEG, Settings, Appearance with a sage tint and two own themes. It is morning in all of
+// them, whenever they are taken.
 //
 //   npm run dev                                   (the app, on http://localhost:5173)
 //   npm run screenshots:site [-- app url]         (in another terminal)
@@ -237,6 +238,28 @@ async function seedOwnThemes() {
   localStorage.setItem('localnotes:appearance', JSON.stringify({ ...look, motion: 'reduce' }))
 }
 
+/** For the picture of the welcome screen: Lodoc as it opens the first time */
+async function seedNothing(mode) {
+  const { db } = await import('/src/db/db.ts')
+  await Promise.all(db.tables.map((table) => table.clear()))
+  localStorage.clear()
+  localStorage.setItem('theme', mode)
+}
+
+/** For the picture of what was shared from other apps: three things in the Collected note. Gives its id */
+async function seedCollected() {
+  const { collectShared } = await import('/src/lib/collect.ts')
+  const { db } = await import('/src/db/db.ts')
+  const share = (shared) => collectShared({ title: '', text: '', url: '', ...shared })
+  await share({ text: 'Remember to try the dot grid texture' })
+  await share({ title: "What's new in Lodoc", url: 'https://lodoc.app/changelog/' })
+  const { noteId } = await share({ text: 'Pick up the parcel before 6' })
+  await db.notes.update(noteId, { cover: { gradient: 'lagoon' } })
+  localStorage.setItem('localnotes:toastHintSeen', '1')
+  localStorage.setItem('localnotes:firstSteps', JSON.stringify({ done: [], hidden: true }))
+  return noteId
+}
+
 /** A page of the app's origin that isn't the app; tried again if the dev server was busy (it restarts, or rebuilds the website) */
 async function openEmpty(url) {
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -249,10 +272,10 @@ async function openEmpty(url) {
   throw new Error(`${url} doesn't open: is the app running?`)
 }
 
-/** Until the view is there with its fonts and pictures, and a moment more for what settles after them */
+/** Until the view is there with its fonts and pictures (not those further down, which load once they are scrolled to), and a moment more for what settles after them */
 async function shown(selector) {
   for (let i = 0; i < 100; i++) {
-    const ready = await evaluate(`!!document.querySelector(${JSON.stringify(selector)}) && document.fonts.status === 'loaded' && [...document.images].every((i) => i.complete)`)
+    const ready = await evaluate(`!!document.querySelector(${JSON.stringify(selector)}) && document.fonts.status === 'loaded' && [...document.images].every((i) => i.complete || (i.loading === 'lazy' && (i.getBoundingClientRect().top > innerHeight || i.getBoundingClientRect().left > innerWidth)))`)
     if (ready) return wait(900)
     await wait(100)
   }
@@ -310,7 +333,11 @@ const boxOf = (selector) => evaluate(`(() => { const { x, y, width, height } = d
 
 try {
   await send('Page.enable')
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false })
+  const desktop = () => send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false })
+  await desktop()
+  // The Overview greets by the time of day: a time zone where it is ten in the morning now ("Etc/GMT-3" is three hours ahead)
+  const ahead = ((10 - new Date().getUTCHours() + 36) % 24) - 12
+  await send('Emulation.setTimezoneOverride', { timezoneId: `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}` })
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   const save = async (file, params) => {
     const { data } = await send('Page.captureScreenshot', params)
@@ -343,6 +370,22 @@ try {
         await send('Page.navigate', { url: new URL('#/settings/appearance', APP).href })
         await shown('[data-setting="ownThemes"]')
         await save(`docs/img/appearance-${mode}.jpg`, { format: 'jpeg', quality: 88, clip: { x: 0, y: 0, width: 1280, height: 800, scale: 0.5 } })
+
+        await openEmpty(empty)
+        await evaluate(`(${seedNothing})(${JSON.stringify(mode)})`)
+        await send('Page.navigate', { url: APP })
+        await shown('main h1')
+        await save(`docs/img/welcome-${mode}.png`, { format: 'png' })
+
+        await openEmpty(empty)
+        const collected = await evaluate(`(${seedCollected})()`)
+        await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+        await send('Emulation.setTouchEmulationEnabled', { enabled: true })
+        await send('Page.navigate', { url: new URL(`#/note/${collected}`, APP).href })
+        await shown('.bn-block-content')
+        await save(`docs/img/collected-${mode}.png`, { format: 'png' })
+        await send('Emulation.setTouchEmulationEnabled', { enabled: false })
+        await desktop()
       }
     }
 } finally {
