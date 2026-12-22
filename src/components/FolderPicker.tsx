@@ -131,7 +131,7 @@ export function FolderPicker({
         {searching && <p className="mt-1.5 px-1 text-xs text-muted-foreground">Use / for a folder inside another, e.g. Work/Ideas</p>}
       </div>
 
-      <div role="list" aria-label="Folders" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
+      <div role="list" aria-label="Folders" className="scroll-driven:scroll-fade-b min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {searching ? (
           <>
             {toCreate && toCreate.missing.length > 0 && (

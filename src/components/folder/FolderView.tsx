@@ -22,6 +22,7 @@ import { openNote } from '@/hooks/useRoute'
 import { sortFolders } from '@/lib/folder-tree'
 import { formatDate, formatDateTime, formatRelative, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { CardRow } from './CardRow'
 import { CardShell, FolderCardBody, ItemBadges } from './cards'
 import { SortMenu } from './SortMenu'
 
@@ -199,24 +200,27 @@ export function FolderCard({
 
 /**
  * A titled group of cards with its count, "Folders (5)"; the title opens and closes it (remembered per `sectionKey`
- * in this browser). The action (view and sort) shows while it is open.
+ * in this browser). The action (view and sort) shows while it is open. `row`: on phones, one row of cards to swipe
+ * through instead of a grid (CardRow).
  */
 export function CardSection({
   title,
   sectionKey,
   action,
+  row = false,
   children,
 }: {
   title: string
   sectionKey: string
   action?: ReactNode
+  row?: boolean
   children: ReactNode
 }) {
   const [open, setOpen] = useSectionOpen(sectionKey)
   const id = useId()
   const count = Children.toArray(children).length
   return (
-    <section className="mt-8">
+    <section className="mt-8 scroll-mt-4">
       <div className="mb-3 flex h-9 items-center justify-between gap-2">
         <h2 className="text-base font-semibold">
           <button
@@ -224,7 +228,7 @@ export function CardSection({
             aria-expanded={open}
             aria-controls={id}
             onClick={() => setOpen(!open)}
-            className="-ml-2 flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-accent pointer-coarse:py-2"
+            className="-ml-2 flex items-center gap-1.5 rounded-md px-2 py-1 text-left hover:bg-accent pointer-coarse:py-2"
           >
             {title} <span className="font-normal text-muted-foreground tabular-nums">({count})</span>
             <ChevronDown aria-hidden className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
@@ -232,8 +236,13 @@ export function CardSection({
         </h2>
         {open && action}
       </div>
+      {open && row && (
+        <CardRow id={id} title={title} sectionKey={sectionKey} count={count}>
+          {children}
+        </CardRow>
+      )}
       {/* Two columns of smaller cards on phones, so more than one note fits on the screen */}
-      {open && (
+      {open && !row && (
         <div id={id} className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3 max-sm:grid-cols-2 max-sm:gap-2">
           {children}
         </div>

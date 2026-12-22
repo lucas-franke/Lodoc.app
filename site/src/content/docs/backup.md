@@ -9,7 +9,7 @@ Lodoc stores everything in your browser, on this device. Nothing is sent anywher
 That section starts with **Where your notes are kept safe**: each place in a row, with how it stands. There are three ways:
 
 - **Your own server** (recommended if you have one): your notes on all your devices, and a backup on the server every day. With it, the backup button shows a cloud and no reminder comes. See [Sync with your own server](../sync/#backups-on-your-server).
-- **A folder on this computer**, written whenever something changes (Chrome and Edge on a computer). Optional once a server keeps backups.
+- **A folder on this device**, written whenever something changes (Chrome and Edge, on a computer or Android). Optional once a server keeps backups.
 - **A backup file** you export now and then.
 
 ## Export and import
@@ -22,7 +22,7 @@ That section starts with **Where your notes are kept safe**: each place in a row
 
 ## Automatic backup
 
-In Chrome and Edge on a computer, **Settings → Backup & sync → Choose a folder…** writes a backup into a folder you choose whenever something changes, one file per day. The last 7 are kept. The section then shows the chosen folder with **Change…** beside it, and when it last saved with **Back up now**; **Stop** is at the end. After the browser restarts it may ask once before writing again: the section then offers **Resume**.
+In Chrome and Edge, on a computer or Android, **Settings → Backup & sync → Choose a folder…** writes a backup into a folder you choose whenever something changes, one file per day. The last 7 are kept. The section then shows the chosen folder with **Change…** beside it, and when it last saved with **Back up now**; **Stop** is at the end. After the browser restarts it may ask once before writing again: the section then offers **Resume**.
 
 ## Moving notes between phone and computer
 

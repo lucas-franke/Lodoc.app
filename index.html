@@ -6,7 +6,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- viewport-fit=cover: the app draws behind the phone's system bars (no white strip under it); index.css keeps content clear of them.
+    <!-- viewport-fit=cover: the app draws behind the phone's system bars where it may (iPhone, Chrome's tabs); index.css keeps content clear of them.
+         Installed on Android, the bottom bar takes its colour from the manifest instead: lib/theme-color.ts.
          interactive-widget=resizes-content: the on-screen keyboard shrinks the page, so menus and dialogs stay above it -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />

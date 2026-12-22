@@ -79,7 +79,7 @@ export function HomeView({ empty }: { empty: React.ReactNode }) {
       </div>
 
       {favorites.length + favoriteBoards.length > 0 && (
-        <CardSection title="Favorites" sectionKey="overview-favorites">
+        <CardSection title="Favorites" sectionKey="overview-favorites" row>
           {favorites.map((note) => (
             <NoteCard key={note.id} note={note} view={cardView} />
           ))}
@@ -90,7 +90,7 @@ export function HomeView({ empty }: { empty: React.ReactNode }) {
       )}
 
       {recent.length > 0 && (
-        <CardSection title="Recently edited" sectionKey="overview-recent" action={toggle}>
+        <CardSection title="Recently edited" sectionKey="overview-recent" action={toggle} row>
           {recent.map((note) => (
             <NoteCard key={note.id} note={note} view={cardView} />
           ))}
@@ -98,7 +98,7 @@ export function HomeView({ empty }: { empty: React.ReactNode }) {
       )}
 
       {topFolders.length > 0 && (
-        <CardSection title="Folders" sectionKey="overview-folders">
+        <CardSection title="Folders" sectionKey="overview-folders" row>
           {topFolders.map((folder) => (
             <FolderCard key={folder.id} folder={folder} view={cardView} {...counts(folder.id)} />
           ))}
@@ -106,7 +106,7 @@ export function HomeView({ empty }: { empty: React.ReactNode }) {
       )}
 
       {boards.length > 0 && (
-        <CardSection title="Boards" sectionKey="overview-boards">
+        <CardSection title="Boards" sectionKey="overview-boards" row>
           {sortBoards(boards).map((board) => (
             <BoardCard key={board.id} board={board} />
           ))}

@@ -131,7 +131,7 @@ export function ActionSheet({
           {page?.page ? (
             page.page(close)
           ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-1">
+            <div className="scroll-driven:scroll-fade-b min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-1">
               {shown.map((entry, i) => {
                 if (entry.type === 'separator') return <div key={i} role="separator" className="mx-3 my-1 h-px bg-border" />
                 if (entry.type === 'sub') {

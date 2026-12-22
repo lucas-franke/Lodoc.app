@@ -108,16 +108,19 @@ function Body({ state }: { state: Steps }) {
 
   if (allDone) {
     return (
+      // Where the text would get narrower than 16rem (phones, the pill's popover), the buttons go below it
       <div ref={rootRef} className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+        <p className="min-w-0 flex-[1_1_16rem] text-sm text-muted-foreground">
           That's the basics. The guide has more, and every setting is a search away.
         </p>
-        <Button size="sm" variant="ghost" onClick={async () => openNote(await openGuideNote())}>
-          Read the guide
-        </Button>
-        <Button size="sm" onClick={hideFirstSteps}>
-          Done
-        </Button>
+        <div className="ml-auto flex gap-2">
+          <Button size="sm" variant="ghost" onClick={async () => openNote(await openGuideNote())}>
+            Read the guide
+          </Button>
+          <Button size="sm" onClick={hideFirstSteps}>
+            Done
+          </Button>
+        </div>
       </div>
     )
   }
@@ -219,7 +222,7 @@ function StepContent({ id }: { id: StepId }) {
             <span className="pointer-coarse:hidden">
               Press <Key>{keyLabel('Ctrl')}</Key> <Key>K</Key> anywhere.
             </span>
-            <span className="hidden pointer-coarse:inline">It's the magnifier at the top.</span>
+            <span className="hidden pointer-coarse:inline">It's the magnifier at the <span className="wide:hidden">bottom</span><span className="hidden wide:inline">top</span>.</span>
           </Line>
           <Button size="sm" onClick={() => emitAppEvent('open-palette')}>
             Open search

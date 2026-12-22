@@ -69,7 +69,7 @@
 /* Round: pills like the buttons for the tool bar (a note's format bar on a phone too), the names of frames and the
    labels of arrows */
 :root[data-corners='round'] {
-  :is(.board-dock, .note-format-bar .bn-toolbar, .react-flow .board-frame-title, .board-arrow-label) {
+  :is(.board-dock, .page-bar, .note-format-bar .bn-toolbar, .react-flow .board-frame-title, .board-arrow-label) {
     border-radius: 9999px;
   }
   .board-dock,
@@ -310,6 +310,7 @@
      chosen tool pressed into it */
   .board-dock,
   .board-toolbar,
+  .page-bar,
   .note-format-bar .bn-toolbar {
     border-color: transparent;
     background: var(--card);

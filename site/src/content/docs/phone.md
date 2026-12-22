@@ -25,10 +25,17 @@ To collect somewhere else, choose **Collect here** in any note's menu.
   <img src="../img/collected-dark.png" class="hidden dark:block" alt="" width="390" height="844" loading="lazy" />
 </figure>
 
+## The bar at the bottom on Android
+
+In the installed app, the bar with the gesture handle has the background colour of your theme. Android keeps that colour with the installed app, not with the page, and Chrome updates it on its own schedule: about once a day, when the phone is charging and on Wi-Fi. After you change the theme, or switch between light and dark, the bar follows later.
+
+To have it right away, remove the app from your home screen and install it again. Save a backup first (**Settings › Backup & sync › Export**), in case Android offers to delete the app's data along with it.
+
 ## Writing on a phone
 
-- The format bar above the keyboard has undo and redo, the block type, lists, checklists, indenting and text styles. Tablets have it too, at the bottom of the page.
-- The magnifier and the pencil at the top of every page search and start a new note, without opening the sidebar. The star for favorites is in the ⋯ menu.
+- While you write, the format bar above the keyboard has undo and redo, the block type, lists, checklists, indenting and text styles. Tablets have it too, at the bottom of the page.
+- **Search** and the pencil at the bottom of every page find things and start a new note, without opening the sidebar. While you write, the format bar takes their place; close the keyboard to get them back. On tablets they are at the top. The star for favorites is in the ⋯ menu.
+- On the Overview, swipe through each row of cards, or use the arrows below it. **View all** shows them all at once.
 - Swipe from the left edge to open the sidebar, and swipe it away or tap outside it to close it. A phone held sideways works the same way.
 - Press and hold a note, folder or board in the sidebar for its menu (the row of the page you are on also shows its ⋯). To move it instead, keep your finger down and drag it where it should go.
 - On a board, tap a card to select it, then drag it to move it or pull a corner to resize it. Swiping anywhere else, also across other cards, moves the board, and two fingers zoom.

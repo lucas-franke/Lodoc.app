@@ -1,24 +1,25 @@
 import { ListChecks, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Buddy } from '@/components/Buddy'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useFirstSteps } from '@/hooks/useFirstSteps'
+import { useTouchTyping } from '@/hooks/useTouchTyping'
 import { closeFirstStepsPill } from '@/lib/first-steps'
-import { isTouchScreen } from '@/lib/keyboard'
 import { FirstStepsPanel } from './FirstSteps'
 
 /**
  * The first steps, small, at the bottom of notes and folders: for whoever came straight into a note (the About page's
  * note card) and hasn't seen the Overview yet. Opens the list in a popover; × closes only the pill, the card on the
- * Overview stays. On touch screens it steps aside while you type, where the format bar is.
+ * Overview stays. On phones it sits above Search and New note (PageBar). On touch screens it steps aside while you type,
+ * where the format bar is.
  */
 export function FirstStepsPill() {
   const state = useFirstSteps()
   const [open, setOpen] = useState(false)
-  const typing = useTypingOnTouch()
+  const typing = useTouchTyping()
   if (state.hidden || state.pillClosed || state.allDone || (typing && !open)) return null
   return (
-    <div className="pointer-events-none absolute bottom-4 left-4 z-20 max-sm:bottom-3 max-sm:left-3" data-first-steps-pill>
+    <div className="pointer-events-none absolute bottom-4 left-4 z-20 max-sm:left-3 narrow:bottom-[4.25rem]" data-first-steps-pill>
       <div className="pointer-events-auto flex items-center rounded-full border bg-card/95 shadow-md backdrop-blur-sm">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
@@ -53,25 +54,4 @@ export function FirstStepsPill() {
       </div>
     </div>
   )
-}
-
-/** On a touch screen: whether a text field or the editor has focus (the on-screen keyboard and format bar are up) */
-function useTypingOnTouch() {
-  const [typing, setTyping] = useState(false)
-  useEffect(() => {
-    if (!isTouchScreen()) return
-    const update = () => {
-      const el = document.activeElement as HTMLElement | null
-      setTyping(!!el && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName)) && !el.closest('[data-slot="popover-content"]'))
-    }
-    // After focus has moved on (focusout comes before the new element has it)
-    const later = () => window.setTimeout(update, 0)
-    document.addEventListener('focusin', update)
-    document.addEventListener('focusout', later)
-    return () => {
-      document.removeEventListener('focusin', update)
-      document.removeEventListener('focusout', later)
-    }
-  }, [])
-  return typing
 }

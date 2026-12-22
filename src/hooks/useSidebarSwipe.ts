@@ -35,7 +35,8 @@ export function useSidebarSwipe({
       const { clientX: x, clientY: y } = e.touches[0]
       const target = e.target instanceof Element ? e.target : null
       if (open && target?.closest('[data-sidebar-panel], [data-sidebar-backdrop]')) start = { x, y, at: Date.now(), moved: false, action: 'close' }
-      else if (!open && canOpen && x <= EDGE) start = { x, y, at: Date.now(), moved: false, action: 'open' }
+      // A row of cards swiped back from the edge scrolls (CardRow); at its start, the swipe opens the sidebar
+      else if (!open && canOpen && x <= EDGE && !(target?.closest('[data-card-row]')?.scrollLeft)) start = { x, y, at: Date.now(), moved: false, action: 'open' }
     }
 
     const onMove = (e: TouchEvent) => {

@@ -24,7 +24,7 @@ export const SETTINGS_INDEX: { key: string; label: string; section: SettingsSect
   { key: 'contrast', label: 'Contrast', section: 'accessibility', keywords: 'high contrast readable' },
   { key: 'motion', label: 'Motion', section: 'accessibility', keywords: 'reduce animation' },
   { key: 'backupFile', label: 'Backup file', section: 'backup', keywords: 'export import json' },
-  { key: 'autoBackup', label: 'Automatic backup to a folder', section: 'backup', keywords: 'folder computer' },
+  { key: 'autoBackup', label: 'Automatic backup to a folder', section: 'backup', keywords: 'folder device computer phone' },
   { key: 'import', label: 'Import Markdown', section: 'backup', keywords: 'obsidian notion zip md' },
   { key: 'storage', label: 'Keep data safe', section: 'backup', keywords: 'storage persist browser space' },
   { key: 'syncServer', label: 'Sync with your own server', section: 'backup', keywords: 'couchdb self-hosted devices livesync cloud' },
