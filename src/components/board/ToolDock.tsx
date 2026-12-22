@@ -8,7 +8,7 @@ import { TOOL_KEYS, type Tool } from './use-board-shortcuts'
 /**
  * The bar at the bottom of a board that adds things to it: a note, text, a sticky note, an image, a frame, an arrow
  * (each with its key, shown in its tooltip), and undo and redo, which touch screens have no keys for. In the middle of
- * the bottom edge; on a narrow screen the zoom button sits above it (ZoomSlider), as both don't fit side by side.
+ * the bottom edge; on a narrow canvas the zoom button sits above it (ZoomSlider), as both don't fit side by side.
  */
 export function ToolDock({
   arrowMode,

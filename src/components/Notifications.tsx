@@ -43,7 +43,7 @@ export function Notifications() {
   const hold = useHoldWhileFocused(toasts)
   return (
     <>
-      <div className="contents" {...hold}>
+      <div className="contents" data-notifications {...hold}>
         <Toaster
           position="bottom-right"
           closeButton
@@ -55,6 +55,7 @@ export function Notifications() {
         <button
           type="button"
           onClick={() => toast.dismiss()}
+          data-notifications
           className="fixed bottom-[calc(1rem+var(--toast-lift,0px)+env(safe-area-inset-bottom))] left-1/2 z-[999999999] -translate-x-1/2 min-[600px]:right-[202px] min-[600px]:left-auto min-[600px]:translate-x-1/2 rounded-full border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60 max-sm:bottom-[calc(0.75rem+var(--toast-lift,0px))]"
         >
           Clear all ({toasts.length})

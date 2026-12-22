@@ -18,6 +18,7 @@
 /* After the base rules here in specificity: every rule in it starts with the style (or sets variables) */
 @import "./styles/elements.css";
 @import "./styles/textures.css";
+@import "./styles/scrollbars.css";
 
 /* Source Serif's own italic for text set in italic in Serif notes (without it the browser slants the upright
    letters). Latin and Latin Extended only, to keep the offline cache small; other scripts keep the slant. */
@@ -90,6 +91,9 @@
     @slot;
   }
 }
+/* In the Settings window on a wide screen, where there is room for larger words and controls (SettingsView). The same
+   controls elsewhere (First steps, the components page) and on a phone keep their size. */
+@custom-variant roomy (&:is([data-settings-roomy] *));
 @custom-variant narrow {
   @media (max-width: 47.99rem), (max-height: 31.99rem) and (pointer: coarse) {
     @slot;
@@ -105,7 +109,7 @@
     /* Bright, as it is drawn on a layer that is then faded (see "In the dark" below) */
     --gradient-from: oklch(0.55 calc(var(--tint-c, 0) * 8) var(--tint-h, 0));
 }
-:root[data-gradient='true'] :is([data-app-shell], [data-preview-shell]) {
+:root[data-gradient='true'] [data-app-shell] {
     --shell-wash: linear-gradient(
         135deg in oklab,
         var(--gradient-from),
@@ -123,11 +127,11 @@
    The noise is white, on average 3% opaque; faded, that is about one step, which is what it takes.
    The layer has the page's own colour behind the wash, so it is equally opaque everywhere: otherwise the page under it is
    rounded too, and drops by a step where the wash gets strong enough. */
-:root.dark[data-gradient='true'] :is([data-app-shell], [data-preview-shell]) {
+:root.dark[data-gradient='true'] [data-app-shell] {
     --wash-end: transparent;
     position: relative;
 }
-:root.dark[data-gradient='true'] :is([data-app-shell], [data-preview-shell])::before {
+:root.dark[data-gradient='true'] [data-app-shell]::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -160,21 +164,6 @@
 :root[data-sidebar='floating'][data-texture]:not([data-texture='none']) [data-texture-surface='frame'] > aside {
     z-index: 1;
     background-color: var(--sidebar);
-}
-
-/* Appearance panel preview: the part a change affects lights up briefly */
-@keyframes preview-flash {
-    from {
-        box-shadow: inset 0 0 0 2px var(--ring);
-        background-color: color-mix(in oklch, var(--ring) 12%, transparent);
-    }
-    to {
-        box-shadow: inset 0 0 0 2px transparent;
-        background-color: transparent;
-    }
-}
-[data-preview-flash] {
-    animation: preview-flash 0.9s ease-out forwards;
 }
 
 /* Prominent single actions (page header, sidebar top bar): their buttons' icons at 20px instead of 18px */
@@ -210,6 +199,10 @@
 }
 :is(aside[data-sidebar-panel], [data-focus-inset]) :focus-visible:not(input, textarea, select, [contenteditable]) {
     outline-offset: -2px;
+}
+/* The Settings window has the focus itself when it opens, before anything in it is used: no line around it */
+[data-settings-window]:focus-visible:focus-visible {
+    outline: none;
 }
 /* The highlighted item in a menu or the palette: its soft fill plus a 2px bar in --focus at its left edge, so
    the item the arrow keys are on stands out (the fill alone is about 1.1:1 against the menu) */
@@ -275,12 +268,9 @@
     }
   html {
     @apply font-sans;
-    /* Text size (Appearance) scales all of Lodoc: everything in rem follows the root size, like zooming the page */
-    font-size: calc(100% * var(--ui-scale, 1));
-    }
-  /* Native scrollbars: just the thumb, no track or arrow buttons, in every theme and tint */
-  * {
-    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 40%, transparent) transparent;
+    /* Text size (Appearance) scales all of Lodoc: everything in rem follows the root size, like zooming the page. Until
+       lib/appearance.ts has set it: the default size (TEXT_SIZES) */
+    font-size: calc(100% * var(--ui-scale, 1.125));
     }
   /* Checkboxes (checklists) in the text color, not the browser's blue, so they follow the theme and the tint */
   input[type='checkbox'],
@@ -338,8 +328,8 @@
   font-family: var(--page-font);
   font-size: var(--page-text-size);
 }
-/* iOS zooms into the page when a field with text under 16px gets focus, and the Small text size is 15px. The editor
-   itself (the focused element) is at least 16px on touch screens; its blocks keep the chosen size, so nothing moves. */
+/* iOS zooms into the page when a field with text under 16px gets focus: Small is just 16px, and less
+   where the browser's own text size is set lower. The editor itself (the focused element) is at least 16px on touch screens; its blocks keep the chosen size, so nothing moves. */
 @media (pointer: coarse) {
   .bn-root.bn-shadcn .bn-editor {
     font-size: max(16px, var(--page-text-size));
@@ -689,13 +679,9 @@
 .bn-root .bn-suggestion-menu {
   max-width: min(22.75rem, calc(100vw - 2rem));
 }
-/* Touch screens: no keyboard shortcuts to show, and a list of at most 20rem (it ends above the format bar:
-   editor/touch-menus.ts). Checklist boxes are 20px wide instead of 12px, in the same 24px as before (the text doesn't
-   move), so a finger finds them. */
+/* Touch screens: a list of at most 20rem (it ends above the format bar: editor/touch-menus.ts). Checklist
+   boxes are 20px wide instead of 12px, in the same 24px as before (the text doesn't move), so a finger finds them. */
 @media (pointer: coarse) {
-  .bn-suggestion-menu-item [class*='group/badge'] {
-    display: none;
-  }
   .bn-root .bn-suggestion-menu {
     max-height: 20rem;
   }
@@ -961,6 +947,11 @@ html .react-flow__node.board-reconnect-target {
 }
 .react-flow .board-title.board-title-short {
   font-size: min(1.5rem, max(0.875rem, calc(0.8125rem / max(var(--board-zoom, 1), 0.3))));
+}
+
+/* Messages can be used while a dialog is open, which turns the rest of the page off */
+[data-notifications] {
+  pointer-events: auto;
 }
 
 /* Toasts with buttons (Undo, Open, Got it): the buttons get their own row under the text, right-aligned, at a
@@ -1260,7 +1251,7 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
   --wash-a: oklch(0.6 calc(var(--wash-c) * 5) var(--wash-h));
   --wash-b: oklch(0.6 calc(var(--wash-c) * 4.5) calc(var(--wash-h) - 35));
 }
-:root[data-style='friendly'][data-gradient='true'] :is([data-app-shell], [data-preview-shell]) {
+:root[data-style='friendly'][data-gradient='true'] [data-app-shell] {
   --shell-wash:
     radial-gradient(75% 55% at 0% 0% in oklab, var(--wash-a), color-mix(in oklab, var(--wash-a) 75%, transparent) 20%,
       color-mix(in oklab, var(--wash-a) 45%, transparent) 42%, color-mix(in oklab, var(--wash-a) 18%, transparent) 65%,
@@ -1271,7 +1262,7 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
   background-image: var(--shell-wash);
   background-color: var(--background);
 }
-:root.dark[data-gradient='true'] :is([data-app-shell], [data-preview-shell]) {
+:root.dark[data-gradient='true'] [data-app-shell] {
   background-image: none;
 }
 
@@ -1309,8 +1300,7 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
   }
   /* The open page's row (and Settings' open section): a well, its icon lit in the signal colour */
   .sidebar-row.row-current,
-  .settings-nav-current,
-  .settings-tab-current {
+  .settings-nav-current {
     background-color: var(--muted);
     color: var(--foreground);
     box-shadow: var(--press);

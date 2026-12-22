@@ -1,15 +1,17 @@
-import { ChevronRight } from 'lucide-react'
-import { useEffect, useRef, type ComponentType } from 'react'
-import { BackLink } from '@/components/BackLink'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, type ComponentType, type MouseEvent } from 'react'
 import { AboutSettings } from '@/components/settings/AboutSettings'
 import { AccessibilitySettings } from '@/components/settings/AccessibilitySettings'
 import { AppearanceSettings } from '@/components/settings/AppearanceSettings'
 import { BackupSettings } from '@/components/settings/BackupSettings'
+import { showOwnGroup } from '@/components/settings/own-group'
 import { SECTION_META } from '@/components/settings/section-meta'
 import { ShortcutsSettings } from '@/components/settings/ShortcutsSettings'
-import { useEscapeToLeave } from '@/hooks/useEscapeToLeave'
+import { DialogTitle } from '@/components/ui/dialog'
 import { useKeepPlace } from '@/hooks/useKeepPlace'
 import {
+  backToSections,
+  openSettings,
   SETTINGS_SECTIONS,
   SHOW_SETTING_EVENT,
   settingsHash,
@@ -18,6 +20,7 @@ import {
   type SettingsTab,
 } from '@/hooks/useRoute'
 import { useWideScreen } from '@/hooks/useWideScreen'
+import { SETTINGS_INDEX } from '@/lib/settings-index'
 import { cn } from '@/lib/utils'
 
 const BODY: Record<SettingsSection, ComponentType> = {
@@ -29,57 +32,54 @@ const BODY: Record<SettingsSection, ComponentType> = {
 }
 
 /**
- * Settings, as a page like Activity. On a wide screen the sections are a list beside the page (links, so Back walks
- * through them) and Appearance is open at #/settings; on a phone #/settings is the list itself, and a section opens
- * under "← Settings". The app around it shows each change at once; "Back to …" (or Escape) returns to where you came from.
+ * What the Settings window shows (SettingsDialog). On a wide screen the sections are a list beside the open one, and
+ * #/settings opens Appearance; going from one to another is no step in the history, so Back closes Settings. On a phone
+ * #/settings is the list itself and a section is a step further, so Back goes to the list first.
  */
 export function SettingsView({ tab }: { tab: SettingsTab }) {
   const wide = useWideScreen()
-  useEscapeToLeave('settings')
-
-  // On a phone the list is the first page; Escape and the back link of a section go there first
-  const showList = tab === 'index' && !wide
   const section: SettingsSection | null = tab === 'index' ? (wide ? 'appearance' : null) : tab
 
-  return (
-    <div className={cn('mx-auto w-full px-6 pt-12 pb-24 max-sm:pt-6 sm:px-12', wide ? 'max-w-5xl' : 'max-w-2xl')}>
-      {showList ? (
-        <>
-          <BackLink section="settings" />
-          <h1 className="font-page text-4xl font-bold tracking-tight max-sm:text-3xl">Settings</h1>
-          <SectionList className="mt-6" />
-        </>
-      ) : wide ? (
-        // The section list beside the page only where the page itself has room for both (a container query: the
-        // sidebar may take much of the window); otherwise the sections are a row of links above the page
-        <div className="@container">
-          <BackLink section="settings" />
-          <div className="@3xl:grid @3xl:grid-cols-[12rem_minmax(0,1fr)] @3xl:gap-x-10">
-            <aside className="sticky top-12 hidden self-start @3xl:block">
-              <h1 className="mb-4 px-0.5 font-page text-2xl font-bold tracking-tight">Settings</h1>
-              <SectionNav current={section!} />
-            </aside>
-            <div className="min-w-0">
-              <SectionTabs current={section!} />
-              <SectionPage section={section!} />
-            </div>
+  if (wide)
+    return (
+      <div data-settings-roomy className="flex h-full">
+        <aside className="flex w-52 shrink-0 lg:w-60 flex-col overflow-y-auto border-r p-3 pt-5">
+          <DialogTitle className="mb-4 px-2.5 font-page text-xl leading-tight font-bold tracking-tight">Settings</DialogTitle>
+          <SectionNav current={section!} />
+        </aside>
+        {/* Each section starts at its top */}
+        <div key={section} data-settings-scroll className="relative min-w-0 flex-1 overflow-y-auto px-8 pt-8 pb-12">
+          {/* In an enlarged window the rows don't get wider than they are easy to read across */}
+          <div className="mx-auto max-w-5xl">
+            <SectionPage section={section!} tab={tab} wide />
           </div>
         </div>
-      ) : (
-        <>
-          {/* Escape takes this link too (data-back-link): from a section back to the list, then out */}
+      </div>
+    )
+
+  return (
+    <div className="flex h-full flex-col">
+      {/* Room for the window's close button on the right */}
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b pr-12 pl-2">
+        {section && (
           <a
             href={settingsHash()}
-            data-back-link
-            aria-keyshortcuts="Escape"
-            className="-ml-2 mb-4 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+            onClick={(e) => {
+              // Back to the list the way the phone's own Back goes there
+              e.preventDefault()
+              backToSections()
+            }}
+            aria-label="All settings"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
           >
-            <ChevronRight aria-hidden className="size-(--icon) rotate-180" />
-            Settings
+            <ChevronLeft aria-hidden className="size-5" />
           </a>
-          <SectionPage section={section!} />
-        </>
-      )}
+        )}
+        <DialogTitle className={cn('truncate text-base font-semibold', !section && 'px-2')}>{section ? SECTION_META[section].title : 'Settings'}</DialogTitle>
+      </div>
+      <div key={section} data-settings-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-10">
+        {section ? <SectionPage section={section} tab={tab} wide={false} /> : <SectionList className="mt-4" />}
+      </div>
     </div>
   )
 }
@@ -96,9 +96,10 @@ function SectionNav({ current }: { current: SettingsSection }) {
             <li key={id} className={cn(id === 'about' && 'mt-3 border-t pt-3')}>
               <a
                 href={settingsHash(id)}
+                onClick={(e) => switchTo(e, id)}
                 aria-current={id === current ? 'page' : undefined}
                 className={cn(
-                  'settings-nav-link flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60',
+                  'settings-nav-link flex h-10 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60',
                   // A fill from the text color, so it shows on every tint and gradient
                   id === current &&
                     'settings-nav-current bg-foreground/8 font-medium text-foreground hover:bg-foreground/8 branded:bg-brand-container branded:text-on-brand-container branded:hover:bg-brand-container',
@@ -115,33 +116,11 @@ function SectionNav({ current }: { current: SettingsSection }) {
   )
 }
 
-/** The sections as a row of links above the page, where there is no room for the list beside it */
-function SectionTabs({ current }: { current: SettingsSection }) {
-  return (
-    <nav aria-label="Settings sections" data-focus-inset className="-mx-1 mb-8 @3xl:hidden">
-      <ul className="flex gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
-        {SETTINGS_SECTIONS.map((id) => {
-          const { title, icon: Icon } = SECTION_META[id]
-          return (
-            <li key={id} className="shrink-0">
-              <a
-                href={settingsHash(id)}
-                aria-current={id === current ? 'page' : undefined}
-                className={cn(
-                  'flex h-8 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60',
-                  id === current &&
-                    'settings-tab-current bg-foreground font-medium text-background hover:bg-foreground hover:text-background branded:bg-brand branded:text-primary-foreground branded:hover:bg-brand branded:hover:text-primary-foreground',
-                )}
-              >
-                <Icon aria-hidden className="size-(--icon-sm) shrink-0" />
-                {title}
-              </a>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
-  )
+/** Another section in the same step of the history; with Ctrl or the middle button the link opens a tab as usual */
+function switchTo(e: MouseEvent, id: SettingsSection) {
+  if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  openSettings(id)
 }
 
 /** The sections as a list of large rows with a line on each, for a phone */
@@ -171,48 +150,66 @@ function SectionList({ className }: { className?: string }) {
   )
 }
 
-/** One section: its heading and line, then its panels; scrolls to a setting that search asked for and marks it */
-function SectionPage({ section }: { section: SettingsSection }) {
+/**
+ * One section: its heading and line (on a phone the bar above has the name), then its panels.
+ * Scrolls to a setting that search asked for and marks it.
+ */
+function SectionPage({ section, tab, wide }: { section: SettingsSection; tab: SettingsTab; wide: boolean }) {
   const { title, description } = SECTION_META[section]
   const Body = BODY[section]
   const ref = useRef<HTMLDivElement>(null)
   const spacer = useRef<HTMLDivElement>(null)
   // A row that closes at the end of the page doesn't pull the switch away from the pointer
-  useKeepPlace(ref, spacer, section)
+  const keepPlaceHere = useKeepPlace(ref, spacer, section)
 
   useEffect(() => {
     let timer = 0
+    let frame = 0
     const show = () => {
       const key = takePendingSetting()
+      if (!key) return
+      const group = SETTINGS_INDEX.find((s) => s.key === key)?.group
+      if (group) showOwnGroup(group)
+      // Once the group has drawn its rows
+      frame = requestAnimationFrame(() => mark(key))
+    }
+    const mark = (key: string) => {
       const find = (k: string) => ref.current?.querySelector<HTMLElement>(`[data-setting="${k}"]`)
-      // A setting of an own theme while a ready-made one is on: the row where own themes are made and chosen
-      const row = key ? (find(key) ?? find('ownThemes')) : null
+      // Not there now: another setting of its group decides that (no texture, no strength). While a ready-made theme is
+      // on, there is no group either: the row where own themes are made and chosen
+      const row = find(key) ?? ref.current?.querySelector<HTMLElement>('[data-own-group] [data-setting]') ?? find('ownThemes')
       if (!row) return
       row.scrollIntoView({ block: 'center' })
+      keepPlaceHere()
       row.dataset.found = 'true'
       window.clearTimeout(timer)
       timer = window.setTimeout(() => delete row.dataset.found, 1800)
     }
     // After the section has drawn its rows; and again when search asks for another setting in this section
-    const frame = requestAnimationFrame(show)
+    frame = requestAnimationFrame(show)
     window.addEventListener(SHOW_SETTING_EVENT, show)
     return () => {
       cancelAnimationFrame(frame)
       window.clearTimeout(timer)
       window.removeEventListener(SHOW_SETTING_EVENT, show)
     }
-  }, [section])
+    // tab as well: search goes from #/settings to #/settings/appearance, which is the same section on a wide screen
+  }, [section, tab, keepPlaceHere])
 
   return (
     <>
-      <div ref={ref} className="min-w-0 max-w-2xl">
-        <header className="mb-6">
-          <h2 className="font-page text-3xl font-bold tracking-tight max-sm:text-2xl">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      {wide && (
+        <header className="mb-6 pr-16">
+          <h2 className="font-page text-3xl font-bold tracking-tight">{title}</h2>
+          <p className="mt-1 text-[0.9375rem] text-muted-foreground">{description}</p>
         </header>
-        <Body />
+      )}
+      <div className={cn(!wide && 'pt-4')}>
+        <div ref={ref}>
+          <Body />
+        </div>
+        <div ref={spacer} aria-hidden />
       </div>
-      <div ref={spacer} aria-hidden />
     </>
   )
 }

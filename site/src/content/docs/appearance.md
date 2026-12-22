@@ -4,12 +4,12 @@ description: Friendly, Tactile, Neutral or a theme of your own, light and dark, 
 order: 7
 ---
 
-**Settings** at the bottom of the sidebar (or `Ctrl` + `,`) opens the Settings page, with its sections in a list beside it. **Appearance** holds the whole look: pick a theme, light or dark and a tint, and you are done. The size of the text, the font and the sidebar are below. Every change shows right away in the app around it. Each group has a **Reset** while it differs from the start, and **Reset all** at the end goes back to the start, with **Undo** beside it. **Back to …** above the page (or `Esc`) returns to where you were.
+**Settings** at the bottom of the sidebar (or `Ctrl` + `,`) opens Settings over the page you are on, which stays open underneath. **Appearance** holds the whole look: pick a theme, light or dark and a tint, and you are done. The size of the text, the font and the sidebar are below. Every change shows right away, in Settings and in the page behind it. Each group has a **Reset** while it differs from the start, and **Reset all** at the end goes back to the start, with **Undo** beside it. `Esc`, the **×** or a click beside the window closes Settings, and you are where you were. The button beside the **×** enlarges Settings to nearly the whole window, and Lodoc remembers it. On a phone, Back does the same.
 
 Looking for one setting? Press `Ctrl` + `K` and type its name, like *serif*, *dark* or *text size*: Settings opens right at it. A setting that only your own themes have says so in the list.
 
 <figure class="shot">
-  <img src="../img/appearance-light.jpg" class="dark:hidden" alt="The Settings page on Appearance, with the ready-made themes, two own ones, the mode and a sage tint" width="1280" height="800" loading="lazy" />
+  <img src="../img/appearance-light.jpg" class="dark:hidden" alt="Settings on Appearance, with the ready-made themes, two own ones, the mode, and a sage tint" width="1280" height="800" loading="lazy" />
   <img src="../img/appearance-dark.jpg" class="hidden dark:block" alt="" width="1280" height="800" loading="lazy" />
 </figure>
 
@@ -28,7 +28,7 @@ Looking for one setting? Press `Ctrl` + `K` and type its name, like *serif*, *da
 
 **Text**
 
-- **Size**: small, default, large or larger. It scales all of Lodoc, menus, sidebar and buttons as well as notes and boards, like zooming the page, so it is also there for reading comfort.
+- **Size**: small, default or large. It scales all of Lodoc, menus, sidebar and buttons as well as notes and boards, like zooming the page, so it is also there for reading comfort.
 - **Font for notes**: sans serif or serif, for notes, cards and text on boards. Both come with Lodoc, so nothing is loaded from the internet. Your own themes have their fonts in their own panel.
 
 **Layout**
@@ -39,16 +39,27 @@ The text size and the sidebar are the same in every theme: they stay as they are
 
 ## Your own themes
 
-Under **Your themes**, choose **New theme** and nothing changes at first: it starts as the look you have, and a panel with its parts opens below. Mix them as you like; every change is saved in that theme. You can have several. Each is a card with a sample of its font, paper and buttons, and you switch between them and the ready-made themes with a click.
+Under **Your themes**, choose **New theme** and nothing changes at first: it starts as the look you have, and a panel opens below, with its parts under **Colour**, **Shape**, **Fonts** and **Texture**. Mix them as you like; every change is saved in that theme. You can have several. Each is a card with a sample of its font, paper and buttons, and you switch between them and the ready-made themes with a click.
+
+**Colour**
 
 - **Tint**: the same colours as for the ready-made themes. With a theme of your own it is here, beside **Colour on**, instead of under the themes.
 - **Colour on**: where the tint shows: on the *Background* (the surfaces), on the *Accent* (the main buttons, focus rings and what is chosen), or on *Both* (shown once you pick a tint). The rest of the text keeps its own colour.
 - **Gradient**: a gentle wash of colour from the top, in your tint's colour. Not with Tactile buttons, as it would muddy their shadows, and not while high contrast is on.
+
+**Shape**
+
 - **Button style**: Friendly's, Tactile's or Neutral's buttons, with the cards and fields that belong to them. Their shape comes from **Corners**.
 - **Corners**: the shape of cards, menus, fields and buttons alike, the same with every button style. *Sharp* is square. *Rounded* corners flow softly into the sides (in browsers that can draw them, such as Chrome and Edge). *Round* turns buttons, search and the rows of the sidebar into pills.
 - **Characters**: the small shapes with faces, with any buttons.
+
+**Fonts**
+
 - **Menu font**: Google Sans Flex, Geist, IBM Plex Sans, Source Serif, Geist Mono, whose letters are all equally wide, or Shantell Sans, which looks handwritten. All of them come with Lodoc.
 - **Font for notes**: the same as in the menus, or another one of these, for notes, cards and text on boards.
+
+**Texture**
+
 - **Texture**: behind the text, with its strength. *Grain* is fine, like matte plastic, and lies on the page and the sidebar. *Laid paper* has the ribs of writing paper, *Dot grid* and *Squared paper* are like in a notebook, and *Shapes* is a fine pattern in the colours of the little characters. Covers, cards, buttons, menus and boards stay plain.
 
 **Randomize** at the top of the panel mixes a theme for you, with **Undo** beside it. **Reset** goes back to what the chosen buttons come with. The **⋯** menu beside them has the rest: **Rename**, **Duplicate**, **Copy link** and **Delete**, which you can take back with **Undo** in the message.

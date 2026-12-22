@@ -57,6 +57,12 @@ const nav = [
     <script is:inline define:vars={{ key: APPEARANCE_KEY, pickKey: SITE_PICK_KEY, looks: siteLooks, tints: siteTints }}>
       try {
         const root = document.documentElement
+        // As markScrollbars does in the app (src/lib/scrollbars.ts)
+        const probe = document.createElement('div')
+        probe.style.cssText = 'position:absolute;visibility:hidden;width:100px;overflow-y:scroll'
+        root.append(probe)
+        if (probe.offsetWidth > probe.clientWidth) root.dataset.scrollbars = 'styled'
+        probe.remove()
         const media = (query) => matchMedia(query).matches
         const theme = localStorage.getItem('theme') ?? 'system'
         root.classList.toggle('dark', theme === 'dark' || (theme === 'system' && media('(prefers-color-scheme: dark)')))

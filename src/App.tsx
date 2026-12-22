@@ -10,7 +10,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { AppDnd } from '@/components/dnd/AppDnd'
 import { FolderView } from '@/components/folder/FolderView'
 import { BoardPageActions, FolderPageActions, NotePageActions } from '@/components/PageActions'
-import { SettingsPage } from '@/components/settings/SettingsPage'
+import { SettingsDialog } from '@/components/settings/SettingsDialog'
 import { usePreloadSettings } from '@/components/settings/load-settings'
 import { HomeView } from '@/components/home/HomeView'
 import { Welcome } from '@/components/home/Welcome'
@@ -30,11 +30,12 @@ import { createNote, noteTitle } from '@/db/notes'
 import { PageBar } from '@/components/PageBar'
 import { useTouchKeyboard, useTouchTyping } from '@/hooks/useTouchTyping'
 import { useWideScreen } from '@/hooks/useWideScreen'
+import { useSidebarMotion } from '@/hooks/useSidebarMotion'
 import { useSidebarSwipe } from '@/hooks/useSidebarSwipe'
 import { useDiscardUntouchedNote } from '@/hooks/useDiscardUntouchedNote'
 import { useMilestones } from '@/hooks/useMilestones'
 import { useMarkdownImport } from '@/hooks/useMarkdownImport'
-import { openNote, openSettings, useActivityTab, useRoute, useSettingsTab, useTagRoute, useThemeRoute } from '@/hooks/useRoute'
+import { openNote, openSettings, pageHash, useActivityTab, useRoute, useSettingsTab, useTagRoute, useThemeRoute } from '@/hooks/useRoute'
 import { useAppEvent } from '@/lib/app-events'
 import { WIDE_SCREEN } from '@/lib/appearance'
 import { isTyping } from '@/lib/keyboard'
@@ -69,12 +70,13 @@ export default function App() {
   const markdownImport = useMarkdownImport()
   const historyFor = useNoteHistoryOpen()
   const [sidebarOpen, setSidebarOpen] = useState(() => !isNarrow())
+  const { shown: sidebarShown, panelRef, backdropRef } = useSidebarMotion(sidebarOpen)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // Once the page is scrolled, a hairline under the header marks where the content runs out of view
   // (remembered per page, so a newly opened page starts without it)
   const [scrolledPage, setScrolledPage] = useState<string | null>(null)
-  const scrolled = scrolledPage === location.hash
+  const scrolled = scrolledPage === pageHash()
   useAppEvent('open-shortcuts', useCallback(() => setShortcutsOpen(true), []))
   useAppEvent('open-palette', useCallback(() => setPaletteOpen(true), []))
   // useLiveQuery keeps returning the previous result while a new route's query runs, so each
@@ -119,7 +121,7 @@ export default function App() {
   }, [onOverviewNote])
 
   // On small screens the sidebar is an overlay; close it once a page is opened (any page: a note, Activity,
-  // Settings, a tag, the overview)
+  // a tag, the overview, and Settings, which opens over the page)
   useEffect(() => {
     const onHashChange = () => isNarrow() && setSidebarOpen(false)
     window.addEventListener('hashchange', onHashChange)
@@ -191,16 +193,19 @@ export default function App() {
     // On a narrow screen the sidebar covers the board, so close it once a note has been dropped there
     <AppDnd onNoteDroppedOnCanvas={() => isNarrow() && setSidebarOpen(false)}>
       <div data-app-shell className="flex h-dvh overflow-hidden bg-background text-foreground safe-area-padding">
-        {sidebarOpen && (
+        {sidebarShown && (
           <>
             <div
+              ref={panelRef}
+              // On its way out it takes no clicks or focus any more
+              inert={!sidebarOpen}
               className="fixed inset-y-0 left-0 z-40 floating:p-2 wide:relative wide:z-auto wide:floating:pr-0"
               // the gap around a floating sidebar is part of the page, so it gets the page texture (not on boards)
               data-texture-surface={current?.type === 'board' ? undefined : 'frame'}
             >
               <Sidebar onCollapse={() => setSidebarOpen(false)} />
             </div>
-            <div data-sidebar-backdrop className="fixed inset-0 z-30 bg-black/30 wide:hidden" onClick={() => setSidebarOpen(false)} />
+            <div ref={backdropRef} inert={!sidebarOpen} data-sidebar-backdrop className="fixed inset-0 z-30 bg-black/30 wide:hidden" onClick={() => setSidebarOpen(false)} />
           </>
         )}
 
@@ -227,7 +232,7 @@ export default function App() {
                 'icons-lg flex h-12 shrink-0 items-center gap-1 border-b border-transparent px-3 text-sm transition-colors',
                 scrolled && current && !onBoard && 'border-border',
                 // Level with a floating sidebar's top. On the header itself, not the page around it, so pages without a
-                // header (Settings, Overview) scroll right up to the window's edge
+                // header (Overview, Activity) scroll right up to the window's edge
                 !onBoard && 'wide:floating:mt-2',
                 // On a board the canvas runs behind the header: it floats on top and only its controls take clicks
                 onBoard && 'pointer-events-none absolute inset-x-0 top-0 z-10 *:pointer-events-auto wide:floating:top-2',
@@ -281,7 +286,7 @@ export default function App() {
           {/* Boards are full-bleed and pan/zoom themselves, so the page itself must not scroll */}
           <div
             className={onBoard ? 'min-h-0 flex-1 overflow-hidden' : '@container min-h-0 flex-1 overflow-y-auto narrow:page-fade'}
-            onScroll={(e) => setScrolledPage(e.currentTarget.scrollTop > 4 ? location.hash : null)}
+            onScroll={(e) => setScrolledPage(e.currentTarget.scrollTop > 4 ? pageHash() : null)}
           >
             {blocked ? (
               <DatabaseBlocked />
@@ -297,8 +302,6 @@ export default function App() {
               </Suspense>
             ) : activityTab ? (
               <ActivityView tab={activityTab} />
-            ) : settingsTab ? (
-              <SettingsPage tab={settingsTab} />
             ) : tagRoute !== null ? (
               <TagView key={tagRoute} tag={tagRoute} />
             ) : route ? (
@@ -310,7 +313,7 @@ export default function App() {
           </div>
           {/* The first steps, small, for whoever came straight into a note (components/first-steps) */}
           {!blocked && (current?.type === 'note' || current?.type === 'folder') && <FirstStepsPill />}
-          {!wide && !onBoard && !blocked && !typing && !keyboard && (
+          {!wide && !onBoard && !blocked && !typing && !keyboard && settingsTab === null && (
             <PageBar
               newNoteLabel={newNoteLabel}
               onSearch={() => setPaletteOpen(true)}
@@ -319,6 +322,7 @@ export default function App() {
           )}
         </main>
       </div>
+      <SettingsDialog tab={settingsTab} />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} newNoteFolderId={newNoteFolderId} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <TemplateTitleDialog />

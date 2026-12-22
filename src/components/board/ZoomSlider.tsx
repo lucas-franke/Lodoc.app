@@ -3,10 +3,10 @@ import { Map as MapIcon, Maximize, Minus, Plus } from 'lucide-react'
 import { Tip } from '@/components/Tip'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useWideScreen } from '@/hooks/useWideScreen'
 import { isTouchScreen } from '@/lib/keyboard'
 import { motionMs } from '@/lib/joy'
 import { FIT_PADDING } from './board-context'
+import { useBarsFit } from './use-bars-fit'
 
 const MIN_ZOOM = 0.1
 const MAX_ZOOM = 2
@@ -16,17 +16,17 @@ const fromSlider = (value: number) => Math.exp(value)
 
 /**
  * Zoom out / slider / zoom in, the zoom level (click for 100%), "fit all" and the minimap switch, in the bottom-left corner.
- * Touch screens zoom with two fingers, so there the slider makes room for buttons big enough to tap. On a narrow screen
- * the bar is just the zoom level, which opens the rest (the tools at the bottom need the room).
+ * Touch screens zoom with two fingers, so there the slider makes room for buttons big enough to tap; elsewhere it gets shorter, then
+ * goes, before the bar would reach the tools. On a narrow canvas the bar is just the zoom level, which opens the rest (the tools at the bottom need the room).
  */
 export function ZoomSlider({ minimap, onMinimapChange }: { minimap: boolean; onMinimapChange: (on: boolean) => void }) {
   const zoom = useStore((s) => s.transform[2])
   const percent = Math.round(zoom * 100)
-  const wide = useWideScreen()
+  const fits = useBarsFit()
 
-  if (!wide) {
+  if (!fits) {
     return (
-      // Above the tool bar, which takes the bottom edge of a narrow screen (ToolDock)
+      // Above the tool bar, which takes the bottom edge of a narrow canvas (ToolDock)
       <Panel position="bottom-left" className="nodrag nopan !mb-[calc(15px+3.75rem)]">
         <Popover>
           <PopoverTrigger asChild>
@@ -51,7 +51,8 @@ export function ZoomSlider({ minimap, onMinimapChange }: { minimap: boolean; onM
   return (
     <Panel
       position="bottom-left"
-      className="nodrag nopan flex items-center gap-0.5 rounded-lg border bg-background p-0.5 shadow-sm"
+      // Up to the tools: half their width, and a gap
+      className="nodrag nopan flex max-w-[calc(50%-11.5rem)] items-center gap-0.5 rounded-lg border bg-background p-0.5 shadow-sm"
     >
       <ZoomControls percent={percent} zoom={zoom} minimap={minimap} onMinimapChange={onMinimapChange} />
     </Panel>
@@ -77,17 +78,19 @@ function ZoomControls({
           <Minus />
         </Button>
       </Tip>
-      <input
-        type="range"
-        aria-label="Zoom"
-        aria-valuetext={`${percent}%`}
-        min={toSlider(MIN_ZOOM)}
-        max={toSlider(MAX_ZOOM)}
-        step={0.01}
-        value={toSlider(zoom)}
-        onChange={(e) => void zoomTo(fromSlider(Number(e.target.value)))}
-        className="h-8 w-28 cursor-pointer accent-primary pointer-coarse:hidden"
-      />
+      <span className="@container flex w-28 min-w-0 shrink pointer-coarse:hidden">
+        <input
+          type="range"
+          aria-label="Zoom"
+          aria-valuetext={`${percent}%`}
+          min={toSlider(MIN_ZOOM)}
+          max={toSlider(MAX_ZOOM)}
+          step={0.01}
+          value={toSlider(zoom)}
+          onChange={(e) => void zoomTo(fromSlider(Number(e.target.value)))}
+          className="h-8 w-full min-w-0 cursor-pointer accent-primary @max-[3rem]:hidden"
+        />
+      </span>
       <Tip label="Zoom in">
         <Button variant="ghost" size="icon-xs" className="size-8 pointer-coarse:size-10" aria-label="Zoom in" onClick={() => void zoomIn({ duration: motionMs(150) })}>
           <Plus />

@@ -69,8 +69,10 @@ export function TextNode({ id, data, selected }: NodeProps<BoardFlowNode>) {
       {!editing && <ConnectHandles />}
       <div
         data-testid="board-text"
+        // Never cut off: the box has the height the text needed when it was written, and a larger text size or another
+        // font can need more
         className={cn(
-          'h-full w-full overflow-hidden rounded-md border border-transparent p-2 text-foreground hover:border-border',
+          'h-full w-full rounded-md border border-transparent p-2 text-foreground hover:border-border',
           selected && 'border-dashed border-ring/70',
         )}
         onDoubleClick={() => board.setEditingId(id)}

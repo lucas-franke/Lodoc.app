@@ -8,6 +8,7 @@ import '@/index.css'
 import './gallery.css'
 import { applySavedAppearance } from '@/hooks/useAppearance'
 import { setAssetSource } from '@/hooks/useAssetUrl'
+import { markScrollbars } from '@/lib/scrollbars'
 import { Gallery } from './Gallery'
 import { samplePicture } from './samples'
 
@@ -15,6 +16,7 @@ import { samplePicture } from './samples'
 // images come from the sample pictures, and nothing is saved except the look chosen under Appearance (the same
 // setting as in the app). light or dark is the app's own setting too (next-themes' default key).
 applySavedAppearance()
+markScrollbars()
 setAssetSource(samplePicture)
 
 createRoot(document.getElementById('root')!).render(

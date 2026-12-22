@@ -169,7 +169,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form className="grid gap-4 px-4 py-4 sm:grid-cols-2" onSubmit={submit} data-sync-login>
+    <form className="grid gap-4 px-4 py-4 roomy:px-5 sm:grid-cols-2" onSubmit={submit} data-sync-login>
       <fieldset disabled={checking} className="contents">
         <div className="grid gap-1.5">
           <Label htmlFor="sync-new-user">Name</Label>
@@ -382,7 +382,7 @@ function ConnectForm() {
   const field = 'grid gap-1.5'
   return (
     <SettingsPanel title="Your own server" hint="Your notes on all your devices, and a backup there every day">
-      <form className="grid gap-4 px-4 py-4 sm:grid-cols-2" onSubmit={submit} data-setting="syncServer">
+      <form className="grid gap-4 px-4 py-4 roomy:px-5 sm:grid-cols-2" onSubmit={submit} data-setting="syncServer">
         <p className="text-sm text-muted-foreground sm:col-span-2">
           With a{' '}
           <a className="underline underline-offset-2" href="https://couchdb.apache.org/" target="_blank" rel="noreferrer">

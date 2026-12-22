@@ -52,9 +52,10 @@ export function StylePreview({
         <span className="h-1.5 w-1/2 rounded-full bg-foreground/70" />
         <span className="mt-0.5 h-1 w-full rounded-full bg-foreground/20" />
         <span className="h-1 w-2/3 rounded-full bg-foreground/20" />
-        {tactile && <span className="mt-1 h-3.5 w-3/4 rounded-md bg-background" style={{ boxShadow: 'var(--raise-sm)' }} />}
+        {/* Small tiles (PreviewTiles on a phone) have room for the button only */}
+        {tactile && <span className="mt-1 h-3.5 w-3/4 rounded-md bg-background @max-md:hidden" style={{ boxShadow: 'var(--raise-sm)' }} />}
         <span
-          className={cn('mt-auto h-3 w-9 bg-primary', buttonShape(corners))}
+          className={cn('mt-auto h-3 w-9 bg-primary @max-md:w-7', buttonShape(corners))}
           style={tactile ? { boxShadow: 'var(--raise-sm)' } : undefined}
         />
         {characters && <Buddy shape="arch" color="butter" face="glad" className="absolute right-1.5 bottom-1 size-6" />}

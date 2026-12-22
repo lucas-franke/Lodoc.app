@@ -11,7 +11,7 @@ export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenC
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
         </DialogHeader>
-        <div className="max-h-[60vh] space-y-5 overflow-y-auto">
+        <div className="-mr-3 max-h-[60vh] space-y-5 overflow-y-auto pr-3">
           {SHORTCUT_GROUPS.map((g) => (
             <section key={g.title} aria-label={g.title}>
               <h3 className="mb-2 text-xs font-medium text-muted-foreground">{g.title}</h3>

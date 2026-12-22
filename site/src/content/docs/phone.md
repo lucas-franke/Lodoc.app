@@ -34,7 +34,7 @@ To have it right away, remove the app from your home screen and install it again
 ## Writing on a phone
 
 - While you write, the format bar above the keyboard has undo and redo, the block type, lists, checklists, indenting and text styles. Tablets have it too, at the bottom of the page.
-- **Search** and the pencil at the bottom of every page find things and start a new note, without opening the sidebar. While you write, the format bar takes their place; close the keyboard to get them back. On tablets they are at the top. The star for favorites is in the ⋯ menu.
+- **Search** and the pencil at the bottom of your pages find things and start a new note, without opening the sidebar. While you write, the format bar takes their place; close the keyboard to get them back. On tablets they are at the top. The star for favorites is in the ⋯ menu.
 - On the Overview, swipe through each row of cards, or use the arrows below it. **View all** shows them all at once.
 - Swipe from the left edge to open the sidebar, and swipe it away or tap outside it to close it. A phone held sideways works the same way.
 - Press and hold a note, folder or board in the sidebar for its menu (the row of the page you are on also shows its ⋯). To move it instead, keep your finger down and drag it where it should go.

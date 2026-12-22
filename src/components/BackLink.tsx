@@ -3,15 +3,13 @@ import { ArrowLeft } from 'lucide-react'
 import { boardTitle } from '@/db/boards'
 import { db } from '@/db/db'
 import { noteTitle } from '@/db/notes'
-import { useReturnTo, type ReturnSection } from '@/hooks/useRoute'
+import { useReturnTo } from '@/hooks/useRoute'
 
 /** The name of the page behind a hash, as it is now; null for one that no longer exists */
 function usePageName(hash: string): string | null | undefined {
   return useLiveQuery(async () => {
     const m = /^#\/(note|folder|board|tag)\/(.+)$/.exec(hash)
     if (!m) {
-      if (hash.startsWith('#/activity') || hash === '#/trash') return 'Activity'
-      if (hash.startsWith('#/settings')) return 'Settings'
       return 'Overview'
     }
     const id = decodeURIComponent(m[2])
@@ -27,11 +25,11 @@ function usePageName(hash: string): string | null | undefined {
 }
 
 /**
- * "← Back to Launch plan" above the title of Settings and Activity: back to the page it was opened from, named
+ * "← Back to Launch plan" above the title of Activity: back to the page it was opened from, named
  * so you know where it leads (Escape does the same). To the overview if that page has been deleted since.
  */
-export function BackLink({ section }: { section: ReturnSection }) {
-  const hash = useReturnTo(section)
+export function BackLink() {
+  const hash = useReturnTo()
   const name = usePageName(hash)
   // null: the page is gone; undefined: its name is still being looked up
   const gone = name === null

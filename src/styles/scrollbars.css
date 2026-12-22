@@ -1,0 +1,57 @@
+/* Scroll bars: only a rounded thumb, in every theme and tint. Shared by the app and the website.
+
+   Firefox, and browsers whose bars lie over the content (phones, a Mac with a trackpad), keep their own bar in our
+   colour. Where bars take up room (Windows, a Mac with a mouse), lib/scrollbars.ts sets data-scrollbars="styled" and the
+   bar is drawn here: with only its colours set, Chrome draws arrow buttons at its ends, which rounded corners cut off. */
+* {
+  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 40%, transparent) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  @media (forced-colors: none) {
+    /* The colours above would switch the styles below off */
+    :root[data-scrollbars='styled'],
+    :root[data-scrollbars='styled'] * {
+      scrollbar-color: auto;
+    }
+    :root[data-scrollbars='styled']::-webkit-scrollbar,
+    :root[data-scrollbars='styled'] *::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+      background: transparent;
+    }
+    :root[data-scrollbars='styled']::-webkit-scrollbar-button,
+    :root[data-scrollbars='styled'] *::-webkit-scrollbar-button {
+      display: none;
+    }
+    :root[data-scrollbars='styled']::-webkit-scrollbar-corner,
+    :root[data-scrollbars='styled'] *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    /* The thumb stops before the rounded corners of a window or menu. Not split by :vertical and :horizontal: Chrome
+       takes no spacing from those, and uses only the two sides at the bar's ends anyway */
+    :root[data-scrollbars='styled'] *::-webkit-scrollbar-track {
+      margin: max(4px, var(--radius));
+    }
+    /* Slim, with a transparent border around it, so there is more to grab than shows; fuller under the pointer */
+    :root[data-scrollbars='styled']::-webkit-scrollbar-thumb,
+    :root[data-scrollbars='styled'] *::-webkit-scrollbar-thumb {
+      min-height: 40px;
+      min-width: 40px;
+      border: 3px solid transparent;
+      border-radius: 9999px;
+      background-color: color-mix(in oklch, var(--muted-foreground) 40%, transparent);
+      background-clip: content-box;
+    }
+    :root[data-scrollbars='styled']::-webkit-scrollbar-thumb:hover,
+    :root[data-scrollbars='styled'] *::-webkit-scrollbar-thumb:hover {
+      border-width: 2px;
+      background-color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
+    }
+    :root[data-scrollbars='styled']::-webkit-scrollbar-thumb:active,
+    :root[data-scrollbars='styled'] *::-webkit-scrollbar-thumb:active {
+      border-width: 2px;
+      background-color: color-mix(in oklch, var(--muted-foreground) 85%, transparent);
+    }
+  }
+}
