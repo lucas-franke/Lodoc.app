@@ -32,6 +32,8 @@ export interface SyncStatus {
   /** When the last round finished without an error */
   lastSync?: number
   error?: string
+  /** The server refused the name or password (kept while the next round runs) */
+  loginFailed?: boolean
   /** Problems with single documents in the last round (the rest went through) */
   failed?: SyncResult['failed']
   /** Documents from a newer Lodoc that this one leaves alone */
@@ -169,7 +171,7 @@ async function round() {
     const result = await syncOnce(dexieStore, couch, dbHooks, { dirty: keys })
     const now = Date.now()
     localStorage.setItem(LAST_SYNC_KEY, String(now))
-    setStatus({ phase: 'idle', lastSync: now, error: undefined, failed: result.failed, skipped: result.skipped })
+    setStatus({ phase: 'idle', lastSync: now, error: undefined, loginFailed: false, failed: result.failed, skipped: result.skipped })
     // Refused documents are tried again next time
     if (result.failed.length) markDirty(result.failed.map((f) => f.id))
     // Up to date with the server: a good moment for the day's backup there (after the lock: it isn't sync state)
@@ -181,13 +183,16 @@ async function round() {
   }
 }
 
+/** A wrong name or password, or an account without access to the database */
+const isLoginError = (error: unknown) => error instanceof CouchError && (error.status === 401 || error.status === 403)
+
 function reportError(error: unknown) {
   if (error instanceof CouchError && error.status === 0) {
     setStatus({ phase: 'offline', error: error.message })
     // The server can't be reached (away from home): have the browser wake the worker when there is a network again
     void requestBackgroundSync()
   }
-  else setStatus({ phase: 'error', error: error instanceof Error ? error.message : String(error) })
+  else setStatus({ phase: 'error', error: error instanceof Error ? error.message : String(error), loginFailed: isLoginError(error) })
 }
 
 // ---- the server's changes feed, held open while the app is in front ----
@@ -213,7 +218,7 @@ async function watch() {
     } catch (error) {
       if (controller.signal.aborted) return
       // A wrong password won't get better by asking again: wait for new settings
-      if (error instanceof CouchError && (error.status === 401 || error.status === 403)) {
+      if (isLoginError(error)) {
         reportError(error)
         return
       }
@@ -258,7 +263,7 @@ function begin(next: SyncConfig) {
   // Settings saved before the worker's copy existed get it now
   void mirrorSyncConfig(next)
   void enablePeriodicBackgroundSync()
-  setStatus({ phase: 'idle', error: undefined, failed: undefined })
+  setStatus({ phase: 'idle', error: undefined, loginFailed: false, failed: undefined })
   void syncNow().catch(() => undefined)
   if (document.visibilityState === 'visible') void watch()
 }
@@ -381,5 +386,5 @@ export async function disconnectSync() {
   await forgetSyncState()
   localStorage.removeItem(LAST_SYNC_KEY)
   localStorage.removeItem(SERVER_BACKUP_KEY)
-  setStatus({ phase: 'off', lastSync: undefined, error: undefined, failed: undefined, skipped: undefined, backup: {} })
+  setStatus({ phase: 'off', lastSync: undefined, error: undefined, loginFailed: false, failed: undefined, skipped: undefined, backup: {} })
 }

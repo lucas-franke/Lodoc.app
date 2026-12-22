@@ -12,6 +12,7 @@ import {
 import { useBackupStatus } from '@/hooks/useBackupStatus'
 import { openSettings } from '@/hooks/useRoute'
 import { cn } from '@/lib/utils'
+import { footerRowClass, footerWarningClass } from './row-styles'
 
 /**
  * The sidebar footer's control for backups: a row with where they stand, and a short menu: Export…, Import… (each a
@@ -34,10 +35,8 @@ export function BackupMenu({ hasNotes }: { hasNotes: boolean }) {
             type="button"
             aria-label={`Backup. ${status}${overdue ? ', backup recommended' : ''}`}
             className={cn(
-              'flex h-9 w-full items-center gap-2 rounded-md pr-2 pl-2 text-sm text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-10',
-              overdue
-                ? 'bg-amber-100 text-amber-900 hover:bg-amber-200/70 data-[state=open]:bg-amber-200/70 dark:bg-amber-400/15 dark:text-amber-200 dark:hover:bg-amber-400/25'
-                : 'hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent',
+              footerRowClass,
+              overdue ? footerWarningClass : 'hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent',
             )}
             data-backup-pill
             data-overdue={overdue || undefined}

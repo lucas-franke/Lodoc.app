@@ -210,6 +210,13 @@ deleted (`dropEmptyOverviewCopies`), so the overview doesn't end up with two.
 - **Disconnect** stops everything, forgets the sync state and the password, and keeps the address and name for next
   time. The data stays on the device and on the server.
 
+- **When it needs a person** is one rule (`attention.ts`), used by the sidebar's Sync row (only there while it applies)
+  and the overview in Settings: the login was refused (401, 403), items could not be sent, or rounds have failed and the
+  last good one is 7 days ago. Status 0 covers both "away from home" and a server that has moved or whose certificate
+  ran out, hence the week. It follows how the last round ended, not the phase, so it doesn't flicker.
+- **Enter password** (Settings, after a refused login) checks the new one through `connectSync` before saving it. The
+  target stays the same, so the sync state is kept; disconnecting would drop it.
+
 The password is kept in `localStorage` so sync can run without asking. It is sent as Basic auth in a header with
 `credentials: 'omit'`, never as a cookie, which works across sites in every browser (including Safari's cookie rules).
 The docs tell users to use a separate, non-admin account.

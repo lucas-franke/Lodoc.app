@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useTheme } from 'next-themes'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { clearUndos } from '@/lib/activity-undo'
 import { notify } from '@/lib/notify'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -46,8 +47,9 @@ export function useRunImport() {
         notify(`Imported ${what} from a backup`, { level: 'success', logged: true })
         return true
       }
-      // Earlier messages offer Undo for things that are gone now
+      // Earlier messages, and their lines in Activity, offer Undo for things that are gone now
       toast.dismiss()
+      clearUndos()
       notify(`Replaced everything with ${what} from a backup`, {
         level: 'success',
         logged: true,

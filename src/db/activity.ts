@@ -22,14 +22,16 @@ export type ActivityItem = NonNullable<ActivityEntry['item']>
 
 /**
  * Adds a line to Activity. Never awaited and never part of the caller's transaction (callers are often
- * inside one that doesn't include the log), so logging can't hold up or break the change itself.
+ * inside one that doesn't include the log), so logging can't hold up or break the change itself. Returns the
+ * line's id (e.g. to offer Undo on it, see lib/activity-undo.ts).
  */
-export function logActivity(entry: Omit<ActivityEntry, 'id' | 'at'>) {
+export function logActivity(entry: Omit<ActivityEntry, 'id' | 'at'>): string {
   // Which device made it only matters when other devices can see the line, so without sync it isn't looked up
   const row: ActivityEntry = { id: nanoid(), at: Date.now(), ...(logEdits && { device: deviceStamp() }), ...entry }
   void Dexie.ignoreTransaction(() => db.activity.add(row)).catch(() => {
     // the log is a convenience; losing a line is fine
   })
+  return row.id
 }
 
 /** Changes made to the notes: "Created", "Renamed", … */

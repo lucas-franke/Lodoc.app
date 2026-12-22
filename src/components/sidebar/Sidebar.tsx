@@ -14,6 +14,7 @@ import { openBoard, openNote, useActiveBoardId, useActiveFolderId, useActiveNote
 import { useRegisterSidebarDnd } from '@/components/dnd/dnd-registry'
 import { BackupMenu } from './BackupMenu'
 import { SettingsRow } from './SettingsRow'
+import { SyncRow } from './SyncRow'
 import { LodocMenu } from './LodocMenu'
 import { BoardItem } from './BoardItem'
 import { FolderTree } from './FolderTree'
@@ -393,9 +394,10 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             onMoved={(folderId) => folderId && expandPath(folderId)}
           />
         )}
-        {/* The app's own tools, below everything: Settings, and how the backups stand (which opens export and import) */}
+        {/* The app's own tools, below everything: Settings, sync when it needs you, and how the backups stand (which opens export and import) */}
         <div className="sidebar-footer space-y-1 border-t p-2">
           <SettingsRow />
+          <SyncRow />
           <BackupMenu hasNotes={notes.length > 0} />
         </div>
         <SidebarResizer width={sidebarWidth.width} onResize={sidebarWidth.setWidth} onCommit={sidebarWidth.save} />

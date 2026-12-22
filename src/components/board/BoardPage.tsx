@@ -209,12 +209,11 @@ function Canvas({ board }: { board: Board }) {
       const what = removed.length === 1 ? `“${itemLabel(removed[0].data, notes)}”` : `${removed.length} items`
       const boardId = board.id
       notify(verb === 'Removed' ? `Removed ${what} from the board` : `${verb} ${what}`, {
-        action: {
-          label: 'Undo',
-          onClick: () => {
+        undo: {
+          run: () => {
             const open = openBoard(boardId)
             if (open) open(items)
-            else void putBackBoardItems(boardId, items.nodes, items.edges)
+            else return putBackBoardItems(boardId, items.nodes, items.edges)
           },
         },
       })
