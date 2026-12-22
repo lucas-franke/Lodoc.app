@@ -116,7 +116,7 @@ async function start() {
       .then((id) => (location.hash = `#/note/${encodeURIComponent(id)}`))
       .finally(render)
   } else {
-    // The About page's note card (?note=…&text=…), "Start a board" (?board) and "Take the tour" (?guide)
+    // The About page's note card (?note=…&text=…&task=…), a new board (?board) and the Getting started note (?guide)
     const failed = await createFromUrl().then(
       () => false,
       () => true,

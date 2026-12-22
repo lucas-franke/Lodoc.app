@@ -12,7 +12,7 @@ const swatch = (t: (typeof TINTS)[number]) => `--swatch-light: ${tintSwatchColor
 const first = siteLook('friendly').tint
 ---
 
-<div class="theme-picker page-unscaled relative flex items-center justify-center gap-2" data-theme-picker>
+<div class="theme-picker page-unscaled relative flex flex-wrap items-center justify-center gap-2" data-theme-picker>
   <div role="radiogroup" aria-label="Theme of this website" class="theme-toggle flex">
     {
       STYLES.map((s, i) => (

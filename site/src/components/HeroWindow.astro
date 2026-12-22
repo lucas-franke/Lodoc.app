@@ -1,7 +1,8 @@
 ---
 // Lodoc in a small window, drawn with the page's own tokens, so it shows the picked theme, tint and mode at once
 // (ThemePicker.astro, right below it). What isn't yours to read is a line instead of words; the note in it is real: a
-// title and a few lines, opened in Lodoc (the app reads ?note= and ?text=, src/lib/new-from-url.ts). A plain form, so it
+// title, a few lines and a task to check off, opened in Lodoc (the app reads ?note=, ?text=, ?task= and ?done=,
+// src/lib/new-from-url.ts). A plain form, so it
 // works without scripts too; an empty note just opens Lodoc. Nothing is focused on its own, so no keyboard pops up on a
 // phone. The window keeps its size while you write: long text scrolls inside it. It is the one place on the website that
 // shows the theme's texture (src/styles/textures.css: Tactile's grain).
@@ -31,11 +32,6 @@ const rows = [
   { icon: note, indent: true, line: 'w-12' },
   { icon: folder, color: 'friendly:text-butter', line: 'w-8' },
   { icon: folder, color: 'friendly:text-butter', line: 'w-14' },
-]
-const rest = [
-  { done: true, line: 'w-2/5' },
-  { done: false, line: 'w-3/5' },
-  { done: false, line: 'w-1/2' },
 ]
 ---
 
@@ -77,24 +73,42 @@ const rest = [
         class="block w-full bg-transparent font-page text-3xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
       />
     </div>
-    <div class="relative mt-2 min-h-0 flex-1">
+    <div class="mt-2 flex min-h-0 flex-1 flex-col px-5 sm:px-7">
       <label for="start-text" class="sr-only">A few lines to start the note with</label>
+      {/* As tall as its text (the script helps where CSS can't yet), until the window is full; then it scrolls */}
       <textarea
         id="start-text"
         name="text"
+        rows="1"
         maxlength="4000"
         placeholder="Write a few lines…"
-        class="absolute inset-0 size-full resize-none bg-transparent px-5 text-base leading-relaxed outline-none placeholder:text-muted-foreground sm:px-7"
+        class="field-sizing-content block min-h-7 w-full resize-none bg-transparent text-base leading-relaxed outline-none placeholder:text-muted-foreground"
       ></textarea>
-      {/* The rest of the note, until you write your own */}
-      <div aria-hidden="true" class="window-rest pointer-events-none absolute inset-x-5 top-12 flex flex-col gap-3.5 sm:inset-x-7">
-        {rest.map((r) => <span class="flex items-center gap-2.5"><span class:list={['demo-check', r.done && 'is-done']} /><span class:list={['window-line h-2!', r.line, r.done && 'opacity-60']} /></span>)}
+      <div class="window-task mt-1 flex h-10 shrink-0 items-center">
+        {/* The label is the box's room to click and tap */}
+        <label class="-ml-2.5 flex size-10 shrink-0 cursor-pointer items-center justify-center">
+          <input type="checkbox" name="done" aria-label="Task done" class="demo-check cursor-pointer appearance-none" />
+        </label>
+        <input
+          name="task"
+          type="text"
+          value="Write your first note"
+          maxlength="200"
+          autocomplete="off"
+          enterkeyhint="go"
+          aria-label="A task for the note"
+          placeholder="Task"
+          class="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+        />
       </div>
+      {/* The empty rest of the page: a click there goes on with the text, as in a note */}
+      <label for="start-text" aria-hidden="true" class="min-h-0 flex-1 cursor-text"></label>
     </div>
     <div class="flex shrink-0 justify-end p-3 sm:p-4">
+      {/* Quieter than the hero's main button (about/index.astro) */}
       <button
         type="submit"
-        class="site-button inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/60 max-sm:w-full"
+        class="site-button site-button-plain inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground outline-none hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring/60 max-sm:w-full"
       >
         Open in Lodoc <Icon icon={arrow} class="arrow-nudge size-4" />
       </button>
@@ -110,6 +124,8 @@ const rest = [
   if (form) {
     const title = form.querySelector<HTMLInputElement>('input[name="note"]')!
     const text = form.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
+    const task = form.querySelector<HTMLInputElement>('input[name="task"]')!
+    const done = form.querySelector<HTMLInputElement>('input[name="done"]')!
     const row = form.querySelector<HTMLElement>('[data-window-title]')!
     const mac = /Mac|iPhone|iPad/.test(navigator.platform)
     form.addEventListener('keydown', (e) => {
@@ -120,8 +136,23 @@ const rest = [
       } else if (e.target === title) {
         e.preventDefault()
         text.focus()
-      }
+      } else if (e.target === done) e.preventDefault()
     })
+    // Nothing written or checked: the task that was there from the start makes no note, Lodoc just opens
+    form.addEventListener('submit', () => {
+      const untouched = !title.value.trim() && !text.value.trim() && task.value === task.defaultValue && !done.checked
+      task.disabled = done.disabled = untouched
+    })
+    window.addEventListener('pageshow', () => (task.disabled = done.disabled = false))
+    // The text's height where field-sizing isn't there yet (Firefox)
+    if (!CSS.supports('field-sizing', 'content')) {
+      const grow = () => {
+        text.style.height = 'auto'
+        text.style.height = `${text.scrollHeight}px`
+      }
+      text.addEventListener('input', grow)
+      window.addEventListener('pageshow', grow)
+    }
     // The title in the sidebar too; after Back or a reload the browser may have filled it in again
     const name = () => (row.textContent = title.value.trim())
     title.addEventListener('input', name)

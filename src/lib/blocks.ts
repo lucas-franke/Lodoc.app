@@ -17,4 +17,4 @@ const block = (type: string, runs: Run[], props: Record<string, unknown> = {}) =
 export const h = (level: number, text: string) => block('heading', [text], { level })
 export const p = (...runs: Run[]) => block('paragraph', runs)
 export const li = (...runs: Run[]) => block('bulletListItem', runs)
-export const todo = (text = '') => block('checkListItem', [text], { checked: false })
+export const todo = (text = '', checked = false) => block('checkListItem', [text], { checked })
