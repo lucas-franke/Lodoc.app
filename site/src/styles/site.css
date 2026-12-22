@@ -18,16 +18,19 @@
 :root {
   /* The page font: titles, and the text of docs and changelog (Friendly's own sans, tokens.css) */
   --page-font: var(--ui-font);
-  /* Links: blue and underlined, so they stand out from text by more than colour (WCAG 1.4.1); 4.5:1 or more on
-     the page and on cards in both modes */
-  --link: oklch(0.5 0.2 262);
+  /* Links: in the theme's colour (the text's black or white in Neutral without a tint) and underlined, so they stand
+     out by more than colour (WCAG 1.4.1); 4.5:1 or more on the page and on cards in both modes */
+  --link: var(--brand);
   /* The quiet touch of colour in icons: the theme's own (Friendly has chips instead, about/index.astro) */
   --joy: var(--brand);
   color-scheme: light;
 }
 :root.dark {
-  --link: oklch(0.78 0.12 255);
   color-scheme: dark;
+}
+/* Tactile's orange is made for icons (3:1): a deeper one for text */
+:root:not(.dark)[data-style='tactile'][data-tint='orange']:not([data-contrast='high']) {
+  --link: oklch(0.5 0.16 40);
 }
 @theme inline {
   --color-link: var(--link);

@@ -1,8 +1,7 @@
 ---
 // The theme of the window above it (HeroWindow.astro) and of the whole website: picking one shows every page in it, and a
 // new Lodoc starts with it (src/lib/site-pick.ts, scripts/look.ts). Only the three themes and one dot in the current
-// tint; the dot opens the other tints and the way to a theme of your own, in a panel over the page, so nothing moves.
-// Needs scripts: hidden without them.
+// tint; the dot opens the other tints, in a panel over the page, so nothing moves. Needs scripts: hidden without them.
 import { __iconData as chevron } from 'lucide-react/dist/esm/icons/chevron-down.mjs'
 import { STYLES, TINTS, tintSwatchColor } from '../../../src/lib/appearance-options'
 import { FACE_BOX, faceMarkup, TINT_FACES } from '../../../src/lib/buddies'
@@ -29,7 +28,7 @@ const first = siteLook('friendly').tint
     <svg aria-hidden="true" viewBox={FACE_BOX} class="buddy buddy-face" style={swatch(TINTS.find((t) => t.id === first)!)} set:html={faceMarkup(TINT_FACES[first])} />
     <Icon icon={chevron} class="tint-chevron size-4" />
   </button>
-  <div id="tint-panel" data-tint-panel hidden class="tint-panel absolute top-full left-1/2 z-20 mt-3 w-max -translate-x-1/2 border bg-popover px-3 pt-2.5 pb-1.5 text-center text-sm text-popover-foreground">
+  <div id="tint-panel" data-tint-panel hidden class="tint-panel absolute top-full left-1/2 z-20 mt-3 w-max -translate-x-1/2 border bg-popover px-3 py-1.5 text-popover-foreground">
     <div role="radiogroup" aria-label="Tint" class="flex">
       {
         TINTS.map((t) => (
@@ -40,9 +39,6 @@ const first = siteLook('friendly').tint
         ))
       }
     </div>
-    <a href={`${import.meta.env.BASE_URL}#/settings/appearance`} class="inline-flex min-h-10 items-center rounded-sm font-medium text-link underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-ring/60">
-      Mix your own in Lodoc
-    </a>
   </div>
 </div>
 <noscript><style is:inline>.theme-picker { display: none; }</style></noscript>
