@@ -49,7 +49,7 @@ const href = (id: string) => `${base}docs/${id}/`
         current && (
           <nav aria-label="More docs" class="page-unscaled mt-16 grid gap-3 border-t pt-6 text-sm sm:grid-cols-2">
             {previous ? (
-              <a href={href(previous.id)} class="rounded-lg border border-control-border p-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60">
+              <a href={href(previous.id)} class="rounded-lg border border-control-border p-3 outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring/60">
                 <span class="block text-xs text-muted-foreground">Previous</span>
                 <span class="text-link underline underline-offset-4 hover:no-underline">{previous.data.title}</span>
               </a>
@@ -57,7 +57,7 @@ const href = (id: string) => `${base}docs/${id}/`
               <span />
             )}
             {next && (
-              <a href={href(next.id)} class="rounded-lg border p-3 text-right outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60">
+              <a href={href(next.id)} class="rounded-lg border p-3 text-right outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring/60">
                 <span class="block text-xs text-muted-foreground">Next</span>
                 <span class="text-link underline underline-offset-4 hover:no-underline">{next.data.title}</span>
               </a>
