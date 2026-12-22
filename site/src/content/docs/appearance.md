@@ -1,6 +1,6 @@
 ---
 title: Make it yours
-description: Friendly, Tactile, Quiet or a theme of your own, light and dark, a colour tint, fonts, the sidebar, high contrast and reduced motion.
+description: Friendly, Tactile, Neutral or a theme of your own, light and dark, a colour tint, fonts, the sidebar, high contrast and reduced motion.
 order: 7
 ---
 
@@ -19,12 +19,12 @@ Looking for one setting? Press `Ctrl` + `K` and type its name, like *serif*, *da
 
 - Three **themes** that are ready to use. Each brings its own tint, which you can change:
   - *Friendly* (Periwinkle): a little colour on a plain page, a brand colour from your tint for the main buttons and the open note, pastel icons in the sidebar, corners that flow softly into the sides, a rounder font, and small characters, shapes with faces, in empty places and on the Overview.
-  - *Tactile* (Orange): like a well-made device. A light grey housing, with cards, menus and buttons on it as lighter keys and slabs, lit from above. Fields, the open note and switch tracks sit in wells, and what you chose lights a small dot in one signal colour: orange, or your tint's colour, or graphite with Neutral. A faint grain makes the housing look like real material.
-  - *Quiet* (Neutral): flat and plain with sharp corners, and colour only where you add it, like covers and tags.
+  - *Tactile* (Orange): like a well-made device. A light grey housing, with cards, menus and buttons on it as lighter keys and slabs, lit from above. Fields, the open note and switch tracks sit in wells, and what you chose lights a small dot in one signal colour: orange, or your tint's colour, or graphite with Grey. A faint grain makes the housing look like real material.
+  - *Neutral* (Grey): flat and plain with sharp corners, and colour only where you add it, like covers and tags.
 - **Your themes** are the ones you put together yourself, see below.
-- In notes and on boards, the theme shows in the details, without changing your text. In *Friendly*, sticky notes and Polaroids are taped down, frames are soft pastel fields with their name on a small label, and quotes, code and dividers take the brand colour. In *Tactile*, sticky notes and note cards are slabs, frames are wells with a small light that comes on while one is selected, and code sits in a shallow well. In *Quiet*, they stay flat with fine lines.
+- In notes and on boards, the theme shows in the details, without changing your text. In *Friendly*, sticky notes and Polaroids are taped down, frames are soft pastel fields with their name on a small label, and quotes, code and dividers take the brand colour. In *Tactile*, sticky notes and note cards are slabs, frames are wells with a small light that comes on while one is selected, and code sits in a shallow well. In *Neutral*, they stay flat with fine lines.
 - **Mode**: light, dark or as your system has it.
-- **Tint**: Orange, Rose, Sage, Sky, Periwinkle or Lavender. The main buttons and the chosen things take its colour; in Quiet the pages do too, soft in light mode and in tinted darks in dark mode. *Neutral* keeps everything grey, in every theme.
+- **Tint**: Orange, Rose, Sage, Sky, Periwinkle or Lavender. The main buttons and the chosen things take its colour; in Neutral the pages do too, soft in light mode and in tinted darks in dark mode. *Grey* keeps everything grey, in every theme.
 
 **Text**
 
@@ -41,11 +41,11 @@ The text size and the sidebar are the same in every theme: they stay as they are
 
 Under **Your themes**, choose **New theme** and nothing changes at first: it starts as the look you have, and a panel with its parts opens below. Mix them as you like; every change is saved in that theme. You can have several. Each is a card with a sample of its font, paper and buttons, and you switch between them and the ready-made themes with a click.
 
-- **Menu font**: Google Sans Flex, Geist, IBM Plex Sans, Source Serif or Geist Mono, a font whose letters are all equally wide. All of them come with Lodoc.
+- **Menu font**: Google Sans Flex, Geist, IBM Plex Sans, Source Serif, Geist Mono, whose letters are all equally wide, or Shantell Sans, which looks handwritten. All of them come with Lodoc.
 - **Font for notes**: the same as in the menus, or another one of these, for notes, cards and text on boards.
-- **Buttons and shapes**: Friendly's, Tactile's or Quiet's buttons, with the cards and fields that belong to them.
+- **Button style**: Friendly's, Tactile's or Neutral's buttons, with the cards and fields that belong to them. Their shape comes from **Corners**.
 - **Characters**: the small shapes with faces, with any buttons.
-- **Corners**: sharp, rounded or round, for cards, menus, fields and buttons alike. With *Friendly* buttons, *Rounded* corners flow softly into the sides (in browsers that can draw them, such as Chrome and Edge), and *Round* turns buttons, switches and the rows of the sidebar into pills.
+- **Corners**: the shape of cards, menus, fields and buttons alike, the same with every button style. *Sharp* is square. *Rounded* corners flow softly into the sides (in browsers that can draw them, such as Chrome and Edge). *Round* turns buttons, search and the rows of the sidebar into pills.
 - **Colour on**: where the tint shows: on the *Background* (the surfaces), on the *Accent* (the main buttons, focus rings and what is chosen), or on *Both* (shown once you pick a tint). The rest of the text keeps its own colour.
 - **Gradient**: a gentle wash of colour from the top, in your tint's colour. Not with Tactile buttons, as it would muddy their shadows, and not while high contrast is on.
 - **Texture**: behind the text, with its strength. *Grain* is fine, like matte plastic, and lies on the page and the sidebar. *Laid paper* has the ribs of writing paper, *Dot grid* and *Squared paper* are like in a notebook, and *Shapes* is a fine pattern in the colours of the little characters. Covers, cards, buttons, menus and boards stay plain.
