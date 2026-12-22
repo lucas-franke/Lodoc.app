@@ -2,7 +2,7 @@ import { createBoard } from '@/db/boards'
 import { db } from '@/db/db'
 import { createNote } from '@/db/notes'
 import type { StoredBlock } from '@/db/schema'
-import { p } from './blocks'
+import { p, todo } from './blocks'
 import { openGuideNote } from './guide'
 
 /** Longer titles and texts are cut here: the card on the About page is for a start, not for a whole book */
@@ -20,19 +20,23 @@ function paragraphs(text: string): StoredBlock[] {
 }
 
 /**
- * The About page's note card opens Lodoc with ?note=<title>&text=<text>, its "Start a board" with ?board and its
- * "Take the tour" with ?guide (the Getting started note). The note (or board) is made and opened in place of the
- * link, and the parameters are taken out of the URL (like ?journal), so a reload or Back doesn't make another one.
+ * The About page's note card opens Lodoc with ?note=<title>&text=<text>&task=<task>, and &done=on if the task is
+ * checked. ?board starts a board and ?guide opens the Getting started note: the page had links to them once, and saved
+ * ones still work. The note (or board) is made and opened in place of the link, and the parameters are taken out of the
+ * URL (like ?journal), so a reload or Back doesn't make another one.
  * An empty card just opens Lodoc. Returns whether the URL asked for anything.
  */
 export async function createFromUrl(): Promise<boolean> {
   const params = new URLSearchParams(location.search)
-  if (!params.has('note') && !params.has('text') && !params.has('board') && !params.has('guide')) return false
+  if (!['note', 'text', 'task', 'board', 'guide'].some((key) => params.has(key))) return false
   const board = params.has('board')
   const guide = params.has('guide')
-  const title = (params.get('note') ?? '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)
+  const line = (key: string) => (params.get(key) ?? '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)
+  const title = line('note')
+  const task = line('task')
   const content = paragraphs(params.get('text') ?? '')
-  for (const key of ['note', 'text', 'board', 'guide']) params.delete(key)
+  if (task) content.push(todo(task, params.has('done')))
+  for (const key of ['note', 'text', 'task', 'done', 'board', 'guide']) params.delete(key)
   const search = params.toString()
   const keep = (hash: string) => history.replaceState(null, '', location.pathname + (search ? `?${search}` : '') + hash)
   keep(location.hash)

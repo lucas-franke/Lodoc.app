@@ -143,8 +143,8 @@ type Option<T extends string> = {
 
 /**
  * A few short options in one bar, the chosen one filled; the fill slides to a new choice (not with reduced motion,
- * which index.css turns off everywhere). The options share the width evenly. On a phone the bar takes the full width
- * and the icons step aside. Where the words still don't fit side by side (a narrow screen with a large text size),
+ * which index.css turns off everywhere). The options share the width evenly, and it stays the same whichever is
+ * chosen. On a phone the bar takes the full width and the icons step aside. Where the words still don't fit side by side (a narrow screen with a large text size),
  * the options become a list of radio buttons instead, one under the other, their names whole: measured from the
  * words themselves, so it holds for any text size and width.
  */
@@ -241,8 +241,12 @@ export function Segmented<T extends string>({
               {o.icon}
             </span>
           )}
-          <span data-segment-name className="truncate">
+          <span data-segment-name className={cn('truncate', stacked && 'text-left')}>
             {o.name}
+            {/* Keeps room for the name as it is when chosen, a little bolder, so the bar doesn't grow with the choice */}
+            <span aria-hidden className="invisible block h-0 font-medium">
+              {o.name}
+            </span>
           </span>
         </ToggleGroupItem>
       ))}

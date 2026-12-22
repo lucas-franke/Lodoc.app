@@ -227,11 +227,11 @@ export type AppearanceSection = 'theme' | 'own' | keyof typeof SECTION_KEYS
 
 /**
  * One panel back to its defaults. Theme: the first theme with its own tint (own themes are kept).
- * The own theme: what the chosen buttons come with, but the tint stays, as it is set in the panel above.
+ * The own theme: what the chosen buttons come with, the tint included.
  */
 export function resetSection(a: Appearance, section: AppearanceSection): Appearance {
   if (section === 'theme') return withTheme(a, DEFAULT_APPEARANCE.style)
-  if (section === 'own') return changeLook(a, { ...styleOf(a.style).defaults, tint: a.tint })
+  if (section === 'own') return changeLook(a, styleOf(a.style).defaults)
   return { ...a, ...Object.fromEntries(SECTION_KEYS[section].map((k) => [k, DEFAULT_APPEARANCE[k]])) }
 }
 

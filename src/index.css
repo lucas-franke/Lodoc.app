@@ -1352,6 +1352,9 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
     background: var(--key-face);
     box-shadow: var(--raise-sm), 0 2px 5px color-mix(in oklch, black 18%, transparent);
   }
+  [data-slot='switch-thumb'][data-state='unchecked'] {
+    background: var(--knob-face);
+  }
   /* A slider: a thin groove, the handle a pill standing up from the housing with a line in the signal colour */
   [data-slot='slider'] {
     --slider-thumb: 2.75rem;
@@ -1368,7 +1371,7 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
     height: 1.375rem !important;
     border-color: transparent !important;
     border-radius: 9999px;
-    background: var(--key-face);
+    background: var(--knob-face);
     box-shadow: var(--raise-sm), 0 4px 10px -2px color-mix(in oklch, black 22%, transparent) !important;
   }
   [data-slot='slider-thumb']::after {

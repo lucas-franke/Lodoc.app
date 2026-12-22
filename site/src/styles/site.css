@@ -337,11 +337,11 @@ body {
   border: 1.5px solid var(--muted-foreground);
   border-radius: 4px;
 }
-.demo-check.is-done {
+.demo-check:is(.is-done, :checked) {
   border-color: transparent;
   background-color: color-mix(in oklch, var(--foreground) 75%, transparent);
 }
-.demo-check.is-done::before {
+.demo-check:is(.is-done, :checked)::before {
   content: '';
   width: 10px;
   height: 10px;
@@ -390,10 +390,10 @@ body {
   &.dark .demo-card {
     box-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 28px -16px oklch(0 0 0 / 0.7);
   }
-  .demo-check.is-done {
+  .demo-check:is(.is-done, :checked) {
     background-color: var(--brand);
   }
-  .demo-check.is-done::before {
+  .demo-check:is(.is-done, :checked)::before {
     background-color: var(--primary-foreground);
   }
 }
@@ -401,10 +401,10 @@ body {
 /* Tactile (index.css, elements.css), not with high contrast: the card a slab, the button a key in the signal colour,
    the open box a small well, the done one a key standing up in the signal colour */
 [data-look][data-style='tactile'] {
-  .demo-check.is-done {
+  .demo-check:is(.is-done, :checked) {
     background-color: var(--brand);
   }
-  .demo-check.is-done::before {
+  .demo-check:is(.is-done, :checked)::before {
     background-color: var(--primary-foreground);
   }
 }
@@ -417,12 +417,12 @@ body {
     background: var(--key-face-primary);
     box-shadow: var(--raise-sm);
   }
-  .demo-check:not(.is-done) {
+  .demo-check:not(.is-done, :checked) {
     border-color: color-mix(in oklch, var(--control-border) 55%, transparent);
     background-color: var(--muted);
     box-shadow: inset 0 1px 2px var(--tactile-well), inset 0 -1px 0 var(--tactile-hi), 0 1px 0 var(--tactile-hi);
   }
-  .demo-check.is-done {
+  .demo-check:is(.is-done, :checked) {
     border-color: transparent;
     background: var(--key-face-primary);
     box-shadow: var(--raise-sm);
@@ -583,12 +583,19 @@ body {
 .window-title:not(:empty) + .window-line {
   display: none;
 }
-/* The rest of the note makes room for what you write */
-.window-rest {
-  transition: opacity 0.2s ease;
+/* The task: a real checkbox, a little larger than in the demo, its words struck through once done */
+.window-task .demo-check {
+  width: 1.0625rem;
+  height: 1.0625rem;
 }
-.hero-window:has(textarea:not(:placeholder-shown)) .window-rest {
-  opacity: 0;
+.window-task .demo-check:checked::before {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.window-task:has(:checked) [name='task'] {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
 }
 
 /* The themes: a small segmented control */
@@ -684,11 +691,11 @@ body {
   box-shadow: 0 2px 4px oklch(0 0 0 / 0.06), 0 16px 36px -14px oklch(0 0 0 / 0.35);
 }
 
-/* The window's checklist as each theme draws it (the demo's rules above, for the page's own theme) */
-:root:is([data-style='friendly'], [data-style='tactile']) .hero-window .demo-check.is-done {
+/* The window's checkbox as each theme draws it (the demo's rules above, for the page's own theme) */
+:root:is([data-style='friendly'], [data-style='tactile']) .hero-window .demo-check:is(.is-done, :checked) {
   background-color: var(--brand);
 }
-:root:is([data-style='friendly'], [data-style='tactile']) .hero-window .demo-check.is-done::before {
+:root:is([data-style='friendly'], [data-style='tactile']) .hero-window .demo-check:is(.is-done, :checked)::before {
   background-color: var(--primary-foreground);
 }
 
@@ -727,12 +734,12 @@ body {
     background: var(--muted);
     box-shadow: var(--press);
   }
-  .demo-check:not(.is-done) {
+  .demo-check:not(.is-done, :checked) {
     border-color: color-mix(in oklch, var(--control-border) 55%, transparent);
     background-color: var(--muted);
     box-shadow: inset 0 1px 2px var(--tactile-well), inset 0 -1px 0 var(--tactile-hi), 0 1px 0 var(--tactile-hi);
   }
-  .hero-window .demo-check.is-done {
+  .hero-window .demo-check:is(.is-done, :checked) {
     border-color: transparent;
     background: var(--key-face-primary);
     box-shadow: var(--raise-sm);
@@ -790,6 +797,6 @@ body {
     border-radius: 1px;
   }
 }
-:root[data-motion='reduce'] :is(.tint-dot .buddy, .tint-chevron, .window-rest, .hero-window) {
+:root[data-motion='reduce'] :is(.tint-dot .buddy, .tint-chevron, .hero-window) {
   transition: none;
 }
