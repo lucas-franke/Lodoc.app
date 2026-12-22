@@ -1,0 +1,131 @@
+---
+// Lodoc in a small window, drawn with the page's own tokens, so it shows the picked theme, tint and mode at once
+// (ThemePicker.astro, right below it). What isn't yours to read is a line instead of words; the note in it is real: a
+// title and a few lines, opened in Lodoc (the app reads ?note= and ?text=, src/lib/new-from-url.ts). A plain form, so it
+// works without scripts too; an empty note just opens Lodoc. Nothing is focused on its own, so no keyboard pops up on a
+// phone. The window keeps its size while you write: long text scrolls inside it. It is the one place on the website that
+// shows the theme's texture (src/styles/textures.css: Tactile's grain).
+import { __iconData as arrow } from 'lucide-react/dist/esm/icons/arrow-right.mjs'
+import { __iconData as dots } from 'lucide-react/dist/esm/icons/ellipsis.mjs'
+import { __iconData as note } from 'lucide-react/dist/esm/icons/file-text.mjs'
+import { __iconData as folder } from 'lucide-react/dist/esm/icons/folder.mjs'
+import { __iconData as folderOpen } from 'lucide-react/dist/esm/icons/folder-open.mjs'
+import { __iconData as history } from 'lucide-react/dist/esm/icons/rotate-ccw-clock.mjs'
+import { __iconData as board } from 'lucide-react/dist/esm/icons/layout-dashboard.mjs'
+import { __iconData as overview } from 'lucide-react/dist/esm/icons/layout-grid.mjs'
+import { __iconData as panel } from 'lucide-react/dist/esm/icons/panel-left-close.mjs'
+import { __iconData as search } from 'lucide-react/dist/esm/icons/search.mjs'
+import { __iconData as settings } from 'lucide-react/dist/esm/icons/settings.mjs'
+import { __iconData as pen } from 'lucide-react/dist/esm/icons/square-pen.mjs'
+import { __iconData as star } from 'lucide-react/dist/esm/icons/star.mjs'
+import Icon from './Icon.astro'
+
+/** The sidebar's rows, with the app's colours for the icons in Friendly; `line` is how long the name is */
+const rows = [
+  { icon: overview, color: 'friendly:text-sky', line: 'w-14' },
+  { icon: history, color: 'friendly:text-mint', line: 'w-12' },
+  { heading: true, line: 'w-9' },
+  { icon: folderOpen, color: 'friendly:text-butter', line: 'w-10' },
+  { icon: note, current: true, indent: true, line: 'w-12' },
+  { icon: board, color: 'friendly:text-lilac', indent: true, line: 'w-16' },
+  { icon: note, indent: true, line: 'w-12' },
+  { icon: folder, color: 'friendly:text-butter', line: 'w-8' },
+  { icon: folder, color: 'friendly:text-butter', line: 'w-14' },
+]
+const rest = [
+  { done: true, line: 'w-2/5' },
+  { done: false, line: 'w-3/5' },
+  { done: false, line: 'w-1/2' },
+]
+---
+
+<form action={import.meta.env.BASE_URL} method="get" data-start-card data-texture-surface class="hero-window page-unscaled relative flex h-[23rem] w-full overflow-hidden border bg-background text-left sm:h-[27rem] xl:h-[30rem]">
+  <div aria-hidden="true" data-texture-surface="sidebar" class="window-sidebar relative hidden w-[31%] shrink-0 flex-col gap-0.5 border-r bg-sidebar p-2 text-muted-foreground select-none sm:flex">
+    <div class="flex h-8 items-center justify-between px-1.5 text-foreground"><Icon icon={panel} class="size-4" /><Icon icon={pen} class="size-4" /></div>
+    <div class="window-search mb-1.5 flex h-8 items-center gap-2 border px-2"><Icon icon={search} class="size-3.5" /><span class="window-line w-10"></span></div>
+    {
+      rows.map((r) =>
+        r.icon ? (
+          <div class:list={['flex h-8 min-w-0 items-center gap-2 px-2', r.indent && 'ml-3', r.current && 'window-current']}>
+            <Icon icon={r.icon} class={`size-3.5 shrink-0 ${r.color ?? ''}`} />
+            {/* The open note: your title, once it has one */}
+            {r.current && <span data-window-title class="window-title truncate text-xs font-medium" />}
+            <span class={`window-line ${r.line}`} />
+          </div>
+        ) : (
+          <div class="flex h-7 items-end px-2 pb-2"><span class={`window-line opacity-60 ${r.line}`} /></div>
+        ),
+      )
+    }
+    <div class="mt-auto flex h-8 items-center gap-2 px-2"><Icon icon={settings} class="size-3.5 friendly:text-lilac" /><span class="window-line w-12"></span></div>
+  </div>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <div aria-hidden="true" class="flex h-11 shrink-0 items-center gap-2 px-4 text-muted-foreground sm:px-6">
+      <span class="window-line w-8"></span><span class="text-xs">›</span><span class="window-line w-14"></span>
+      <Icon icon={star} class="ml-auto size-4" /><Icon icon={dots} class="size-4" />
+    </div>
+    <div class="px-5 pt-3 sm:px-7 sm:pt-5">
+      <label for="start-title" class="sr-only">Title of a new note</label>
+      <input
+        id="start-title"
+        name="note"
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        enterkeyhint="next"
+        placeholder="Title"
+        class="block w-full bg-transparent font-page text-3xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
+      />
+    </div>
+    <div class="relative mt-2 min-h-0 flex-1">
+      <label for="start-text" class="sr-only">A few lines to start the note with</label>
+      <textarea
+        id="start-text"
+        name="text"
+        maxlength="4000"
+        placeholder="Write a few lines…"
+        class="absolute inset-0 size-full resize-none bg-transparent px-5 text-base leading-relaxed outline-none placeholder:text-muted-foreground sm:px-7"
+      ></textarea>
+      {/* The rest of the note, until you write your own */}
+      <div aria-hidden="true" class="window-rest pointer-events-none absolute inset-x-5 top-12 flex flex-col gap-3.5 sm:inset-x-7">
+        {rest.map((r) => <span class="flex items-center gap-2.5"><span class:list={['demo-check', r.done && 'is-done']} /><span class:list={['window-line h-2!', r.line, r.done && 'opacity-60']} /></span>)}
+      </div>
+    </div>
+    <div class="flex shrink-0 justify-end p-3 sm:p-4">
+      <button
+        type="submit"
+        class="site-button inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/60 max-sm:w-full"
+      >
+        Open in Lodoc <Icon icon={arrow} class="arrow-nudge size-4" />
+      </button>
+    </div>
+  </div>
+</form>
+
+<script>
+  // Enter in the title goes on to the text (instead of sending a note with only a title), and Ctrl+Enter (⌘+Enter on a
+  // Mac) opens it in Lodoc from either field, for those who expect it (it isn't shown, to keep the window simple). Tab
+  // leaves it as usual.
+  const form = document.querySelector<HTMLFormElement>('[data-start-card]')
+  if (form) {
+    const title = form.querySelector<HTMLInputElement>('input[name="note"]')!
+    const text = form.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
+    const row = form.querySelector<HTMLElement>('[data-window-title]')!
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+    form.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return
+      if (mac ? e.metaKey : e.ctrlKey) {
+        e.preventDefault()
+        form.requestSubmit()
+      } else if (e.target === title) {
+        e.preventDefault()
+        text.focus()
+      }
+    })
+    // The title in the sidebar too; after Back or a reload the browser may have filled it in again
+    const name = () => (row.textContent = title.value.trim())
+    title.addEventListener('input', name)
+    window.addEventListener('pageshow', name)
+    name()
+  }
+</script>

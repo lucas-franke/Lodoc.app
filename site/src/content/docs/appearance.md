@@ -1,15 +1,15 @@
 ---
 title: Make it yours
-description: Friendly, Tactile or Quiet, light and dark, a colour tint, fonts, textures, the sidebar, high contrast and reduced motion.
+description: Friendly, Tactile, Quiet or a theme of your own, light and dark, a colour tint, fonts, the sidebar, high contrast and reduced motion.
 order: 7
 ---
 
-**Settings** at the bottom of the sidebar (or `Ctrl` + `,`) opens the Settings page, with its sections in a list beside it. **Appearance** holds the whole look: the theme, the size of the text, the background behind your pages and the interface. Each setting is one row with its choices beside it, and every change shows right away in the app around it, so you can try combinations as you go. Each group has a **Reset** while it differs from the start, and at the end **Randomize** picks a look for you and **Reset all** goes back to the start, each with **Undo** beside it. **Back to …** above the page (or `Esc`) returns to where you were.
+**Settings** at the bottom of the sidebar (or `Ctrl` + `,`) opens the Settings page, with its sections in a list beside it. **Appearance** holds the whole look: pick a theme, light or dark and a tint, and you are done. The size of the text, the font and the sidebar are below. Every change shows right away in the app around it. Each group has a **Reset** while it differs from the start, and **Reset all** at the end goes back to the start, with **Undo** beside it. **Back to …** above the page (or `Esc`) returns to where you were.
 
-Looking for one setting? Press `Ctrl` + `K` and type its name, like *serif*, *dark* or *text size*: Settings opens right at it.
+Looking for one setting? Press `Ctrl` + `K` and type its name, like *serif*, *dark* or *text size*: Settings opens right at it. A setting that only your own themes have says so in the list.
 
 <figure class="shot">
-  <img src="../img/appearance-light.jpg" class="dark:hidden" alt="The Settings page on Appearance, with the sections beside it and a sage tint" width="1280" height="800" loading="lazy" />
+  <img src="../img/appearance-light.jpg" class="dark:hidden" alt="The Settings page on Appearance, with the ready-made themes, two own ones, the mode and a sage tint" width="1280" height="800" loading="lazy" />
   <img src="../img/appearance-dark.jpg" class="hidden dark:block" alt="" width="1280" height="800" loading="lazy" />
 </figure>
 
@@ -17,34 +17,50 @@ Looking for one setting? Press `Ctrl` + `K` and type its name, like *serif*, *da
 
 **Theme**
 
-- **Style**: Lodoc's character: shapes, depth and small touches. Each style brings its own tint and corners, so it starts as the look it was made to be. Change them as you like afterwards; switching to another style brings that style's own again.
-  - *Friendly* (Periwinkle, round corners): a little colour, a brand colour from your tint for the main buttons and the open note, pastel icons in the sidebar, pill-shaped buttons, a rounder font, and small shapes with faces in empty places and on the Overview.
-  - *Tactile* (Orange, rounded corners): like a well-made device. A light grey housing, with cards, menus and buttons on it as lighter keys and slabs, lit from above. Fields, the open note and switch tracks sit in wells, and what you chose lights a small dot. One signal colour: orange with its own Orange, your tint's colour with another tint, graphite with Neutral. It leaves out the Gradient, which would muddy the shadows.
-  - *Quiet* (Neutral, rounded corners): greys only, with colour only where you add it, like covers and tags.
-  - In notes and on boards, the style shows in the details, without changing your text. In *Friendly*, sticky notes and Polaroids are taped down, frames are soft pastel fields with their name on a pill, and quotes, code and dividers take the brand colour. In *Tactile*, sticky notes and note cards are slabs, frames are wells with a small light that comes on while one is selected, and code sits in a shallow well. In *Quiet*, they stay flat with fine lines.
-- **Light, dark or system**.
-- **Tint**: Orange, Rose, Sage, Sky, Periwinkle or Lavender, soft in light mode and in tinted darks in dark mode. In Friendly and Tactile the buttons and the chosen things take its colour. *Neutral* keeps everything grey, in every style.
-- **Colour on**: where the tint shows: on the *Background* (the surfaces), on the *Accent* (the main buttons, focus rings and what is chosen), or on *Both* (shown once you pick a tint). The rest of the text keeps its own colour. With *Background* alone, Friendly and Tactile use their own neutral accent.
+- Three **themes** that are ready to use. Each brings its own tint, which you can change:
+  - *Friendly* (Periwinkle): a little colour on a plain page, a brand colour from your tint for the main buttons and the open note, pastel icons in the sidebar, corners that flow softly into the sides, a rounder font, and small characters, shapes with faces, in empty places and on the Overview.
+  - *Tactile* (Orange): like a well-made device. A light grey housing, with cards, menus and buttons on it as lighter keys and slabs, lit from above. Fields, the open note and switch tracks sit in wells, and what you chose lights a small dot in one signal colour: orange, or your tint's colour, or graphite with Neutral. A faint grain makes the housing look like real material.
+  - *Quiet* (Neutral): flat and plain with sharp corners, and colour only where you add it, like covers and tags.
+- **Your themes** are the ones you put together yourself, see below.
+- In notes and on boards, the theme shows in the details, without changing your text. In *Friendly*, sticky notes and Polaroids are taped down, frames are soft pastel fields with their name on a small label, and quotes, code and dividers take the brand colour. In *Tactile*, sticky notes and note cards are slabs, frames are wells with a small light that comes on while one is selected, and code sits in a shallow well. In *Quiet*, they stay flat with fine lines.
+- **Mode**: light, dark or as your system has it.
+- **Tint**: Orange, Rose, Sage, Sky, Periwinkle or Lavender. The main buttons and the chosen things take its colour; in Quiet the pages do too, soft in light mode and in tinted darks in dark mode. *Neutral* keeps everything grey, in every theme.
 
 **Text**
 
 - **Size**: small, default, large or larger. It scales all of Lodoc, menus, sidebar and buttons as well as notes and boards, like zooming the page, so it is also there for reading comfort.
-- **Font for notes**: sans serif or serif, for notes, cards and text on boards. Both come with Lodoc, so nothing is loaded from the internet.
+- **Font for notes**: sans serif or serif, for notes, cards and text on boards. Both come with Lodoc, so nothing is loaded from the internet. Your own themes have their fonts in their own panel.
 
-**Background**
-
-- **Gradient**: a gentle wash of colour from the top, in your tint's colour (not shown while high contrast is on).
-- **Texture**: *Paper*, *Laid paper* or a *Dot grid* behind the text, with its strength. In the Friendly style there is *Shapes* too: a fine pattern of tiny shapes in the colours of Lodoc's little characters. Covers, cards and buttons on it stay plain.
-
-**Interface**
+**Layout**
 
 - **Sidebar**: connected, or floating with a little space around it, on wide screens.
-- **Corners**: sharp, rounded or round.
-- **Grain**: a fine grain on the sidebar, menus and panels.
+
+The text size and the sidebar are the same in every theme: they stay as they are when you choose another one.
+
+## Your own themes
+
+Under **Your themes**, choose **New theme** and nothing changes at first: it starts as the look you have, and a panel with its parts opens below. Mix them as you like; every change is saved in that theme. You can have several. Each is a card with a sample of its font, paper and buttons, and you switch between them and the ready-made themes with a click.
+
+- **Menu font**: Google Sans Flex, Geist, IBM Plex Sans, Source Serif or Geist Mono, a font whose letters are all equally wide. All of them come with Lodoc.
+- **Font for notes**: the same as in the menus, or another one of these, for notes, cards and text on boards.
+- **Buttons and shapes**: Friendly's, Tactile's or Quiet's buttons, with the cards and fields that belong to them.
+- **Characters**: the small shapes with faces, with any buttons.
+- **Corners**: sharp, rounded or round, for cards, menus, fields and buttons alike. With *Friendly* buttons, *Rounded* corners flow softly into the sides (in browsers that can draw them, such as Chrome and Edge), and *Round* turns buttons, switches and the rows of the sidebar into pills.
+- **Colour on**: where the tint shows: on the *Background* (the surfaces), on the *Accent* (the main buttons, focus rings and what is chosen), or on *Both* (shown once you pick a tint). The rest of the text keeps its own colour.
+- **Gradient**: a gentle wash of colour from the top, in your tint's colour. Not with Tactile buttons, as it would muddy their shadows, and not while high contrast is on.
+- **Texture**: behind the text, with its strength. *Grain* is fine, like matte plastic, and lies on the page and the sidebar. *Laid paper* has the ribs of writing paper, *Dot grid* and *Squared paper* are like in a notebook, and *Shapes* is a fine pattern in the colours of the little characters. Covers, cards, buttons, menus and boards stay plain.
+
+**Randomize** at the top of the panel mixes a theme for you, with **Undo** beside it. **Reset** goes back to what the chosen buttons come with. The **⋯** menu beside them has the rest: **Rename**, **Duplicate**, **Copy link** and **Delete**, which you can take back with **Undo** in the message.
+
+### Share a theme
+
+**Copy link** in the **⋯** menu (**Share…** on a phone) gives you a link to send. Whoever opens it sees the theme first, and it is only added when they choose **Add to my themes**. After that it is theirs: later changes to yours don't reach it.
+
+The whole theme is in the link itself, so nothing is uploaded. It holds the name, the tint and everything in the theme's panel, but not your text size, sidebar, light or dark mode, or anything from your notes.
 
 ## On this website
 
-The docs, What's new and the About page always appear in the Friendly style, whatever look you choose. They follow your **Contrast** and **Motion** settings, though. The button next to **Open app** switches between light, dark and your system's setting, the same setting as in the app. The About page shows all three styles in a small preview.
+At the top of the [About page](../../about/) you can try the three themes, and with the dot next to them the tints: the whole website, these docs included, changes along and stays that way. If you haven't used Lodoc in this browser yet, it starts with the theme you picked there. If you have, its look stays as it is. The website follows your **Contrast** and **Motion** settings too. The button next to **Open app** switches between light, dark and your system's setting, the same setting as in the app.
 
 The [components page](../../components/) has the same options under **Appearance**. What you choose there applies to Lodoc.
 
@@ -52,7 +68,7 @@ The [components page](../../components/) has the same options under **Appearance
 
 **Accessibility** in Settings has these two. Both follow your system at first, and you can turn them on or off for Lodoc. You can also switch them from the command palette. Larger text is under **Appearance › Text › Size**: it scales all of Lodoc.
 
-- **Contrast**: high contrast makes text darker (or brighter, in dark mode), lines clearer and focus outlines bolder. In the Tactile style it brings back clear lines in place of the soft shadows. Textures get softer and the gradient goes, so nothing competes with the text.
+- **Contrast**: high contrast makes text darker (or brighter, in dark mode), lines clearer and focus outlines bolder. In the Tactile theme it brings back clear lines in place of the soft shadows. Textures get softer and the gradient goes, so nothing competes with the text.
 - **Motion**: reduced motion turns off animations, like boards gliding when you zoom or tidy up, and the small joys. Things simply change at once. *Full* keeps them, even if your system asks for less.
 
-Your look is saved in this browser and included in backups. Randomize leaves text size, contrast and motion as they are, and **Reset all** leaves contrast and motion. Merging a backup keeps your own look, and only *Replace* takes over the one in the file.
+Your look is saved in this browser and included in backups. **Reset all** leaves contrast and motion as they are, and keeps your own themes. Merging a backup keeps your own look, and only *Replace* takes over the one in the file.

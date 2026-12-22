@@ -5,8 +5,11 @@
 @import "@fontsource-variable/google-sans-flex/rond.css";
 /* Tactile's font (tokens.css) */
 @import "@fontsource-variable/ibm-plex-sans";
+/* The serif some mixes in the appearance demo have for notes; loaded only when one does */
+@import "@fontsource-variable/source-serif-4";
 /* The app's colors, fonts and corners, so the site looks like Lodoc */
 @import "../../../src/styles/tokens.css";
+@import "../../../src/styles/corners.css";
 /* Buddies at play, as in the app */
 @import "../../../src/styles/buddies.css";
 /* The page textures, for the appearance demo */
@@ -18,6 +21,8 @@
   /* Links: blue and underlined, so they stand out from text by more than colour (WCAG 1.4.1); 4.5:1 or more on
      the page and on cards in both modes */
   --link: oklch(0.5 0.2 262);
+  /* The quiet touch of colour in icons: the theme's own (Friendly has chips instead, about/index.astro) */
+  --joy: var(--brand);
   color-scheme: light;
 }
 :root.dark {
@@ -95,6 +100,10 @@ body {
   font-size: var(--page-text-size, 1rem);
   line-height: 1.7;
 }
+/* Lines of text stay short enough to read; pictures and tables take the whole width */
+.prose-lodoc > :is(p, ul, ol, h1, h2, h3, blockquote) {
+  max-width: 70ch;
+}
 .prose-lodoc h2 {
   margin: 2.5rem 0 0.75rem;
   font-size: 1.375em;
@@ -155,6 +164,15 @@ body {
   color: var(--muted-foreground);
 }
 
+/* Wide screens: two changes side by side */
+@media (min-width: 64rem) {
+  .changelog-entry > ul {
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 2.75rem;
+  }
+}
+
 /* Screenshots in the docs: a light and a dark one, the one for the current theme is shown */
 .shot {
   margin: 1.75rem 0;
@@ -168,13 +186,13 @@ body {
 }
 /* The About page's screenshots, each on a quiet surface of its own, in the muted color of your tint (grey without
    one), fading toward the page. The picture sits on the surface's lower edge, cut off like a window seen through a
-   frame (the hero's only on wider screens: on a phone it shows whole). */
+   frame. */
 .stage {
   background: linear-gradient(to bottom, var(--muted), color-mix(in oklch, var(--muted) 35%, var(--background)));
   border: 1px solid var(--border);
   overflow: hidden;
   /* Round, but not so round that the corners cut into the picture */
-  border-radius: min(var(--radius-2xl), 1.5rem);
+  border-radius: min(var(--radius-2xl), 2.25rem);
 }
 .stage .shot {
   margin: 0 auto;
@@ -186,15 +204,33 @@ body {
   object-fit: cover;
   object-position: top;
 }
-@media (min-width: 48rem) {
-  .hero-shot img {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-    border-bottom: 0;
-    aspect-ratio: 1280 / 720;
-    object-fit: cover;
-    object-position: top;
+/* A window cut out with its own corners and shadow, floating on the surface */
+.shot.shot-float img {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Phones: larger than the surface, cut off at its right edge, so the words stay readable */
+@media (max-width: 39.99rem) {
+  .shot.shot-float img {
+    width: 150%;
+    max-width: none;
   }
+}
+/* A key on the keyboard, in a sentence */
+.key {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--control-border);
+  border-bottom-width: 2px;
+  border-radius: 0.35rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.85em;
+  text-align: center;
 }
 /* Friendly: every stage the same quiet surface, grey with a breath of the brand colour, fading toward the page, no
    border; the screenshots are colourful enough */
@@ -209,7 +245,8 @@ body {
   color: var(--primary-foreground);
 }
 :root[data-style='friendly'] .cta .cta-text {
-  color: color-mix(in oklch, var(--primary-foreground) 85%, var(--brand));
+  /* As bright as the heading: any softer is under 4.5:1 with some tints */
+  color: var(--primary-foreground);
 }
 :root[data-style='friendly'] .cta .cta-button {
   background: var(--primary-foreground);
@@ -246,13 +283,19 @@ body {
   aspect-ratio: 390 / 600;
 }
 
-/* The appearance demo on the About page (components/AppearanceDemo.astro): one note on a surface, both in the chosen
-   style. Their colours and fonts come from the app's rules for [data-look] (tokens.css). The app draws these parts in
+/* The demo's note grows with its place */
+@media (min-width: 64rem) {
+  .demo-card {
+    zoom: 1.3;
+  }
+}
+/* The appearance demo on the About page (components/AppearanceDemo.astro): one note on a surface, both in a custom
+   theme. Their colours and fonts come from the app's rules for [data-look] (tokens.css). The app draws these parts in
    index.css and styles/elements.css, for the whole page only (:root[data-style]); their rules are mirrored here for
    the demo's own [data-look]. Keep the two in step. */
-.demo-view {
-  /* The style's own sans for the note's text, worked out here (the page's --page-font is the website's) */
-  --page-font: var(--ui-font);
+/* A mix has corners of its own, as the app's <html> does (corners.css) */
+[data-look] {
+  --radius: calc(var(--corner) * var(--corner-scale));
 }
 .demo-view,
 .demo-view :is(.demo-card, .demo-button, .demo-check) {
@@ -261,9 +304,16 @@ body {
 .demo-title {
   letter-spacing: -0.025em;
 }
-/* The texture under the note at about the app's own scale (the settings' small samples are finer) */
+/* The texture under the note at about the app's own scale (the settings' small samples are finer), and its strength,
+   not the page's (Tactile's is faint) */
+.demo-view [data-texture-sample] {
+  --texture-strength: 1;
+}
 .demo-view [data-texture-sample='dots'] {
   --texture-size: 16px 16px;
+}
+.demo-view [data-texture-sample='squared'] {
+  --texture-size: 20px 20px;
 }
 .demo-view [data-texture-sample='shapes'] {
   --texture-size: 280px;
@@ -303,9 +353,18 @@ body {
 .demo-buddy {
   display: none;
 }
+[data-look][data-characters='true'] .demo-buddy {
+  display: block;
+}
+.demo-button {
+  border-radius: var(--radius);
+}
+.demo-cover {
+  border-radius: calc(var(--radius) * 0.8);
+}
 
-/* Friendly (index.css, elements.css): round headings, a round card on a soft shadow in the brand's hue, a pill for the
-   button, a done box in the brand colour, the buddy */
+/* Friendly (index.css, elements.css): round headings, a card on a soft shadow in the brand's hue, squircle corners
+   where the browser draws them, a done box in the brand colour, the buddy */
 [data-look][data-style='friendly'] {
   .demo-title {
     font-variation-settings: 'ROND' 100;
@@ -318,7 +377,7 @@ body {
   &.dark .demo-card {
     box-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 28px -16px oklch(0 0 0 / 0.7);
   }
-  .demo-button {
+  &[data-corners='round'] .demo-button {
     border-radius: 9999px;
   }
   .demo-check {
@@ -329,9 +388,6 @@ body {
   }
   .demo-check.is-done::before {
     background-color: var(--primary-foreground);
-  }
-  .demo-buddy {
-    display: block;
   }
 }
 
@@ -366,11 +422,7 @@ body {
   }
 }
 
-/* The style switch's fill glides to the chosen style, like the segmented controls in the app */
-.style-switch-fill {
-  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1);
-}
-:root[data-motion='reduce'] :is(.demo-view, .demo-view *, .style-switch-fill) {
+:root[data-motion='reduce'] :is(.demo-view, .demo-view *) {
   transition: none;
 }
 
@@ -393,20 +445,339 @@ body {
   translate: 0 12px;
 }
 
-/* The About page's note card (about/index.astro): a soft edge in the brand colour while you write in it; its text
-   grows with what you write, up to about eight lines */
-.start-card {
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+/* ── The website in Tactile and Quiet ─────────────────────────────────────────────────────────────────────────────
+   Friendly is the default (above). The other two are picked on the About page (components/ThemePicker.astro); their
+   colours, fonts and corners come from tokens.css as in the app, the rest of their character is here. */
+
+/* A new theme fades in over the old one (scripts/look.ts) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
 }
-.start-card:focus-within {
-  border-color: color-mix(in oklch, var(--brand) 55%, var(--border));
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--brand) 18%, transparent), 0 10px 30px -12px color-mix(in oklch, var(--foreground) 22%, transparent);
+
+/* The screenshots: only the one in the page's theme and mode (components/Shot.astro). Hidden lazy pictures aren't loaded */
+[data-shot] {
+  display: none;
+  background: var(--muted);
 }
-:root[data-motion='reduce'] .start-card {
+:root[data-style='friendly']:not(.dark) [data-shot='friendly-light'],
+:root[data-style='friendly'].dark [data-shot='friendly-dark'],
+:root[data-style='tactile']:not(.dark) [data-shot='tactile-light'],
+:root[data-style='tactile'].dark [data-shot='tactile-dark'],
+:root[data-style='quiet']:not(.dark) [data-shot='quiet-light'],
+:root[data-style='quiet'].dark [data-shot='quiet-dark'] {
+  display: block;
+}
+
+/* The closing block: Friendly's is filled with the brand colour (above), in the others it is a card like the rest */
+:root:not([data-style='friendly']) .cta {
+  border: 1px solid var(--border);
+  border-radius: min(var(--radius-2xl), 1.5rem);
+  background: var(--card);
+  padding: 3.5rem 1.5rem;
+}
+
+/* Tactile, not with high contrast: the screenshots' stages are shallow wells, cards and menus slabs, buttons keys that
+   go down while held */
+:root[data-style='tactile']:not([data-contrast='high']) {
+  .stage {
+    border-color: transparent;
+    background: var(--muted);
+    box-shadow: var(--press-soft);
+  }
+  .border.bg-card,
+  .border.bg-popover,
+  .cta {
+    border-color: transparent;
+    box-shadow: var(--raise);
+  }
+  header > div {
+    border-color: transparent;
+    background-color: color-mix(in oklch, var(--card) 92%, transparent);
+    box-shadow: var(--raise);
+  }
+  .shot:not(.shot-float) img {
+    border-color: transparent;
+    box-shadow: var(--raise);
+  }
+  .site-button {
+    border-radius: 9999px;
+    box-shadow: var(--raise-sm);
+  }
+  .site-button:not(.site-button-plain) {
+    background-image: var(--key-face-primary);
+  }
+  .site-button:not(.site-button-plain):hover {
+    filter: brightness(1.04);
+  }
+  .site-button-plain {
+    background-image: var(--key-face);
+  }
+  .site-button:active {
+    box-shadow: var(--press);
+  }
+}
+
+/* Quiet: flat, the lines do the work */
+:root[data-style='quiet'] {
+  .stage {
+    background: var(--muted);
+  }
+  .shot img {
+    box-shadow: none;
+  }
+}
+
+/* ── The hero (about/index.astro): Lodoc in a small window (components/HeroWindow.astro) with its theme right below it
+   (components/ThemePicker.astro), on one surface ───────────────────────────────────────────────────────────────── */
+.hero-stage {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: min(calc(var(--radius) * 2), 2.5rem);
+  background: var(--muted);
+}
+@media (min-width: 40rem) {
+  .hero-stage {
+    padding: 1.25rem;
+  }
+}
+.hero-window {
+  border-radius: calc(var(--radius) * 1.2);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.06), 0 14px 32px -18px oklch(0 0 0 / 0.3);
+  transition: border-color 0.2s ease;
+}
+/* While you write in it: its edge in the theme's colour */
+.hero-window:has(:is(input, textarea):focus) {
+  border-color: var(--brand);
+}
+/* A name or a line of text, without the words */
+.window-line,
+.tint-dot .buddy {
+  corner-shape: round;
+}
+.window-line {
+  display: block;
+  height: 0.375rem;
+  max-width: 100%;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--foreground) 16%, transparent);
+}
+.window-search,
+.window-current {
+  border-radius: calc(var(--radius) * 0.7);
+}
+.window-current {
+  background: var(--sidebar-accent);
+  color: var(--foreground);
+}
+.window-current .window-line {
+  background: color-mix(in oklch, currentColor 45%, transparent);
+}
+.window-title:empty,
+.window-title:not(:empty) + .window-line {
+  display: none;
+}
+/* The rest of the note makes room for what you write */
+.window-rest {
+  transition: opacity 0.2s ease;
+}
+.hero-window:has(textarea:not(:placeholder-shown)) .window-rest {
+  opacity: 0;
+}
+
+/* The themes: a small segmented control */
+.theme-toggle {
+  padding: 0.1875rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.theme-option {
+  display: inline-flex;
+  height: 2.375rem;
+  align-items: center;
+  padding-inline: 0.875rem;
+  border-radius: calc(var(--radius) - 0.1875rem);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  outline: none;
+  cursor: pointer;
+}
+.theme-option:hover {
+  color: var(--foreground);
+}
+.theme-option[aria-checked='true'] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.theme-option:focus-visible,
+.tint-dot:focus-visible .buddy {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The tints: dots in the swatch colours of the app's Settings. The chosen one has a ring; in Friendly it has a face too,
+   another one for each tint, in Tactile it sits in a raised collar */
+.tint-dot {
+  display: flex;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  cursor: pointer;
+}
+.tint-dot .buddy {
+  --swatch: var(--swatch-light);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  transition: transform 0.2s ease;
+}
+:root.dark .tint-dot .buddy {
+  --swatch: var(--swatch-dark);
+}
+.tint-dot .buddy > g {
+  display: none;
+}
+.tint-dot:hover .buddy {
+  transform: scale(1.08);
+}
+.tint-dot[aria-checked='true'] .buddy {
+  box-shadow: 0 0 0 2px var(--popover), 0 0 0 4px var(--foreground);
+  transform: scale(0.9);
+}
+:root[data-style='friendly'] .tint-dot:is([aria-checked='true'], .tint-more) .buddy {
+  /* Light in dark mode too, so the face shows */
+  --swatch: var(--swatch-light);
+}
+:root[data-style='friendly'] .tint-dot:is([aria-checked='true'], .tint-more) .buddy > g {
+  display: inline;
+}
+.tint-more {
+  width: auto;
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+  color: var(--muted-foreground);
+}
+.tint-more:hover {
+  color: var(--foreground);
+}
+.tint-chevron {
+  transition: transform 0.2s ease;
+}
+.tint-more[aria-expanded='true'] .tint-chevron {
+  transform: rotate(180deg);
+}
+.tint-panel {
+  border-radius: min(calc(var(--radius) * 1.4), 1.75rem);
+  box-shadow: 0 2px 4px oklch(0 0 0 / 0.06), 0 16px 36px -14px oklch(0 0 0 / 0.35);
+}
+
+/* The window's checklist as each theme draws it (the demo's rules above, for the page's own theme) */
+:root:is([data-style='friendly'], [data-style='tactile']) .hero-window .demo-check.is-done {
+  background-color: var(--brand);
+}
+:root:is([data-style='friendly'], [data-style='tactile']) .hero-window .demo-check.is-done::before {
+  background-color: var(--primary-foreground);
+}
+
+:root[data-style='friendly'] {
+  .hero-stage {
+    border-color: transparent;
+    background: color-mix(in oklch, var(--brand) 9%, var(--muted));
+  }
+  .window-current {
+    background: var(--brand-container);
+    color: var(--on-brand-container);
+  }
+  .theme-option[aria-checked='true'] {
+    background: var(--brand-container);
+    color: var(--on-brand-container);
+    box-shadow: inset 0 0 0 1.5px var(--brand);
+  }
+}
+
+:root[data-style='tactile']:not([data-contrast='high']) {
+  .hero-stage {
+    border-color: transparent;
+    background: var(--muted);
+    box-shadow: var(--press-soft);
+  }
+  .hero-window {
+    border-color: transparent;
+    box-shadow: var(--raise-lg);
+  }
+  .hero-window:has(:is(input, textarea):focus) {
+    box-shadow: 0 0 0 2px color-mix(in oklch, var(--brand) 60%, transparent), var(--raise-lg);
+  }
+  .window-search,
+  .window-current {
+    border-color: transparent;
+    background: var(--muted);
+    box-shadow: var(--press);
+  }
+  .demo-check:not(.is-done) {
+    border-color: color-mix(in oklch, var(--control-border) 55%, transparent);
+    background-color: var(--muted);
+    box-shadow: inset 0 1px 2px var(--tactile-well), inset 0 -1px 0 var(--tactile-hi), 0 1px 0 var(--tactile-hi);
+  }
+  .hero-window .demo-check.is-done {
+    border-color: transparent;
+    background: var(--key-face-primary);
+    box-shadow: var(--raise-sm);
+  }
+  .theme-toggle,
+  .theme-option {
+    border-radius: 9999px;
+  }
+  .theme-toggle {
+    border-color: transparent;
+    background: color-mix(in oklch, var(--muted), black 4%);
+    box-shadow: var(--press);
+  }
+  /* A key standing up, with a dot lit in the signal colour */
+  .theme-option[aria-checked='true'] {
+    gap: 0.4rem;
+    background: var(--key-face);
+    color: var(--foreground);
+    box-shadow: var(--raise-sm);
+  }
+  &.dark .theme-option[aria-checked='true'] {
+    background: color-mix(in oklab, var(--card), white 10%);
+  }
+  .theme-option[aria-checked='true']::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: var(--brand);
+  }
+  .tint-dot .buddy {
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 55%, rgb(0 0 0 / 0.08));
+    box-shadow: var(--raise-sm);
+  }
+  .tint-dot[aria-checked='true'] .buddy {
+    box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--control-border), 0 3px 8px 3px var(--tactile-lo);
+  }
+}
+
+:root[data-style='quiet'] {
+  .hero-window {
+    box-shadow: none;
+  }
+  .theme-toggle,
+  .theme-option {
+    border-radius: 0;
+  }
+  .window-line {
+    border-radius: 1px;
+  }
+}
+:root[data-motion='reduce'] :is(.tint-dot .buddy, .tint-chevron, .window-rest, .hero-window) {
   transition: none;
-}
-.start-text {
-  field-sizing: content;
-  min-height: calc(3lh);
-  max-height: calc(8lh);
 }

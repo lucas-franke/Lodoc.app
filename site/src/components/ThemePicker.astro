@@ -1,0 +1,134 @@
+---
+// The theme of the window above it (HeroWindow.astro) and of the whole website: picking one shows every page in it, and a
+// new Lodoc starts with it (src/lib/site-pick.ts, scripts/look.ts). Only the three themes and one dot in the current
+// tint; the dot opens the other tints and the way to a theme of your own, in a panel over the page, so nothing moves.
+// Needs scripts: hidden without them.
+import { __iconData as chevron } from 'lucide-react/dist/esm/icons/chevron-down.mjs'
+import { STYLES, TINTS, tintSwatchColor } from '../../../src/lib/appearance-options'
+import { FACE_BOX, faceMarkup, TINT_FACES } from '../../../src/lib/buddies'
+import { siteLook } from '../lib/site-look'
+import Icon from './Icon.astro'
+
+const swatch = (t: (typeof TINTS)[number]) => `--swatch-light: ${tintSwatchColor(t, 'light')}; --swatch-dark: ${tintSwatchColor(t, 'dark')};`
+const first = siteLook('friendly').tint
+---
+
+<div class="theme-picker page-unscaled relative flex items-center justify-center gap-2" data-theme-picker>
+  <div role="radiogroup" aria-label="Theme of this website" class="theme-toggle flex">
+    {
+      STYLES.map((s, i) => (
+        <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-pick-style={s.id} data-own-tint={siteLook(s.id).tint} class="theme-option">
+          {s.name}
+          {/* Where the script below finds the theme's font */}
+          <span hidden data-look data-style={s.id} />
+        </button>
+      ))
+    }
+  </div>
+  <button type="button" data-tint-toggle aria-expanded="false" aria-controls="tint-panel" aria-label="More colors" title="More colors" class="tint-dot tint-more">
+    <svg aria-hidden="true" viewBox={FACE_BOX} class="buddy buddy-face" style={swatch(TINTS.find((t) => t.id === first)!)} set:html={faceMarkup(TINT_FACES[first])} />
+    <Icon icon={chevron} class="tint-chevron size-4" />
+  </button>
+  <div id="tint-panel" data-tint-panel hidden class="tint-panel absolute top-full left-1/2 z-20 mt-3 w-max -translate-x-1/2 border bg-popover px-3 pt-2.5 pb-1.5 text-center text-sm text-popover-foreground">
+    <div role="radiogroup" aria-label="Tint" class="flex">
+      {
+        TINTS.map((t) => (
+          <button type="button" role="radio" aria-checked="false" aria-label={t.name} title={t.name} tabindex="-1" data-pick-tint={t.id} class="tint-dot">
+            {/* A face once chosen, a different one for each, in Friendly; a plain dot in the others (site.css) */}
+            <svg aria-hidden="true" viewBox={FACE_BOX} class="buddy buddy-face" style={swatch(t)} set:html={faceMarkup(TINT_FACES[t.id])} />
+          </button>
+        ))
+      }
+    </div>
+    <a href={`${import.meta.env.BASE_URL}#/settings/appearance`} class="inline-flex min-h-10 items-center rounded-sm font-medium text-link underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-ring/60">
+      Mix your own in Lodoc
+    </a>
+  </div>
+</div>
+<noscript><style is:inline>.theme-picker { display: none; }</style></noscript>
+{/* The picked theme and tint marked before the first paint; the script below keeps them so */}
+<script is:inline>
+  {
+    const { style, tint } = document.documentElement.dataset
+    for (const el of document.querySelectorAll('[data-pick-style]')) el.setAttribute('aria-checked', String(el.dataset.pickStyle === style))
+    for (const el of document.querySelectorAll('[data-pick-tint]')) el.setAttribute('aria-checked', String(el.dataset.pickTint === tint))
+    const chosen = document.querySelector('[data-pick-tint][aria-checked="true"] svg')
+    if (chosen) document.querySelector('[data-tint-toggle] .buddy').replaceWith(chosen.cloneNode(true))
+  }
+</script>
+
+<script>
+  import type { Style, Tint } from '../../../src/lib/appearance-options'
+  import { currentPick, onLookChange, pickLook } from '../scripts/look'
+
+  const root = document.querySelector<HTMLElement>('[data-theme-picker]')
+  if (root) {
+    const themes = [...root.querySelectorAll<HTMLButtonElement>('[data-pick-style]')]
+    const tints = [...root.querySelectorAll<HTMLButtonElement>('[data-pick-tint]')]
+    const toggle = root.querySelector<HTMLButtonElement>('[data-tint-toggle]')!
+    const panel = root.querySelector<HTMLElement>('[data-tint-panel]')!
+
+    const mark = (group: HTMLButtonElement[], chosen: (b: HTMLButtonElement) => boolean) => {
+      for (const b of group) {
+        b.setAttribute('aria-checked', String(chosen(b)))
+        b.tabIndex = chosen(b) ? 0 : -1
+      }
+    }
+    let shown: string | undefined
+    const show = () => {
+      const { style, tint } = currentPick()
+      mark(themes, (b) => b.dataset.pickStyle === style)
+      mark(tints, (b) => b.dataset.pickTint === tint)
+      // The dot beside the themes is the chosen one again, with its face; a new copy, so the face pops up
+      if (shown !== undefined && shown !== tint) toggle.querySelector('.buddy')!.replaceWith(tints.find((t) => t.dataset.pickTint === tint)!.querySelector('svg')!.cloneNode(true))
+      shown = tint
+    }
+    show()
+    onLookChange(show)
+
+    const open = (on: boolean) => {
+      panel.hidden = !on
+      toggle.setAttribute('aria-expanded', String(on))
+    }
+    toggle.addEventListener('click', () => open(panel.hidden))
+    // Stays open while you try colors and themes; closes with Escape, or when you go on elsewhere
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || panel.hidden) return
+      if (panel.contains(document.activeElement)) toggle.focus()
+      open(false)
+    })
+    document.addEventListener('pointerdown', (e) => !root.contains(e.target as Node) && open(false))
+    root.addEventListener('focusout', (e) => e.relatedTarget && !root.contains(e.relatedTarget as Node) && open(false))
+
+    /** The theme's font, on the way before it is picked, so the change shows it at once */
+    const prepare = (button: HTMLButtonElement) => {
+      const family = getComputedStyle(button.querySelector('[data-look]')!).getPropertyValue('--ui-font')
+      for (const weight of [400, 500, 700]) void document.fonts.load(`${weight} 1rem ${family}`).catch(() => undefined)
+    }
+    for (const button of themes) for (const event of ['pointerenter', 'focus']) button.addEventListener(event, () => prepare(button), { once: true })
+
+    const pickTheme = (button: HTMLButtonElement) => {
+      // The chosen one again keeps its tint
+      const now = currentPick()
+      if (button.dataset.pickStyle !== now.style) pickLook({ style: button.dataset.pickStyle as Style, tint: button.dataset.ownTint as Tint })
+    }
+    const pickTint = (dot: HTMLButtonElement) => pickLook({ style: currentPick().style, tint: dot.dataset.pickTint as Tint })
+
+    // Arrow keys move within each group and choose, like any radio buttons
+    for (const [group, pick] of [
+      [themes, pickTheme],
+      [tints, pickTint],
+    ] as const)
+      for (const button of group) {
+        button.addEventListener('click', () => pick(button))
+        button.addEventListener('keydown', (e) => {
+          const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+          if (!step) return
+          e.preventDefault()
+          const next = group[(group.indexOf(button) + step + group.length) % group.length]
+          pick(next)
+          next.focus()
+        })
+      }
+  }
+</script>

@@ -1,6 +1,6 @@
 /* Text size: Tailwind's text-* sizes are variables, so page-scaled multiplies them by --page-scale, and sets the
-   base size for text without a class; page-unscaled keeps buttons and navigation at their size. The website's look
-   is fixed (lib/site-look.ts), so --page-scale is 1 there. A file of its own: in site.css, Tailwind's processing
+   base size for text without a class; page-unscaled keeps buttons and navigation at their size. The website
+   doesn't take the app's text size (lib/site-look.ts), so --page-scale is 1 there. A file of its own: in site.css, Tailwind's processing
    rejects rules that set its --text-* variables. */
 
 .page-scaled {

@@ -13,12 +13,13 @@ const rendered = await Promise.all(releases.map(async (release) => ({ release, C
     New features, improvements and fixes, week by week. Follow along with the <a href="rss.xml" class="text-link underline underline-offset-4 hover:no-underline">RSS feed</a>.
   </p>
 
-  <ol class="mt-12 space-y-14" aria-label="Releases">
+  <ol class="mt-12 space-y-16" aria-label="Releases">
     {
       rendered.map(({ release, Content }) => (
         <li id={release.data.version} class="scroll-mt-20">
-          <article aria-labelledby={`v${release.data.version}`}>
-            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <article aria-labelledby={`v${release.data.version}`} class="border-t pt-8 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-10 lg:gap-12 xl:grid-cols-[13rem_minmax(0,1fr)]">
+            {/* Stays in view beside a long list of changes */}
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:sticky md:top-24 md:flex-col md:self-start">
               <h2 id={`v${release.data.version}`} class="text-2xl font-semibold tracking-tight">
                 <a href={`#${release.data.version}`} class="outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/60">
                   {release.data.version}
@@ -28,9 +29,11 @@ const rendered = await Promise.all(releases.map(async (release) => ({ release, C
                 {formatDate(release.data.date)}
               </time>
             </div>
-            <p class="mt-2 text-lg">{release.data.summary}</p>
-            <div class="prose-lodoc changelog-entry mt-2">
-              <Content />
+            <div class="min-w-0">
+              <p class="max-w-[70ch] text-lg text-pretty max-md:mt-2 md:text-xl">{release.data.summary}</p>
+              <div class="prose-lodoc changelog-entry mt-2">
+                <Content />
+              </div>
             </div>
           </article>
         </li>
