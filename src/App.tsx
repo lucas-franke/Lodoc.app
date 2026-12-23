@@ -1,27 +1,27 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { PanelLeftOpen, Search, SquarePen } from 'lucide-react'
 import { MissingPage } from '@/components/MissingPage'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BoardBreadcrumb } from '@/components/board/BoardBreadcrumb'
 import { CommandPalette } from '@/components/CommandPalette'
 import { DatabaseBlocked } from '@/components/DatabaseBlocked'
 import { FirstStepsPill } from '@/components/first-steps/FirstStepsPill'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { AppDnd } from '@/components/dnd/AppDnd'
-import { FolderView } from '@/components/folder/FolderView'
+import { FolderView as FolderPage } from '@/components/folder/FolderView'
 import { BoardPageActions, FolderPageActions, NotePageActions } from '@/components/PageActions'
 import { SettingsDialog } from '@/components/settings/SettingsDialog'
 import { usePreloadSettings } from '@/components/settings/load-settings'
-import { HomeView } from '@/components/home/HomeView'
+import { HomeView as HomePage } from '@/components/home/HomeView'
 import { Welcome } from '@/components/home/Welcome'
 import { openTodaysJournal } from '@/lib/journal'
 import { rememberLastNote } from '@/lib/last-note'
 import { useNoteHistoryOpen } from '@/lib/note-history'
-import { ActivityView } from '@/components/activity/ActivityView'
-import { TagView } from '@/components/tags/TagView'
+import { ActivityView as ActivityPage } from '@/components/activity/ActivityView'
+import { TagView as TagPage } from '@/components/tags/TagView'
 import { TemplateTitleDialog } from '@/components/TemplateTitleDialog'
 import { ShortcutsDialog } from '@/components/ShortcutsDialog'
-import { Sidebar } from '@/components/sidebar/Sidebar'
+import { Sidebar as SidebarView } from '@/components/sidebar/Sidebar'
 import { Tip } from '@/components/Tip'
 import { Button } from '@/components/ui/button'
 import { boardTitle } from '@/db/boards'
@@ -43,15 +43,24 @@ import { cn } from '@/lib/utils'
 
 // The editor is the bulk of the bundle; load it separately so the shell appears fast
 const NoteEditor = lazy(() =>
-  import('@/components/editor/NoteEditor').then((m) => ({ default: m.NoteEditor })),
+  import('@/components/editor/NoteEditor').then((m) => ({ default: memo(m.NoteEditor) })),
 )
 
 // The canvas (React Flow) is its own chunk, loaded only when a board is opened
-const BoardPage = lazy(() => import('@/components/board/BoardPage'))
+const BoardPage = lazy(() => import('@/components/board/BoardPage').then((m) => ({ default: memo(m.default) })))
 
 // A note's history (with a read-only editor for the preview), loaded when it is first opened
 const NoteHistoryDialog = lazy(() => import('@/components/note/NoteHistoryDialog'))
 const SharedThemeDialog = lazy(() => import('@/components/SharedThemeDialog'))
+
+// The sidebar and the page only render again for their own changes, not whenever something opens here (the sidebar,
+// Settings, the palette): that would hold up each of those animations by a full render of everything on screen
+const Sidebar = memo(SidebarView)
+const HomeView = memo(HomePage)
+const FolderView = memo(FolderPage)
+const ActivityView = memo(ActivityPage)
+const TagView = memo(TagPage)
+const WELCOME = <Welcome />
 
 const isNarrow = () => !window.matchMedia(WIDE_SCREEN).matches
 const LOADING = Symbol('loading')
@@ -69,8 +78,11 @@ export default function App() {
   useMilestones()
   const markdownImport = useMarkdownImport()
   const historyFor = useNoteHistoryOpen()
-  const [sidebarOpen, setSidebarOpen] = useState(() => !isNarrow())
-  const { shown: sidebarShown, panelRef, backdropRef } = useSidebarMotion(sidebarOpen)
+  const sidebar = useSidebarMotion(() => !isNarrow())
+  const { open: sidebarOpen, setOpen: setSidebarOpen, panelRef, backdropRef, trailRef, pageRef } = sidebar
+  const closeSidebar = useCallback(() => setSidebarOpen(false), [setSidebarOpen])
+  // On a narrow screen the sidebar covers the board, so close it once a note has been dropped there
+  const onNoteDropped = useCallback(() => isNarrow() && setSidebarOpen(false), [setSidebarOpen])
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // Once the page is scrolled, a hairline under the header marks where the content runs out of view
@@ -126,14 +138,15 @@ export default function App() {
     const onHashChange = () => isNarrow() && setSidebarOpen(false)
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
+  }, [setSidebarOpen])
 
   // The format bar on touch screens is fixed to the screen: on a tablet it starts where the page does, beside the
   // docked sidebar (index.css)
   const mainRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const main = mainRef.current
-    if (!main) return
+    // Only where there is such a bar: the variable reaches every element, so setting it costs a restyle of the page
+    if (!main || !(navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return
     const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--main-left', `${main.getBoundingClientRect().left}px`))
     observer.observe(main)
     return () => observer.disconnect()
@@ -141,6 +154,11 @@ export default function App() {
 
   const onBoard = current?.type === 'board'
   const wide = useWideScreen()
+  // A header that floats over the page instead of taking a row above it: on boards, and on wide screens on the pages
+  // that only have one while the sidebar is hidden (overview, Activity, tags), so they don't jump as it comes and goes
+  const headerFloats = onBoard || (wide && !route)
+  // Scrolled, the page's text runs behind the buttons of a floating header
+  const overScrolled = headerFloats && !onBoard && scrolled ? 'rounded-lg bg-background' : undefined
   const typing = useTouchTyping()
   const keyboard = useTouchKeyboard()
   // Boards pan with sideways swipes, so the edge swipe doesn't open the sidebar there
@@ -187,25 +205,27 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [newNoteFolderId])
+  }, [newNoteFolderId, setSidebarOpen])
 
   return (
-    // On a narrow screen the sidebar covers the board, so close it once a note has been dropped there
-    <AppDnd onNoteDroppedOnCanvas={() => isNarrow() && setSidebarOpen(false)}>
+    <AppDnd onNoteDroppedOnCanvas={onNoteDropped}>
       <div data-app-shell className="flex h-dvh overflow-hidden bg-background text-foreground safe-area-padding">
-        {sidebarShown && (
+        {sidebar.mounted && (
           <>
             <div
               ref={panelRef}
               // On its way out it takes no clicks or focus any more
               inert={!sidebarOpen}
-              className="fixed inset-y-0 left-0 z-40 floating:p-2 wide:relative wide:z-auto wide:floating:pr-0"
+              // Beside the page only while open: once it leaves, the page has the whole width and it lies over it
+              data-docked={sidebarOpen ? '' : undefined}
+              data-hidden={sidebar.hidden ? '' : undefined}
+              className="fixed inset-y-0 left-0 z-40 floating:p-2 data-hidden:invisible wide:floating:pr-0 wide:data-docked:relative wide:data-docked:z-auto"
               // the gap around a floating sidebar is part of the page, so it gets the page texture (not on boards)
               data-texture-surface={current?.type === 'board' ? undefined : 'frame'}
             >
-              <Sidebar onCollapse={() => setSidebarOpen(false)} />
+              <Sidebar onCollapse={closeSidebar} />
             </div>
-            <div ref={backdropRef} inert={!sidebarOpen} data-sidebar-backdrop className="fixed inset-0 z-30 bg-black/30 wide:hidden" onClick={() => setSidebarOpen(false)} />
+            <div ref={backdropRef} inert={!sidebarOpen} data-sidebar-backdrop data-hidden={sidebar.hidden ? '' : undefined} className="fixed inset-0 z-30 bg-black/30 data-hidden:hidden wide:hidden" onClick={closeSidebar} />
           </>
         )}
 
@@ -224,8 +244,9 @@ export default function App() {
             </h1>
           )}
           {/* Only notes, folders and boards (route) put breadcrumbs and actions in the header; elsewhere it would
-              be an empty bar, so it is left out, unless it holds the "Show sidebar" button */}
-          {(route || !sidebarOpen) && (
+              be an empty bar, so it is left out, unless it holds the "Show sidebar" button (under a phone's sidebar it
+              stays, so the page doesn't move) */}
+          {(route || !sidebarOpen || !wide) && (
             <header
               className={cn(
                 // icons-lg: the header's buttons (sidebar, star, ⋯) carry 20px icons
@@ -233,26 +254,28 @@ export default function App() {
                 scrolled && current && !onBoard && 'border-border',
                 // Level with a floating sidebar's top. On the header itself, not the page around it, so pages without a
                 // header (Overview, Activity) scroll right up to the window's edge
-                !onBoard && 'wide:floating:mt-2',
-                // On a board the canvas runs behind the header: it floats on top and only its controls take clicks
-                onBoard && 'pointer-events-none absolute inset-x-0 top-0 z-10 *:pointer-events-auto wide:floating:top-2',
+                !headerFloats && 'wide:floating:mt-2',
+                // The canvas or page runs behind a floating header: only its controls take clicks
+                headerFloats && 'pointer-events-none absolute inset-x-0 top-0 z-10 *:pointer-events-auto wide:floating:top-2',
               )}
             >
-              {!sidebarOpen && (
+              {(!sidebarOpen || !wide) && (
                 <Tip label="Show sidebar" shortcut="Ctrl \">
-                  <Button variant="ghost" size="icon-sm" onClick={() => setSidebarOpen(true)} aria-label="Show sidebar">
+                  <Button variant="ghost" size="icon-sm" className={overScrolled} onClick={() => setSidebarOpen(true)} aria-label="Show sidebar">
                     <PanelLeftOpen />
                   </Button>
                 </Tip>
               )}
-              {current?.type === 'note' && (
-                <Breadcrumbs folderId={current.note.folderId} current={noteTitle(current.note)} />
-              )}
-              {current?.type === 'folder' && (
-                <Breadcrumbs folderId={current.folder.parentId} current={current.folder.name} />
-              )}
-              {current?.type === 'board' && <BoardBreadcrumb board={current.board} />}
-              <div className="ml-auto flex shrink-0 items-center gap-1">
+              <div ref={trailRef} className="flex min-w-0 items-center">
+                {current?.type === 'note' && (
+                  <Breadcrumbs folderId={current.note.folderId} current={noteTitle(current.note)} />
+                )}
+                {current?.type === 'folder' && (
+                  <Breadcrumbs folderId={current.folder.parentId} current={current.folder.name} />
+                )}
+                {current?.type === 'board' && <BoardBreadcrumb board={current.board} />}
+              </div>
+              <div className={cn('ml-auto flex shrink-0 items-center gap-1', overScrolled)}>
                 {/* While the sidebar is hidden, its two top actions are here, with the same icons (on a phone: at the
                     bottom, PageBar). Boards keep their own toolbar. */}
                 {!sidebarOpen && !onBoard && wide && (
@@ -285,6 +308,7 @@ export default function App() {
 
           {/* Boards are full-bleed and pan/zoom themselves, so the page itself must not scroll */}
           <div
+            ref={pageRef}
             className={onBoard ? 'min-h-0 flex-1 overflow-hidden' : '@container min-h-0 flex-1 overflow-y-auto narrow:page-fade'}
             onScroll={(e) => setScrolledPage(e.currentTarget.scrollTop > 4 ? pageHash() : null)}
           >
@@ -308,7 +332,7 @@ export default function App() {
               <MissingPage key={routeKey} type={route.type} id={route.id} />
             ) : (
               // No page open: an overview once there is content, the welcome before that
-              <HomeView empty={<Welcome />} />
+              <HomeView empty={WELCOME} />
             )}
           </div>
           {/* The first steps, small, for whoever came straight into a note (components/first-steps) */}

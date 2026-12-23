@@ -89,6 +89,10 @@ export function AppDnd({ onNoteDroppedOnCanvas, children }: { onNoteDroppedOnCan
     [],
   )
 
+  // Kept, so the sidebar's rows (which all read it) don't render again whenever the app does
+  const indicator = plan?.indicator ?? null
+  const tree = useMemo(() => ({ indicator }), [indicator])
+
   const sensors = useSensors(
     // Mouse + touch rather than pointer events: with pointer events, a touch drag gets cancelled
     // as soon as the browser starts scrolling. Small threshold so plain clicks still open notes.
@@ -204,7 +208,7 @@ export function AppDnd({ onNoteDroppedOnCanvas, children }: { onNoteDroppedOnCan
         }}
         onDragCancel={reset}
       >
-        <TreeDndContext.Provider value={{ indicator: plan?.indicator ?? null }}>
+        <TreeDndContext.Provider value={tree}>
           {/* display: contents, so this wrapper doesn't take part in the app's layout */}
           <div
             className="contents"

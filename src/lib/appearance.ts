@@ -330,7 +330,29 @@ let applied: Appearance | null = null
 const setOrClear = (el: HTMLElement, property: string, value: string | null | false) =>
   value ? el.style.setProperty(property, value) : el.style.removeProperty(property)
 
+/**
+ * Changes <html> with the page's CSS transitions off: a new tint or text size reaches nearly every element at once, and
+ * each with a transition would run it, frame by frame. The new look is worked out before they come back, so what React
+ * changes after this (a switch, the fill of a segmented control) still moves.
+ */
+function withoutTransitions(change: () => void) {
+  const off = document.createElement('style')
+  off.textContent = '*, *::before, *::after { transition: none !important }'
+  document.head.append(off)
+  change()
+  // Reading the layout, not only a style: what is in a container query gets its styles with the layout
+  void document.body.offsetHeight
+  off.remove()
+}
+
 export function applyAppearance(a: Appearance) {
+  // Nothing to hold back at the start, nor while the texture's strength is dragged
+  const small = !applied || sameLook({ ...applied, textureStrength: a.textureStrength }, a)
+  if (small) writeAppearance(a)
+  else withoutTransitions(() => writeAppearance(a))
+}
+
+function writeAppearance(a: Appearance) {
   const root = document.documentElement
   // Follow the window across the wide/narrow line (the floating sidebar only applies on wide screens), and the
   // system's contrast and motion settings for "System"

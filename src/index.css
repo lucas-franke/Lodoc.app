@@ -154,6 +154,13 @@
     --xy-background-color-default: transparent;
 }
 
+/* A dialog or menu that opens leaves the scroll bar's width as a variable on <body> (react-remove-scroll-bar), where alone
+   it is read. Inherited, it made the browser work out the styles of everything on the page again before showing it. */
+@property --removed-body-scroll-bar-size {
+    syntax: '*';
+    inherits: false;
+}
+
 /* Textures (Appearance panel): styles/textures.css */
 
 /* The gap around a floating sidebar is part of the page: the page texture runs underneath the sidebar, which

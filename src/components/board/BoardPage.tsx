@@ -750,7 +750,7 @@ function Canvas({ board }: { board: Board }) {
               <BoardTitle board={board} />
             </div>
             {/* Positioned, so the Find field opens under the controls, right-aligned */}
-            <div className="nopan nowheel pointer-events-auto relative ml-auto flex shrink-0 gap-1.5">
+            <div data-canvas-anchored className="nopan nowheel pointer-events-auto relative ml-auto flex shrink-0 gap-1.5">
               {nodes.length > 0 && <NodeSearch nodes={nodes} notes={notes} onFind={add.focusNode} />}
               {nodes.length > 1 && (
                 <Tip label="Tidy up">
