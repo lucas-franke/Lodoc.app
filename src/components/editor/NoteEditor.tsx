@@ -1,5 +1,5 @@
 import { isTouchDevice, type PartialBlock } from '@blocknote/core'
-import { FormattingToolbar, FormattingToolbarController, SuggestionMenuController, useCreateBlockNote, useDictionary } from '@blocknote/react'
+import { DesktopFormattingToolbarController, FormattingToolbar, FormattingToolbarController, SuggestionMenuController, useCreateBlockNote, useDictionary } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
 import '@blocknote/shadcn/style.css'
 import { en } from '@blocknote/core/locales'
@@ -330,7 +330,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
           floatingUIOptions={formatBar ? ABOVE_FORMAT_BAR : undefined}
           getItems={(query) => tagMenuItems(query, (tag) => editor.insertInlineContent(['#' + tag + ' ']))}
         />
-        {formatBar ? (wide || typing) && <MobileFormatBar /> : <FormattingToolbarController formattingToolbar={NoteToolbar} />}
+        {formatBar ? (wide || typing) && <MobileFormatBar /> : <SelectionToolbar formattingToolbar={NoteToolbar} />}
       </BlockNoteView>
       {caption.field}
       {!compact && <NoteBacklinks noteId={note.id} />}
@@ -338,6 +338,13 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
     </div>
   )
 }
+
+/**
+ * FormattingToolbarController also follows the on-screen keyboard: each time a note opens, it writes the size of the
+ * visible area to the root element and reads the layout in between, five full restyles of the page (with 1,000 notes
+ * in the sidebar about 100 ms). Without a touch screen there is no such keyboard, so only the toolbar itself is used.
+ */
+const SelectionToolbar = isTouchDevice() ? FormattingToolbarController : DesktopFormattingToolbarController
 
 /** BlockNote's toolbar over selected text, with callouts in its block type menu */
 function NoteToolbar() {

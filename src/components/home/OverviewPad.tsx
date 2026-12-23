@@ -1,10 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
+import { LazyNoteEditor } from '@/components/editor/LazyNoteEditor'
 import { db } from '@/db/db'
 import { useNotes } from '@/db/lists'
 import { forgetOverviewNote, getOverviewNote } from '@/db/notes'
-
-const NoteEditor = lazy(() => import('@/components/editor/NoteEditor').then((m) => ({ default: m.NoteEditor })))
 
 /**
  * The scratchpad on the overview: a note of its own, written right here (bold, lists, checklists, "/" for more),
@@ -29,11 +28,7 @@ export function OverviewPad() {
         Scratchpad
       </h2>
       <div className="min-h-14 rounded-xl border bg-card px-1 focus-within:border-control-border" data-overview-pad>
-        {note && (
-          <Suspense fallback={null}>
-            <NoteEditor key={note.id} note={note} pad />
-          </Suspense>
-        )}
+        {note && <LazyNoteEditor key={note.id} note={note} pad />}
       </div>
     </section>
   )

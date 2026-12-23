@@ -9,7 +9,10 @@ export function memoryStore() {
   const store: LocalStore = {
     atomic: (fn) => fn(),
     get: async (kind, id) => (table(kind).has(id) ? structuredClone(table(kind).get(id)) : undefined),
-    all: async (kind) => [...table(kind).values()].map((r) => structuredClone(r)),
+    async *pages(kind) {
+      const ids = [...table(kind).keys()].sort()
+      for (let i = 0; i < ids.length; i += 2) yield ids.slice(i, i + 2).flatMap((id) => (table(kind).has(id) ? [structuredClone(table(kind).get(id)!)] : []))
+    },
     put: async (kind, record) => void table(kind).set(record.id, structuredClone(record)),
     remove: async (kind, id) => void table(kind).delete(id),
     getState: async (key) => states.get(key),
