@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Hash, MoreHorizontal, Search } from 'lucide-react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { CardSection, NoteCard } from '@/components/folder/FolderView'
@@ -7,9 +6,8 @@ import { RowDropdownMenu } from '@/components/ItemMenu'
 import { CardViewToggle } from '@/components/note/CardViewToggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { db } from '@/db/db'
-import { isListed, normalizeTag, noteText, sortNotesBy, tagCounts } from '@/db/notes'
-import type { Note } from '@/db/schema'
+import { useListedNotes } from '@/db/lists'
+import { normalizeTag, noteText, sortNotesBy, tagCounts } from '@/db/notes'
 import { renameTag } from '@/db/tags'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNoteCardView } from '@/hooks/useNoteCardView'
@@ -26,7 +24,7 @@ import { tagMenuEntries, takeTagRename } from './tag-actions'
  * or takes it off all of them.
  */
 export function TagView({ tag }: { tag: string }) {
-  const notes = useLiveQuery(() => db.notes.filter(isListed).toArray(), [], undefined as Note[] | undefined)
+  const notes = useListedNotes()
   const [cardView, setCardView] = useNoteCardView()
   const [sort, setSort] = useNoteSort()
   const [filter, setFilter] = useState('')

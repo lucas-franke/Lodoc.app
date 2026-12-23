@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArchiveRestore,
   BookOpen,
@@ -36,7 +35,7 @@ import {
   CommandShortcut,
 } from '@/components/ui/command'
 import { boardTitle, createBoard } from '@/db/boards'
-import { db } from '@/db/db'
+import { useBoards, useFolders, useNotes } from '@/db/lists'
 import { createFolder } from '@/db/folders'
 import { createNote, noteSnippetText, noteText, noteTitle, tagCounts } from '@/db/notes'
 import type { Board, Folder, Note } from '@/db/schema'
@@ -78,11 +77,8 @@ export function CommandPalette({
   const [query, setQuery] = useState('')
   // The query whose notes are all listed ("Show all 14 notes"); typing something else goes back to the first few
   const [allFor, setAllFor] = useState<string | null>(null)
-  const data = useLiveQuery(
-    async () => (open ? { notes: await db.notes.toArray(), folders: await db.folders.toArray(), boards: await db.boards.toArray() } : null),
-    [open],
-    null,
-  )
+  const all = { notes: useNotes(), folders: useFolders(), boards: useBoards() }
+  const data = open && all.notes && all.folders && all.boards ? { notes: all.notes, folders: all.folders, boards: all.boards } : null
   const { resolvedTheme, setTheme } = useTheme()
   const onBoard = useRoute()?.type === 'board'
   // Opened by a shortcut or a button that isn't its Radix trigger, so remember where focus was and go back

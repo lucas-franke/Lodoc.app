@@ -6,6 +6,7 @@ export function BoardEmptyHint() {
   return (
     <div
       data-testid="board-empty-hint"
+      data-canvas-anchored
       className="pointer-events-none absolute top-1/2 left-1/2 z-10 w-72 -translate-x-1/2 -translate-y-1/2 text-center"
     >
       <EmptyArt kind="board" className="mx-auto mb-2" />

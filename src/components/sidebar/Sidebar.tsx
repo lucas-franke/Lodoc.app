@@ -6,9 +6,10 @@ import { Tip } from '@/components/Tip'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { db } from '@/db/db'
+import { useBoards, useFolders, useListedNotes } from '@/db/lists'
 import { createBoard, sortBoards } from '@/db/boards'
 import { createFolder } from '@/db/folders'
-import { createNote, isListed, sortNotes, sortNotesManual, tagCounts } from '@/db/notes'
+import { createNote, sortNotes, sortNotesManual, tagCounts } from '@/db/notes'
 import type { Board, Folder, Note } from '@/db/schema'
 import { openBoard, openNote, useActiveBoardId, useActiveFolderId, useActiveNoteId, useActivityTab, useIsHome, useTagRoute } from '@/hooks/useRoute'
 import { useRegisterSidebarDnd } from '@/components/dnd/dnd-registry'
@@ -35,7 +36,9 @@ import { RowContextMenu } from '@/components/ItemMenu'
 import { tagMenuEntries } from '@/components/tags/tag-actions'
 
 const EXPANDED_KEY = 'localnotes:expanded'
-const NOT_LOADED: Folder[] = []
+const NO_FOLDERS: Folder[] = []
+const NO_NOTES: Note[] = []
+const NO_BOARDS: Board[] = []
 
 function loadExpanded(): Set<string> {
   try {
@@ -49,10 +52,13 @@ function loadExpanded(): Set<string> {
 const RECENT_COUNT = 5
 
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
-  const folders = useLiveQuery(() => db.folders.toArray(), [], NOT_LOADED)
-  const foldersLoaded = folders !== NOT_LOADED
-  const notes = useLiveQuery(() => db.notes.filter(isListed).toArray(), [], [] as Note[])
-  const boards = useLiveQuery(() => db.boards.toArray(), [], [] as Board[])
+  const folders = useFolders() ?? NO_FOLDERS
+  const listedNotes = useListedNotes()
+  const notes = listedNotes ?? NO_NOTES
+  const boards = useBoards() ?? NO_BOARDS
+  const trash = useLiveQuery(() => db.trash.count(), [], null)
+  // The list comes in one piece once all of it has been read, rather than growing from the middle
+  const loaded = folders !== NO_FOLDERS && listedNotes !== undefined && boards !== NO_BOARDS && trash !== null
   const activeNoteId = useActiveNoteId()
   const activeFolderId = useActiveFolderId()
   const activeBoardId = useActiveBoardId()
@@ -128,13 +134,13 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   // Reveal the open page: expand the folders leading to it and scroll its row into view
   const revealFolderId = activeFolderId ?? notes.find((n) => n.id === activeNoteId)?.folderId ?? null
   useEffect(() => {
-    if (!foldersLoaded) return
+    if (!loaded) return
     expandPath(revealFolderId)
     const frame = requestAnimationFrame(() =>
       document.querySelector('aside [data-active="true"]')?.scrollIntoView({ block: 'nearest' }),
     )
     return () => cancelAnimationFrame(frame)
-  }, [revealFolderId, activeNoteId, activeBoardId, foldersLoaded, expandPath])
+  }, [revealFolderId, activeNoteId, activeBoardId, loaded, expandPath])
 
 
   const notesByFolder = useMemo(() => {
@@ -155,7 +161,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const isHome = useIsHome()
   // The Trash is a tab of Activity; while it holds something it has a row of its own, so it can be found
   const activityTab = useActivityTab()
-  const trashCount = useLiveQuery(() => db.trash.count(), [], 0)
+  const trashCount = trash ?? 0
   const onTrash = activityTab === 'trash' && trashCount > 0
   const onActivity = activityTab !== null && !onTrash
   const activeTag = useTagRoute()
@@ -278,7 +284,8 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
         {/* Radix lays the content out as a table that grows with its widest row; make it a plain block so long names are cut off (truncate) and the buttons stay in view */}
         <ScrollArea className="min-h-0 flex-1 scroll-driven:[&>[data-slot=scroll-area-viewport]]:scroll-fade-b [&>[data-slot=scroll-area-viewport]>div]:block!">
           <nav ref={nav} aria-label="Notes and folders" className="px-2 pb-4">
-            <>
+            {loaded && (
+              <>
               {recent.length > 0 && (
                 <Section title="Recent" collapsible="recent" defaultCollapsed>
                   {recent.map((note) => (
@@ -382,7 +389,8 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
                   ))}
                 </Section>
               )}
-            </>
+              </>
+            )}
           </nav>
         </ScrollArea>
 

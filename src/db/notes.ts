@@ -2,10 +2,12 @@ import { nanoid } from 'nanoid'
 import { addImageAsset, pruneAssets } from './assets'
 import { forgetItem, logChange, logEdit, logMove, logRename } from './activity'
 import { db } from './db'
+import { allNotes } from './lists'
 import { coverAssetId, type Note } from './schema'
 import { keepVersion, versionDue } from './versions'
 import { noteTitle, noteWordCount, normalizeTag } from '@/lib/note-text'
 
+export { isListed } from './lists'
 // What a note says (titles, previews, card excerpts, tags) lives in lib/note-text.ts, without the database
 export { checklistProgress, latestNotesIn, noteExcerpt, notePreview, noteSnippetText, noteText, noteTitle, noteWordCount, normalizeTag, type ExcerptLine } from '@/lib/note-text'
 
@@ -16,9 +18,6 @@ export { checklistProgress, latestNotesIn, noteExcerpt, notePreview, noteSnippet
  * `discardLeftoverNotes` removes such never-touched notes on the next start.
  */
 const freshNotes = new Map<string, { folderId: string | null; order: number }>()
-
-/** Notes that lists show (the sidebar, folders, the overview, pickers): all but the overview's own note */
-export const isListed = (note: Note) => !note.overview
 
 let overviewNote: Promise<string> | null = null
 
@@ -32,16 +31,21 @@ const OLD_OVERVIEW_TITLE = 'Pinned on the overview'
  */
 export function getOverviewNote(): Promise<string> {
   overviewNote ??= (async () => {
-    const existing = await db.notes.filter((n) => !!n.overview).first()
-    if (existing) {
-      // Its old name follows the box's new one, without counting as an edit
-      if (existing.title === OLD_OVERVIEW_TITLE) await db.notes.update(existing.id, { title: OVERVIEW_TITLE })
-      return existing.id
-    }
-    const now = Date.now()
-    const id = nanoid()
-    await db.notes.add({ id, title: OVERVIEW_TITLE, content: [], folderId: null, order: 0, favorite: false, pinned: false, tags: [], overview: true, createdAt: now, updatedAt: now })
-    return id
+    // The shared list only says where to look: it can be a moment behind a scratchpad being made right now, and
+    // there must never be two. So that is decided in one transaction.
+    const known = (await allNotes()).find((n) => n.overview)?.id
+    return db.transaction('rw', db.notes, async () => {
+      const existing = (known ? await db.notes.get(known) : undefined) ?? (await db.notes.filter((n) => !!n.overview).first())
+      if (existing) {
+        // Its old name follows the box's new one, without counting as an edit
+        if (existing.title === OLD_OVERVIEW_TITLE) await db.notes.update(existing.id, { title: OVERVIEW_TITLE })
+        return existing.id
+      }
+      const now = Date.now()
+      const id = nanoid()
+      await db.notes.add({ id, title: OVERVIEW_TITLE, content: [], folderId: null, order: 0, favorite: false, pinned: false, tags: [], overview: true, createdAt: now, updatedAt: now })
+      return id
+    })
   })().catch((error) => {
     overviewNote = null
     throw error
@@ -121,8 +125,12 @@ function isUntouched(note: Note) {
  * empty for a moment.
  */
 export async function discardLeftoverNotes(openId: string | null) {
+  const isLeftover = (n: Note) => n.createdAt < SESSION_START && isUntouched(n)
+  const ids = (await allNotes()).filter(isLeftover).map((n) => n.id)
+  if (!ids.length) return
   await db.transaction('rw', db.notes, db.boards, async () => {
-    const leftovers = (await db.notes.toArray()).filter((n) => n.createdAt < SESSION_START && isUntouched(n))
+    // Looked at again in here: they may have been written to since
+    const leftovers = (await db.notes.bulkGet(ids)).filter((n) => n !== undefined).filter(isLeftover)
     if (!leftovers.length) return
     const onBoards = new Set((await db.boards.toArray()).flatMap((b) => b.nodes.flatMap((n) => (n.type === 'note' ? [n.noteId] : []))))
     for (const note of leftovers) {

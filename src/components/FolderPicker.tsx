@@ -1,9 +1,7 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Folder as FolderIcon, FolderOpen, FolderPlus, Inbox, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { db } from '@/db/db'
+import { useBoards, useFolders, useListedNotes } from '@/db/lists'
 import { createFolder, descendantIds } from '@/db/folders'
-import { isListed } from '@/db/notes'
 import type { Folder } from '@/db/schema'
 import { folderPath, resolveFolderPath, searchFolders, sortFolders } from '@/lib/folder-tree'
 import { cn } from '@/lib/utils'
@@ -14,6 +12,7 @@ import { cn } from '@/lib/utils'
  * open and close and how much is in each.
  */
 const NONE = new Set<string>()
+const NO_FOLDERS: Folder[] = []
 
 export function FolderPicker({
   current,
@@ -26,7 +25,7 @@ export function FolderPicker({
   exclude?: Set<string>
   onPick: (folderId: string | null) => void
 }) {
-  const folders = useLiveQuery(() => db.folders.toArray(), [], [] as Folder[])
+  const folders = useFolders() ?? NO_FOLDERS
   const counts = useItemCounts(folders)
   const [query, setQuery] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -181,18 +180,11 @@ export function FolderPicker({
 
 /** How many notes and boards each folder holds, its subfolders included */
 function useItemCounts(folders: Folder[]) {
-  const direct = useLiveQuery(
-    async () => {
-      const map = new Map<string, number>()
-      const add = (id: string | null | undefined) => id && map.set(id, (map.get(id) ?? 0) + 1)
-      await db.notes.each((n) => isListed(n) && add(n.folderId))
-      await db.boards.each((b) => add(b.folderId))
-      return map
-    },
-    [],
-    new Map<string, number>(),
-  )
+  const notes = useListedNotes()
+  const boards = useBoards()
   return useMemo(() => {
+    const direct = new Map<string, number>()
+    for (const { folderId } of [...(notes ?? []), ...(boards ?? [])]) if (folderId) direct.set(folderId, (direct.get(folderId) ?? 0) + 1)
     const total = new Map<string, number>()
     for (const f of folders) {
       let sum = 0
@@ -200,7 +192,7 @@ function useItemCounts(folders: Folder[]) {
       total.set(f.id, sum)
     }
     return total
-  }, [folders, direct])
+  }, [folders, notes, boards])
 }
 
 function PickerRow({

@@ -1,4 +1,5 @@
 import { FileText, Inbox, LayoutTemplate, MoreHorizontal, Pin } from 'lucide-react'
+import { memo } from 'react'
 import { useCollectNoteId } from '@/lib/collect'
 import { RowContextMenu, RowDropdownMenu } from '@/components/ItemMenu'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,7 @@ import { isTemplate } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { RenameInput } from './RenameInput'
 import { rowActionButtonClass, rowActionsClass, rowClass, rowLinkClass, rowStatusClass } from './row-styles'
-import { useSidebar, withSelectEntry } from './sidebar-context'
+import { useSidebar, withSelectEntry, type SidebarContextValue } from './sidebar-context'
 import { DropLine } from './DropLine'
 import { dndId, useTreeItem } from './tree-dnd'
 
@@ -26,20 +27,62 @@ export function NoteItem({
   /** Which list the row is in; a note can appear in several (e.g. Favorites and its folder) */
   section?: string
 }) {
-  const { activeNoteId, notesByFolder, toggleExpanded, renamingId, setRenamingId, selected, toggleSelected, selectClick } =
-    useSidebar()
+  const { activeNoteId, notesByFolder, toggleExpanded, renamingId, setRenamingId, selected, toggleSelected, selectClick } = useSidebar()
+  // Only rows in the folder tree / "Notes" list have a manual order to move within
+  const can = section === 'tree' ? canReorderNote(notesByFolder.get(note.folderId) ?? [], note) : undefined
+  return (
+    <NoteRow
+      note={note}
+      depth={depth}
+      hint={hint}
+      section={section}
+      active={note.id === activeNoteId}
+      isSelected={selected.has(dndId('note', note.id))}
+      renaming={renamingId === `${section}:${note.id}`}
+      canUp={can?.up}
+      canDown={can?.down}
+      toggleExpanded={toggleExpanded}
+      setRenamingId={setRenamingId}
+      toggleSelected={toggleSelected}
+      selectClick={selectClick}
+    />
+  )
+}
+
+/** The row itself: with many notes, only the ones that changed are drawn again */
+const NoteRow = memo(function NoteRow({
+  note,
+  depth,
+  hint,
+  section,
+  active,
+  isSelected,
+  renaming,
+  canUp = false,
+  canDown = false,
+  toggleExpanded,
+  setRenamingId,
+  toggleSelected,
+  selectClick,
+}: {
+  note: Note
+  depth: number
+  hint?: string
+  section: string
+  active: boolean
+  isSelected: boolean
+  renaming: boolean
+  canUp?: boolean
+  canDown?: boolean
+} & Pick<SidebarContextValue, 'toggleExpanded' | 'setRenamingId' | 'toggleSelected' | 'selectClick'>) {
   const selectKey = dndId('note', note.id)
-  const isSelected = selected.has(selectKey)
-  const active = note.id === activeNoteId
   const renameKey = `${section}:${note.id}`
   const collecting = useCollectNoteId() === note.id
-  const renaming = renamingId === renameKey
 
   const menu = useNoteMenuEntries(note, {
     onRename: () => setRenamingId(renameKey),
     onMoved: (folderId) => folderId && toggleExpanded(folderId, true),
-    // Only rows in the folder tree / "Notes" list have a manual order to move within
-    reorder: section === 'tree' ? canReorderNote(notesByFolder.get(note.folderId) ?? [], note) : undefined,
+    reorder: { up: canUp, down: canDown },
   })
   const entries = withSelectEntry(menu, isSelected, () => toggleSelected(selectKey))
   // Inside the tree, line the icon up with sibling folder icons (which sit after a 1.75rem chevron)
@@ -112,7 +155,7 @@ export function NoteItem({
       </div>
     </RowContextMenu>
   )
-}
+})
 
 /** The note that collects what's shared from other apps (lib/collect.ts) shows an inbox instead of a page */
 function NoteIcon({ collecting, template }: { collecting: boolean; template: boolean }) {

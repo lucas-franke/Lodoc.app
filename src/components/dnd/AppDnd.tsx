@@ -20,6 +20,9 @@ import { placeFolder, placeNote } from '@/db/order'
 import { DndRegistryContext, type CanvasDrop, type SidebarDnd } from './dnd-registry'
 
 const EXPAND_DELAY = 600
+// How a drag starts. Kept out of the component: with new ones each time, every row would render whenever the app does.
+const MOUSE = { activationConstraint: { distance: 6 } }
+const TOUCH = { activationConstraint: { delay: 250, tolerance: 8 } }
 /** Notes dropped on a board together are laid out with this offset, so they don't land on top of each other */
 const GROUP_OFFSET = 32
 /** Touch: a row held still this long after it lifts (the sensor's 250ms) opens its menu, like a long press… */
@@ -89,12 +92,16 @@ export function AppDnd({ onNoteDroppedOnCanvas, children }: { onNoteDroppedOnCan
     [],
   )
 
+  // Kept, so the sidebar's rows (which all read it) don't render again whenever the app does
+  const indicator = plan?.indicator ?? null
+  const tree = useMemo(() => ({ indicator }), [indicator])
+
   const sensors = useSensors(
     // Mouse + touch rather than pointer events: with pointer events, a touch drag gets cancelled
     // as soon as the browser starts scrolling. Small threshold so plain clicks still open notes.
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, MOUSE),
     // On touch, a short press starts the drag; swiping still scrolls the sidebar
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    useSensor(TouchSensor, TOUCH),
   )
 
   const clearExpandTimer = () => {
@@ -204,7 +211,7 @@ export function AppDnd({ onNoteDroppedOnCanvas, children }: { onNoteDroppedOnCan
         }}
         onDragCancel={reset}
       >
-        <TreeDndContext.Provider value={{ indicator: plan?.indicator ?? null }}>
+        <TreeDndContext.Provider value={tree}>
           {/* display: contents, so this wrapper doesn't take part in the app's layout */}
           <div
             className="contents"
