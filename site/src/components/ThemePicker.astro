@@ -106,7 +106,7 @@ const first = siteLook('friendly').tint
     const pickTheme = (button: HTMLButtonElement) => {
       // The chosen one again keeps its tint
       const now = currentPick()
-      if (button.dataset.pickStyle !== now.style) pickLook({ style: button.dataset.pickStyle as Style, tint: button.dataset.ownTint as Tint })
+      if (button.dataset.pickStyle !== now.style) pickLook({ style: button.dataset.pickStyle as Style, tint: button.dataset.ownTint as Tint }, button)
     }
     const pickTint = (dot: HTMLButtonElement) => pickLook({ style: currentPick().style, tint: dot.dataset.pickTint as Tint })
 
