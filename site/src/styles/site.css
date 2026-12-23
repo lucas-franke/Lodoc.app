@@ -463,6 +463,52 @@ body {
   animation-duration: 0.28s;
 }
 
+/* A theme picked in the hero spreads from the button that was pressed, over the old page, which stays as it is; each in
+   a shape of its own with a soft edge (scripts/look.ts sets data-theme-switch and the measures while it runs) */
+@property --switch-reveal {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@keyframes switch-reveal {
+  from {
+    --switch-reveal: 0;
+  }
+  to {
+    --switch-reveal: 1;
+  }
+}
+:root[data-theme-switch] {
+  &::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  &::view-transition-new(root) {
+    --edge: 9rem;
+    /* From the middle to where the shape ends; it ends with the whole page inside */
+    --at: calc(var(--switch-reveal) * (var(--switch-r) + var(--edge)));
+    animation: switch-reveal 0.7s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+    mix-blend-mode: normal;
+  }
+}
+:root[data-theme-switch='circle']::view-transition-new(root) {
+  mask-image: radial-gradient(circle at var(--switch-x) var(--switch-y), #000 calc(var(--at) - var(--edge)), transparent var(--at));
+}
+/* Neutral, with its straight lines: a square, where a band across and a band down meet */
+:root[data-theme-switch='square']::view-transition-new(root) {
+  --edge: 1.5rem;
+  --soft: min(var(--edge), var(--at));
+  mask-image:
+    linear-gradient(to right, transparent calc(var(--switch-x) - var(--at)), #000 calc(var(--switch-x) - var(--at) + var(--soft)), #000 calc(var(--switch-x) + var(--at) - var(--soft)), transparent calc(var(--switch-x) + var(--at))),
+    linear-gradient(to bottom, transparent calc(var(--switch-y) - var(--at)), #000 calc(var(--switch-y) - var(--at) + var(--soft)), #000 calc(var(--switch-y) + var(--at) - var(--soft)), transparent calc(var(--switch-y) + var(--at)));
+  mask-composite: intersect;
+}
+/* Friendly: a picture of the star (look.ts), 1.6 times as large, so that its dents and soft edge clear the corners */
+:root[data-theme-switch='star']::view-transition-new(root) {
+  --at: calc(var(--switch-reveal) * var(--switch-r) * 1.6);
+  mask: var(--switch-star) calc(var(--switch-x) - var(--at)) calc(var(--switch-y) - var(--at)) / calc(var(--at) * 2) calc(var(--at) * 2) no-repeat;
+}
+
 /* The screenshots: only the one in the page's theme and mode (components/Shot.astro). Hidden lazy pictures aren't loaded */
 [data-shot] {
   display: none;
