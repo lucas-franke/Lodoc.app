@@ -18,7 +18,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { nanoid } from 'nanoid'
 import { useTheme } from 'next-themes'
 import { LayoutGrid } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { useBottomUi } from '@/hooks/useBottomUi'
 import { openNote, useSettingsTab } from '@/hooks/useRoute'
 import { PointMenu } from '@/components/ItemMenu'
@@ -28,6 +28,7 @@ import { useAppEvent } from '@/lib/app-events'
 import { playOnce, reducedMotion, motionMs } from '@/lib/joy'
 import { isTouchScreen, isTyping } from '@/lib/keyboard'
 import { notify } from '@/lib/notify'
+import { LazyNoteEditor } from '@/components/editor/LazyNoteEditor'
 import { useRegisterCanvasDrop } from '@/components/dnd/dnd-registry'
 import type { DndData } from '@/components/sidebar/tree-dnd'
 import { isImageFile } from '@/db/assets'
@@ -66,14 +67,8 @@ import { NoteNode } from './nodes/NoteNode'
 import { StickyNode } from './nodes/StickyNode'
 import { TextNode } from './nodes/TextNode'
 
-// The editor is the heaviest part of the app; it is only loaded once a card is edited (or a note is opened)
-const NoteEditor = lazy(() => import('@/components/editor/NoteEditor').then((m) => ({ default: m.NoteEditor })))
 /** A note card's editor while it is edited */
-const renderEditor = (note: Note) => (
-  <Suspense fallback={null}>
-    <NoteEditor key={note.id} note={note} embedded />
-  </Suspense>
-)
+const renderEditor = (note: Note) => <LazyNoteEditor key={note.id} note={note} embedded />
 
 const nodeTypes = { note: NoteNode, text: TextNode, sticky: StickyNode, image: ImageNode, frame: FrameNode }
 const edgeTypes = { arrow: ArrowEdge }

@@ -144,6 +144,65 @@ describe('sync with CouchDB', () => {
     expect(a.table('activity').get('l1')?.at).toBe(9)
   })
 
+  it('finds every change when it compares all records: new, edited, deleted, and nothing else', async () => {
+    const server = fakeCouch()
+    const a = device(server.couch)
+    for (let i = 0; i < 9; i++) a.table('note').set(`n${i}`, note(`n${i}`, `Note ${i}`, 10))
+    a.table('folder').set('f1', { id: 'f1', name: 'Work', parentId: null, order: 0, createdAt: 1 })
+    await a.sync()
+    const revs = new Map([...server.docs].map(([id, d]) => [id, d.rev]))
+
+    a.table('note').set('n3', note('n3', 'Edited', 20))
+    a.table('note').set('n10', note('n10', 'New', 20))
+    a.table('note').delete('n8')
+    a.table('folder').delete('f1')
+    expect(await a.sync()).toMatchObject({ pushed: 4, pulled: 0, conflicts: 0, failed: [] })
+    const sent = [...server.docs].filter(([id, d]) => revs.get(id) !== d.rev).map(([id, d]) => `${id}${d.deleted ? ' deleted' : ''}`)
+    expect(sent.sort()).toEqual(['folder:f1 deleted', 'note:n10', 'note:n3', 'note:n8 deleted'])
+    // A deletion that was synced isn't sent again
+    expect((await a.sync()).pushed).toBe(0)
+  })
+
+  it('loses nothing written while all records are compared', async () => {
+    const server = fakeCouch()
+    const a = device(server.couch)
+    for (let i = 0; i < 6; i++) a.table('note').set(`n${i}`, note(`n${i}`, `Note ${i}`, 10))
+    await a.sync()
+
+    a.table('note').set('n4', note('n4', 'First edit', 20))
+    // After the first few were compared: one of them is edited, one deleted, a new one comes before them all, and the
+    // one already found to differ is edited again. The app hears of these writes and sends them next (runner.ts).
+    const written: string[] = []
+    const write = (id: string, change: () => void) => {
+      change()
+      written.push(docId('note', id))
+    }
+    const pages = a.store.pages
+    a.store.pages = async function* (kind) {
+      let first = kind === 'note'
+      for await (const page of pages(kind)) {
+        yield page
+        if (!first) continue
+        first = false
+        write('n0', () => a.table('note').set('n0', note('n0', 'Edited meanwhile', 30)))
+        write('n1', () => a.table('note').delete('n1'))
+        write('a', () => a.table('note').set('a', note('a', 'New meanwhile', 30)))
+        write('n4', () => a.table('note').set('n4', note('n4', 'Second edit', 30)))
+      }
+    }
+    await a.sync()
+    a.store.pages = pages
+    // What is sent is what is there at that moment, not what was compared
+    expect(server.docs.get('note:n4')?.doc.data).toMatchObject({ title: 'Second edit' })
+
+    await syncOnce(a.store, server.couch, { validate: () => null }, { dirty: written })
+    expect(server.docs.get('note:n0')?.doc.data).toMatchObject({ title: 'Edited meanwhile' })
+    expect(server.docs.get('note:a')?.doc.data).toMatchObject({ title: 'New meanwhile' })
+    expect(server.docs.get('note:n1')?.deleted).toBe(true)
+    // Everything is known now: comparing all again finds nothing
+    expect((await a.sync()).pushed).toBe(0)
+  })
+
   it('does nothing once both sides agree', async () => {
     const server = fakeCouch()
     const a = device(server.couch)

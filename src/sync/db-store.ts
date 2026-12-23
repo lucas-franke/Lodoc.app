@@ -16,6 +16,9 @@ const tableOf = (kind: Kind) =>
 /** Activity's messages (what a toast said) belong to the device that showed them; changes and deletions are synced */
 const synced = (kind: Kind, record: LocalRecord | undefined) => (kind === 'activity' && record?.kind === 'message' ? undefined : record)
 
+/** Records read at a time when all are compared: notes can hold images, so few enough to take only a moment */
+const PAGE = 20
+
 const SEQ = 'seq'
 const TARGET = 'target'
 
@@ -35,7 +38,15 @@ export const dexieStore: LocalStore = {
     })
   },
   get: async (kind, id) => synced(kind, await tableOf(kind).get(id)),
-  all: async (kind) => (kind === 'activity' ? db.activity.filter((e) => e.kind !== 'message').toArray() : tableOf(kind).toArray()) as Promise<LocalRecord[]>,
+  async *pages(kind) {
+    const table = tableOf(kind)
+    let page = await table.orderBy(':id').limit(PAGE).toArray()
+    while (page.length) {
+      yield page.filter((record) => synced(kind, record))
+      if (page.length < PAGE) return
+      page = await table.where(':id').above(page[page.length - 1].id).limit(PAGE).toArray()
+    }
+  },
   put: async (kind, record) => void (await tableOf(kind).put(record)),
   remove: (kind, id) => tableOf(kind).delete(id),
   getState: (key) => db.syncDocs.get(key),

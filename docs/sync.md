@@ -113,6 +113,13 @@ written, or `null` for a range delete such as a backup replacing everything. The
 `folders`, `boards` and `assets` into a set of dirty document ids, so a round only fingerprints what was touched. On
 start, or after a range write, the set is `'all'` and every record is compared once.
 
+That comparison (`changedKeys` in `engine.ts`) reads each table a page at a time (`LocalStore.pages`, 20 records in
+the app), so a click in between is answered even with a thousand notes. It only collects the ids of records that
+differ; `push` reads those again right before sending, so what goes out is what is there at that moment. A record
+written while it runs may be missed by it, but that write was announced by `onTableWrite` and is in the next round.
+
+Opening a note never waits for any of this: it is read from the device's own database, without a request to the server.
+
 Writes made by sync itself (applying a change from the server) happen inside `dexieStore.atomic`. That sets the
 `applyingRemote` flag, so those writes aren't counted as local edits.
 

@@ -8,6 +8,8 @@ import { DatabaseBlocked } from '@/components/DatabaseBlocked'
 import { FirstStepsPill } from '@/components/first-steps/FirstStepsPill'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { AppDnd } from '@/components/dnd/AppDnd'
+import { LazyNoteEditor } from '@/components/editor/LazyNoteEditor'
+import { usePreloadEditor } from '@/components/editor/load-editor'
 import { FolderView as FolderPage } from '@/components/folder/FolderView'
 import { BoardPageActions, FolderPageActions, NotePageActions } from '@/components/PageActions'
 import { SettingsDialog } from '@/components/settings/SettingsDialog'
@@ -41,11 +43,6 @@ import { WIDE_SCREEN } from '@/lib/appearance'
 import { isTyping } from '@/lib/keyboard'
 import { cn } from '@/lib/utils'
 
-// The editor is the bulk of the bundle; load it separately so the shell appears fast
-const NoteEditor = lazy(() =>
-  import('@/components/editor/NoteEditor').then((m) => ({ default: memo(m.NoteEditor) })),
-)
-
 // The canvas (React Flow) is its own chunk, loaded only when a board is opened
 const BoardPage = lazy(() => import('@/components/board/BoardPage').then((m) => ({ default: memo(m.default) })))
 
@@ -71,6 +68,7 @@ export default function App() {
   const tagRoute = useTagRoute()
   const sharedTheme = useThemeRoute()
   const settingsTab = useSettingsTab()
+  usePreloadEditor()
   usePreloadSettings()
   // A new note that was left untouched isn't kept when you move on
   useDiscardUntouchedNote(route?.type === 'note' ? route.id : null)
@@ -315,9 +313,7 @@ export default function App() {
             {blocked ? (
               <DatabaseBlocked />
             ) : loading ? null : current?.type === 'note' ? (
-              <Suspense fallback={null}>
-                <NoteEditor key={current.note.id} note={current.note} />
-              </Suspense>
+              <LazyNoteEditor key={current.note.id} note={current.note} />
             ) : current?.type === 'folder' ? (
               <FolderView key={current.folder.id} folder={current.folder} />
             ) : current?.type === 'board' ? (

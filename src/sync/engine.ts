@@ -33,7 +33,8 @@ export interface LocalStore {
   /** Runs `fn` as one transaction over the records and the sync state (no network inside) */
   atomic<T>(fn: () => Promise<T>): Promise<T>
   get(kind: Kind, id: string): Promise<LocalRecord | undefined>
-  all(kind: Kind): Promise<LocalRecord[]>
+  /** Every record, a few at a time: the app gets its turn in between (a click, say), however many there are */
+  pages(kind: Kind): AsyncIterable<LocalRecord[]>
   put(kind: Kind, record: LocalRecord): Promise<void>
   remove(kind: Kind, id: string): Promise<void>
   getState(key: string): Promise<DocState | undefined>
@@ -245,17 +246,31 @@ interface Outgoing {
   size: number
 }
 
-async function push(store: LocalStore, couch: Couch, dirty: Iterable<string> | 'all', result: SyncResult) {
-  const keys = new Set<string>()
-  if (dirty === 'all') {
-    for (const kind of KINDS) for (const record of await store.all(kind)) keys.add(docId(kind, record.id))
-    for (const state of await store.allStates()) keys.add(state.key)
-  } else {
-    for (const key of dirty) keys.add(key)
+/**
+ * The records that differ from what was last synced, found by comparing all of them. Nothing is decided here: push
+ * reads each one again before it sends it. A record written while this runs may be missed; the caller hears of that
+ * write itself and has it in the next round (runner.ts).
+ */
+async function changedKeys(store: LocalStore): Promise<Set<string>> {
+  const states = new Map((await store.allStates()).map((state) => [state.key, state]))
+  const changed = new Set<string>()
+  for (const kind of KINDS) {
+    for await (const page of store.pages(kind)) {
+      for (const record of page) {
+        const key = docId(kind, record.id)
+        if (hashRecord(kind, record) !== (states.get(key)?.hash ?? null)) changed.add(key)
+        states.delete(key)
+      }
+    }
   }
+  // Synced once, and not here any more: deleted
+  for (const state of states.values()) if (state.hash !== null) changed.add(state.key)
+  return changed
+}
 
+async function push(store: LocalStore, couch: Couch, dirty: Iterable<string> | 'all', result: SyncResult) {
   const outgoing: Outgoing[] = []
-  for (const key of keys) {
+  for (const key of dirty === 'all' ? await changedKeys(store) : new Set(dirty)) {
     const parsed = parseDocId(key)
     if (!parsed) continue
     const [record, known] = await Promise.all([store.get(parsed.kind, parsed.id), store.getState(key)])
