@@ -1,4 +1,4 @@
-import { Blend, Copy, Ellipsis, Link, Monitor, Moon, MousePointerClick, PaintBucket, Pencil, Share, Sun, Trash2 } from 'lucide-react'
+import { Blend, Copy, Ellipsis, Link, Monitor, Moon, MousePointerClick, PaintBucket, Palette, Pencil, Share, Shapes, Sun, Trash2, Type, Waves, type LucideIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
@@ -189,14 +189,17 @@ function TintRow({ editing: { a, choose } }: { editing: ReturnType<typeof useLoo
   )
 }
 
-const OWN_GROUPS: { id: OwnGroup; name: string }[] = [
-  { id: 'colour', name: 'Colour' },
-  { id: 'shape', name: 'Shape' },
-  { id: 'fonts', name: 'Fonts' },
-  { id: 'texture', name: 'Texture' },
+const OWN_GROUPS: { id: OwnGroup; name: string; icon: LucideIcon }[] = [
+  { id: 'colour', name: 'Colour', icon: Palette },
+  { id: 'shape', name: 'Shape', icon: Shapes },
+  { id: 'fonts', name: 'Fonts', icon: Type },
+  { id: 'texture', name: 'Texture', icon: Waves },
 ]
 
-/** The groups as tabs along the top of the panel: words with a line under the open one, so they don't look like a setting */
+/**
+ * The groups as folder tabs along the top of the panel: a shaded strip across its whole width, and the open tab in the
+ * panel's own colour, joined to the settings under it. So they are seen first, and don't look like a setting themselves
+ */
 function GroupTabs({ value }: { value: OwnGroup }) {
   const list = useRef<HTMLDivElement>(null)
   const onKeyDown = (e: KeyboardEvent) => {
@@ -209,7 +212,7 @@ function GroupTabs({ value }: { value: OwnGroup }) {
     list.current?.querySelectorAll<HTMLElement>('[role=tab]')[next]?.focus()
   }
   return (
-    <div ref={list} role="tablist" aria-label="Parts of the theme" onKeyDown={onKeyDown} className="flex px-1.5">
+    <div ref={list} role="tablist" aria-label="Parts of the theme" onKeyDown={onKeyDown} className="grid grid-cols-4 gap-1 bg-muted px-2 pt-2 roomy:px-3 roomy:pt-2.5">
       {OWN_GROUPS.map((g) => (
         <button
           key={g.id}
@@ -220,9 +223,11 @@ function GroupTabs({ value }: { value: OwnGroup }) {
           aria-controls="own-group"
           tabIndex={g.id === value ? 0 : -1}
           onClick={() => showOwnGroup(g.id)}
-          className="relative h-11 flex-1 rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-selected:font-medium aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-3 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-foreground branded:aria-selected:after:bg-brand sm:flex-none sm:px-4 roomy:text-[0.9375rem]"
+          // The open one covers the strip's line under it (-mb-px)
+          className="group/tab relative -mb-px flex h-11 min-w-0 items-center justify-center gap-2 rounded-t-lg border border-b-0 border-transparent px-1 text-sm text-foreground/80 outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-selected:border-border aria-selected:bg-card aria-selected:font-semibold aria-selected:text-foreground roomy:text-[0.9375rem]"
         >
-          {g.name}
+          <g.icon aria-hidden className="hidden size-4 shrink-0 opacity-80 group-aria-selected/tab:opacity-100 branded:group-aria-selected/tab:text-brand sm:block" />
+          <span className="truncate">{g.name}</span>
         </button>
       ))}
     </div>
