@@ -34,7 +34,8 @@ function subscribe(callback: () => void) {
 let cachedHash: string | null = null
 let cachedRoute: Route = null
 
-function getRoute(): Route {
+/** The page shown right now, for code outside of rendering */
+export function getRoute(): Route {
   const hash = pageHash()
   if (hash !== cachedHash) {
     cachedHash = hash

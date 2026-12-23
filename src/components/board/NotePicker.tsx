@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -10,9 +9,8 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { db } from '@/db/db'
-import { isListed, notePreview, noteText, noteTitle, sortNotes } from '@/db/notes'
-import type { Note } from '@/db/schema'
+import { useListedNotes } from '@/db/lists'
+import { notePreview, noteText, noteTitle, sortNotes } from '@/db/notes'
 
 /** Searchable list of the notes that are not on the board yet. Enter (or a click) adds the highlighted one. */
 export function NotePicker({
@@ -26,7 +24,7 @@ export function NotePicker({
   excludeIds: Set<string>
   onPick: (noteId: string) => void
 }) {
-  const notes = useLiveQuery(() => db.notes.filter(isListed).toArray(), [], [] as Note[])
+  const notes = useListedNotes() ?? []
   const [query, setQuery] = useState('')
 
   const available = sortNotes(notes.filter((n) => !excludeIds.has(n.id)))

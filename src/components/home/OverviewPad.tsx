@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect } from 'react'
 import { db } from '@/db/db'
+import { useNotes } from '@/db/lists'
 import { forgetOverviewNote, getOverviewNote } from '@/db/notes'
 
 const NoteEditor = lazy(() => import('@/components/editor/NoteEditor').then((m) => ({ default: m.NoteEditor })))
@@ -13,7 +14,10 @@ const NoteEditor = lazy(() => import('@/components/editor/NoteEditor').then((m) 
  */
 export function OverviewPad() {
   // Looked up in the notes themselves, so it follows when a backup replaces them (null: there is none right now)
-  const note = useLiveQuery(async () => (await db.notes.filter((n) => !!n.overview).first()) ?? null, [], undefined)
+  const notes = useNotes()
+  const id = notes && (notes.find((n) => n.overview)?.id ?? null)
+  // The editor gets its own copy: the list's notes are shared
+  const note = useLiveQuery(async () => (id === undefined ? undefined : id === null ? null : ((await db.notes.get(id)) ?? null)), [id], undefined)
   useEffect(() => {
     if (note === null) forgetOverviewNote()
     // Makes it the first time (and gives an old one its new name)

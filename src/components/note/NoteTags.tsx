@@ -1,7 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Hash, Plus, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
-import { db } from '@/db/db'
+import { useId, useMemo, useRef, useState } from 'react'
+import { useNotes } from '@/db/lists'
 import { addNoteTag, normalizeTag, removeNoteTag, tagCounts } from '@/db/notes'
 import type { Note } from '@/db/schema'
 
@@ -12,7 +11,8 @@ export function NoteTags({ note }: { note: Note }) {
   const input = useRef<HTMLInputElement>(null)
   const listId = useId()
   // Suggestions: the tags other notes use (computed only while adding)
-  const known = useLiveQuery(async () => (adding ? tagCounts(await db.notes.toArray()).map((t) => t.tag) : []), [adding], [])
+  const notes = useNotes()
+  const known = useMemo(() => (adding && notes ? tagCounts(notes).map((t) => t.tag) : []), [adding, notes])
 
   const commit = (keepOpen: boolean) => {
     // Take the text and clear the field first, so typing the next tag right away isn't wiped by this save

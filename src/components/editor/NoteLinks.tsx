@@ -1,18 +1,22 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { FileText } from 'lucide-react'
-import { db } from '@/db/db'
+import { useMemo } from 'react'
+import { useNotes } from '@/db/lists'
 import { noteTitle, sortNotes } from '@/db/notes'
+import type { Note } from '@/db/schema'
+import { linkedNoteIds } from '@/lib/note-text'
 
-/** Does this note's content contain a link to `targetId`? (a cheap text search over the stored blocks) */
-const linksTo = (content: unknown, targetId: string) => JSON.stringify(content).includes(`"noteId":${JSON.stringify(targetId)}`)
+/** The notes a note links to, looked up once per saved state of it (a saved note is a new object, db/lists.ts) */
+const links = new WeakMap<Note, Set<string>>()
+function linksOf(note: Note) {
+  let ids = links.get(note)
+  if (!ids) links.set(note, (ids = linkedNoteIds(note)))
+  return ids
+}
 
 /** "Linked from": the notes that link to this one, under its text. */
 export function NoteBacklinks({ noteId }: { noteId: string }) {
-  const from = useLiveQuery(
-    async () => sortNotes((await db.notes.toArray()).filter((n) => n.id !== noteId && linksTo(n.content, noteId))),
-    [noteId],
-    [],
-  )
+  const notes = useNotes()
+  const from = useMemo(() => sortNotes((notes ?? []).filter((n) => n.id !== noteId && linksOf(n).has(noteId))), [notes, noteId])
   if (!from.length) return null
   return (
     <section aria-label="Linked from" className="mt-10 border-t px-(--page-gutter) pt-4">

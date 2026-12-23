@@ -6,9 +6,10 @@ import { Tip } from '@/components/Tip'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { db } from '@/db/db'
+import { useBoards, useFolders, useListedNotes } from '@/db/lists'
 import { createBoard, sortBoards } from '@/db/boards'
 import { createFolder } from '@/db/folders'
-import { createNote, isListed, sortNotes, sortNotesManual, tagCounts } from '@/db/notes'
+import { createNote, sortNotes, sortNotesManual, tagCounts } from '@/db/notes'
 import type { Board, Folder, Note } from '@/db/schema'
 import { openBoard, openNote, useActiveBoardId, useActiveFolderId, useActiveNoteId, useActivityTab, useIsHome, useTagRoute } from '@/hooks/useRoute'
 import { useRegisterSidebarDnd } from '@/components/dnd/dnd-registry'
@@ -51,12 +52,13 @@ function loadExpanded(): Set<string> {
 const RECENT_COUNT = 5
 
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
-  const folders = useLiveQuery(() => db.folders.toArray(), [], NO_FOLDERS)
-  const notes = useLiveQuery(() => db.notes.filter(isListed).toArray(), [], NO_NOTES)
-  const boards = useLiveQuery(() => db.boards.toArray(), [], NO_BOARDS)
+  const folders = useFolders() ?? NO_FOLDERS
+  const listedNotes = useListedNotes()
+  const notes = listedNotes ?? NO_NOTES
+  const boards = useBoards() ?? NO_BOARDS
   const trash = useLiveQuery(() => db.trash.count(), [], null)
   // The list comes in one piece once all of it has been read, rather than growing from the middle
-  const loaded = folders !== NO_FOLDERS && notes !== NO_NOTES && boards !== NO_BOARDS && trash !== null
+  const loaded = folders !== NO_FOLDERS && listedNotes !== undefined && boards !== NO_BOARDS && trash !== null
   const activeNoteId = useActiveNoteId()
   const activeFolderId = useActiveFolderId()
   const activeBoardId = useActiveBoardId()

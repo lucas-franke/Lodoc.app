@@ -1,14 +1,13 @@
 import { EmptyArt } from '@/components/EmptyArt'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Folder as FolderIcon, FolderOpen, LayoutDashboard, Plus, Search } from 'lucide-react'
 import { Children, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { NewMenu } from '@/components/NewMenu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { boardTitle, renameBoard, sortBoards } from '@/db/boards'
-import { db } from '@/db/db'
+import { useBoards, useFolders, useListedNotes } from '@/db/lists'
 import { renameFolder, takeFreshFolder } from '@/db/folders'
-import { createNote, isListed, latestNotesIn, noteText, noteTitle, renameNote, sortNotesBy } from '@/db/notes'
+import { createNote, latestNotesIn, noteText, noteTitle, renameNote, sortNotesBy } from '@/db/notes'
 import type { Board, Folder, Note, NoteCardView } from '@/db/schema'
 import { useBoardMenuEntries, useFolderMenuEntries, useNoteMenuEntries } from '@/hooks/useItemMenus'
 import { BoardMap } from '@/components/board/BoardMap'
@@ -28,9 +27,9 @@ import { SortMenu } from './SortMenu'
 
 /** A folder opened as a page: its subfolders, boards and notes as preview cards. */
 export function FolderView({ folder }: { folder: Folder }) {
-  const folders = useLiveQuery(() => db.folders.toArray(), [], [] as Folder[])
-  const notes = useLiveQuery(() => db.notes.filter(isListed).toArray(), [], [] as Note[])
-  const boards = useLiveQuery(() => db.boards.toArray(), [], [] as Board[])
+  const folders = useFolders() ?? []
+  const notes = useListedNotes() ?? []
+  const boards = useBoards() ?? []
 
   const allSubfolders = sortFolders(folders.filter((f) => f.parentId === folder.id))
   const [sort, setSort] = useNoteSort()

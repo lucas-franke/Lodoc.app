@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Folder as FolderIcon } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import {
@@ -9,8 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
-import { db } from '@/db/db'
-import type { Folder } from '@/db/schema'
+import { useFolders } from '@/db/lists'
 import { openFolder } from '@/hooks/useRoute'
 import { folderPath } from '@/lib/folder-tree'
 import { cn } from '@/lib/utils'
@@ -23,7 +21,7 @@ const MAX_FOLDERS = 3
  * its name, or an element shown as is (the board's editable title).
  */
 export function Breadcrumbs({ folderId, current }: { folderId: string | null; current: ReactNode }) {
-  const folders = useLiveQuery(() => db.folders.toArray(), [], [] as Folder[])
+  const folders = useFolders() ?? []
   const path = folderPath(folders, folderId)
   const collapsed = path.length > MAX_FOLDERS
   const hidden = collapsed ? path.slice(1, -(MAX_FOLDERS - 1)) : []

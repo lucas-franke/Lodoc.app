@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { createElement, useMemo } from 'react'
 import {
   ArrowDown,
@@ -30,6 +29,7 @@ import { isInstalledApp, setCollectNoteId, useCollectNoteId } from '@/lib/collec
 import type { MenuEntry } from '@/components/ItemMenu'
 import { FolderPicker } from '@/components/FolderPicker'
 import { db } from '@/db/db'
+import { useFolders, useListedNotes } from '@/db/lists'
 import { holdKeyboard } from '@/lib/keyboard'
 import { boardTitle, createBoard, duplicateBoard, moveBoard, toggleBoardFavorite, toggleBoardPinned } from '@/db/boards'
 import { duplicateFolder, duplicateNote } from '@/db/duplicate'
@@ -38,7 +38,7 @@ import { createNote, moveNote, noteTitle, setJournalTemplate, setTemplate, toggl
 import { shiftFolder, shiftNote } from '@/db/order'
 import { restoreTrash, trashBoard, trashFolder, trashNote } from '@/db/trash'
 import type { Board, Folder, Note } from '@/db/schema'
-import { openBoard, openFolder, openNote, useRoute } from '@/hooks/useRoute'
+import { getRoute, openBoard, openFolder, openNote, useRoute } from '@/hooks/useRoute'
 import { flattenFolders } from '@/lib/folder-tree'
 import { downloadFolderAsZip, downloadNoteAsMarkdown } from '@/lib/downloads'
 import type { CanReorder } from '@/lib/reorder'
@@ -58,9 +58,8 @@ function announceTrash(entryId: string, title: string, reopen: () => void) {
   })
 }
 
-function useAllFolders() {
-  return useLiveQuery(() => db.folders.toArray(), [], [] as Folder[])
-}
+const NO_FOLDERS: Folder[] = []
+const useAllFolders = () => useFolders() ?? NO_FOLDERS
 
 /**
  * "Move to…" submenu; `exclude` hides targets that are not allowed (the folder itself and its descendants).
@@ -139,7 +138,6 @@ export function useNoteMenuEntries(
   },
 ): MenuEntry[] {
   const folders = useAllFolders()
-  const route = useRoute()
   const collectNoteId = useCollectNoteId()
   const collecting = collectNoteId === note.id
   const template = isTemplate(note)
@@ -225,6 +223,7 @@ export function useNoteMenuEntries(
       icon: Trash2,
       destructive: true,
       onSelect: async () => {
+        const route = getRoute()
         const wasOpen = route?.type === 'note' && route.id === note.id
         const entry = await trashNote(note.id)
         if (wasOpen) openNote(null)
@@ -254,12 +253,12 @@ export function useFolderMenuEntries(
   },
 ): MenuEntry[] {
   const folders = useAllFolders()
-  // Folders that hold notes (cheap: just the index keys), to offer a download only when there is something in it
-  const withNotes = useLiveQuery(() => db.notes.orderBy('folderId').uniqueKeys(), [], [])
+  // To offer a download only when there is something in it
+  const notes = useListedNotes()
   const hasNotes = useMemo(() => {
-    const ids = new Set(withNotes as string[])
-    return [...descendantIds(folders, folder.id)].some((id) => ids.has(id))
-  }, [withNotes, folders, folder.id])
+    const ids = descendantIds(folders, folder.id)
+    return !!notes?.some((n) => n.folderId && ids.has(n.folderId))
+  }, [notes, folders, folder.id])
   const route = useRoute()
 
   const alreadyOpen = route?.type === 'folder' && route.id === folder.id
@@ -347,7 +346,6 @@ export function useBoardMenuEntries(
   { onRename, onMoved }: { onRename: () => void; onMoved?: (folderId: string | null) => void },
 ): MenuEntry[] {
   const folders = useAllFolders()
-  const route = useRoute()
 
   // Like a note's menu, without what only notes have (templates, history, Markdown)
   return [
@@ -383,6 +381,7 @@ export function useBoardMenuEntries(
       icon: Trash2,
       destructive: true,
       onSelect: async () => {
+        const route = getRoute()
         const wasOpen = route?.type === 'board' && route.id === board.id
         const entry = await trashBoard(board.id)
         if (wasOpen) openNote(null)

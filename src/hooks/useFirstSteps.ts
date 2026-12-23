@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useTheme } from 'next-themes'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { db } from '@/db/db'
-import { isListed } from '@/db/notes'
+import { useListedNotes } from '@/db/lists'
 import type { StoredBlock } from '@/db/schema'
 import { useAppearance } from '@/hooks/useAppearance'
 import { DEFAULT_APPEARANCE } from '@/lib/appearance'
@@ -30,22 +30,19 @@ export function useFirstSteps() {
   const needBoards = !stored.hidden && !has('board')
 
   // Your own notes: not the scratchpad, not the guide (written by Lodoc)
-  const notes = useLiveQuery(
-    async () => {
-      if (!needNotes) return null
-      let guide: string | null = null
-      try {
-        guide = localStorage.getItem(GUIDE_KEY)
-      } catch {
-        // no guide to leave out
-      }
-      const own = (await db.notes.filter(isListed).toArray()).filter((n) => n.id !== guide)
-      const written = own.filter((n) => n.title.trim() !== '' || n.content.some((b) => b.type !== 'paragraph' || JSON.stringify(b.content ?? '').length > 4))
-      return { write: written.length > 0, shape: written.some((n) => hasShape(n.content)) }
-    },
-    [needNotes],
-    null,
-  )
+  const listed = useListedNotes()
+  const notes = useMemo(() => {
+    if (!needNotes || !listed) return null
+    let guide: string | null = null
+    try {
+      guide = localStorage.getItem(GUIDE_KEY)
+    } catch {
+      // no guide to leave out
+    }
+    const own = listed.filter((n) => n.id !== guide)
+    const written = own.filter((n) => n.title.trim() !== '' || n.content.some((b) => b.type !== 'paragraph' || JSON.stringify(b.content ?? '').length > 4))
+    return { write: written.length > 0, shape: written.some((n) => hasShape(n.content)) }
+  }, [needNotes, listed])
   const boards = useLiveQuery(() => (needBoards ? db.boards.count() : 0), [needBoards], 0)
 
   const a = useAppearance()

@@ -1,5 +1,5 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, FileText, FolderPlus, LayoutDashboard } from 'lucide-react'
+import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -10,8 +10,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { createBoard } from '@/db/boards'
-import { db } from '@/db/db'
 import { createFolder } from '@/db/folders'
+import { useListedNotes } from '@/db/lists'
 import { sortNotes } from '@/db/notes'
 import { openBoard, openFolder, openNote } from '@/hooks/useRoute'
 import { holdKeyboard } from '@/lib/keyboard'
@@ -24,7 +24,8 @@ import { createFromTemplate, isTemplate, templateName, TEMPLATES } from '@/lib/t
  * of a row of buttons, so the page starts with what's in it.
  */
 export function NewMenu({ folderId = null }: { folderId?: string | null }) {
-  const own = useLiveQuery(async () => sortNotes(await db.notes.filter(isTemplate).toArray()), [], [])
+  const notes = useListedNotes()
+  const own = useMemo(() => sortNotes((notes ?? []).filter(isTemplate)), [notes])
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -122,6 +122,22 @@ export function checklistProgress(note: Pick<Note, 'content'>): { done: number; 
   return total ? { done, total } : null
 }
 
+/** The ids of the notes this one links to */
+export function linkedNoteIds(note: Pick<Note, 'content'>): Set<string> {
+  const ids = new Set<string>()
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) value.forEach(walk)
+    else if (value && typeof value === 'object') {
+      for (const [key, v] of Object.entries(value)) {
+        if (key === 'noteId' && typeof v === 'string') ids.add(v)
+        else walk(v)
+      }
+    }
+  }
+  walk(note.content)
+  return ids
+}
+
 function bodyParts(note: Note): string[] {
   // One entry per block (or table cell); styled runs inside it are joined without spaces
   const parts: string[] = []

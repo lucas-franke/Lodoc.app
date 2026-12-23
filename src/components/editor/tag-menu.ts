@@ -1,5 +1,5 @@
 import type { DefaultReactSuggestionItem } from '@blocknote/react'
-import { db } from '@/db/db'
+import { allNotes } from '@/db/lists'
 import { normalizeTag, tagCounts } from '@/db/notes'
 
 // The "#" menu in a note: the tags already in use (inline-tags.ts shows the ones written in the text)
@@ -8,7 +8,7 @@ import { normalizeTag, tagCounts } from '@/db/notes'
 export async function tagMenuItems(query: string, insert: (tag: string) => void): Promise<DefaultReactSuggestionItem[]> {
   if (/\s/.test(query)) return []
   const typed = normalizeTag(query)
-  const all = tagCounts(await db.notes.toArray()).sort((a, b) => b.count - a.count)
+  const all = tagCounts(await allNotes()).sort((a, b) => b.count - a.count)
   const matches = all.filter((t) => t.tag.includes(typed)).sort((a, b) => Number(!b.tag.startsWith(typed)) - Number(!a.tag.startsWith(typed)))
   const items: DefaultReactSuggestionItem[] = matches.slice(0, 8).map((t) => ({
     title: `#${t.tag}`,

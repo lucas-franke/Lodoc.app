@@ -1,4 +1,5 @@
 import { db } from '@/db/db'
+import { allNotes } from '@/db/lists'
 import type { Note, StoredBlock } from '@/db/schema'
 import { blobToDataUrl, compressImage, isCompressible, NOTE_IMAGE } from './image-compress'
 
@@ -56,7 +57,7 @@ const unchanged = (stored: Note | undefined, read: Note) => stored?.updatedAt ==
  * images qualify, so running it again does nothing; the notes' "edited" time stays as it was.
  */
 export async function shrinkNoteImages() {
-  for (const note of await db.notes.toArray()) {
+  for (const note of await allNotes()) {
     const content = await shrinkBlocks(note.content)
     if (!content) continue
     await db.transaction('rw', db.notes, async () => {

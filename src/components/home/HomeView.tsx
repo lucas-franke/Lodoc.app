@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { ArrowRight, CalendarDays, Plus } from 'lucide-react'
 import { BoardCard, CardSection, FolderCard, NoteCard } from '@/components/folder/FolderView'
@@ -10,9 +9,9 @@ import { FirstSteps } from '@/components/first-steps/FirstSteps'
 import { NoteCover } from '@/components/note/NoteCover'
 import { Button } from '@/components/ui/button'
 import { sortBoards } from '@/db/boards'
-import { db } from '@/db/db'
-import { createNote, isListed, latestNotesIn, notePreview, noteTitle, sortNotes } from '@/db/notes'
-import type { Board, Folder, Note } from '@/db/schema'
+import { useBoards, useFolders, useListedNotes } from '@/db/lists'
+import { createNote, latestNotesIn, notePreview, noteTitle, sortNotes } from '@/db/notes'
+import type { Note } from '@/db/schema'
 import { useNoteCardView } from '@/hooks/useNoteCardView'
 import { openNote } from '@/hooks/useRoute'
 import { sortFolders } from '@/lib/folder-tree'
@@ -25,9 +24,9 @@ const RECENT_COUNT = 8
 
 /** The start page: shows an overview of everything once there is something to show. */
 export function HomeView({ empty }: { empty: React.ReactNode }) {
-  const notes = useLiveQuery(() => db.notes.filter(isListed).toArray(), [], undefined as Note[] | undefined)
-  const folders = useLiveQuery(() => db.folders.toArray(), [], undefined as Folder[] | undefined)
-  const boards = useLiveQuery(() => db.boards.toArray(), [], undefined as Board[] | undefined)
+  const notes = useListedNotes()
+  const folders = useFolders()
+  const boards = useBoards()
   const [cardView, setCardView] = useNoteCardView()
   const [hello] = useState(() => greeting(new Date().getHours()))
 

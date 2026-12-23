@@ -1,8 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState } from 'react'
-import { db } from '@/db/db'
+import { useEffect, useRef } from 'react'
+import { useListedNotes, useNotes } from '@/db/lists'
 import { notify } from '@/lib/notify'
-import { isListed } from '@/db/notes'
 
 // A quiet word at a few milestones (a spark of joy): the 10th, 100th… note, and each year since the first one.
 // Each is said once; the ones already passed when this is first seen (or after an import) are noted silently.
@@ -37,13 +35,9 @@ function remember(keys: Set<string>) {
 }
 
 export function useMilestones() {
-  const count = useLiveQuery(() => db.notes.filter(isListed).count())
-  // When the first note was written: read once (not on every save), for the yearly word
-  const [firstCreated, setFirstCreated] = useState<number>()
-  useEffect(() => {
-    let first = Infinity
-    void db.notes.each((n) => void (first = Math.min(first, n.createdAt))).then(() => setFirstCreated(first))
-  }, [])
+  const count = useListedNotes()?.length
+  // When the first note was written, for the yearly word
+  const firstCreated = useNotes()?.reduce((first, n) => Math.min(first, n.createdAt), Infinity)
 
   // The count when last looked at: a note milestone is only celebrated when one note was just added (not on
   // start, where notes from elsewhere may already be in, nor after an import that brought many at once)
