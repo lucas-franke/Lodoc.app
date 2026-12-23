@@ -87,14 +87,17 @@ const first = siteLook('friendly').tint
       toggle.setAttribute('aria-expanded', String(on))
     }
     toggle.addEventListener('click', () => open(panel.hidden))
-    // Stays open while you try colors and themes; closes with Escape, or when you go on elsewhere
+    // Stays open while you try colors; closes with Escape, or when you go on elsewhere, to the themes too (each brings its
+    // own color)
+    const outside = (target: EventTarget | null) => !panel.contains(target as Node) && !toggle.contains(target as Node)
     root.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || panel.hidden) return
       if (panel.contains(document.activeElement)) toggle.focus()
       open(false)
     })
-    document.addEventListener('pointerdown', (e) => !root.contains(e.target as Node) && open(false))
-    root.addEventListener('focusout', (e) => e.relatedTarget && !root.contains(e.relatedTarget as Node) && open(false))
+    // <html> itself: a press while the page fades to another color, passed on as a click by scripts/look.ts
+    document.addEventListener('pointerdown', (e) => e.target !== document.documentElement && outside(e.target) && open(false))
+    root.addEventListener('focusout', (e) => e.relatedTarget && outside(e.relatedTarget) && open(false))
 
     /** The theme's font, on the way before it is picked, so the change shows it at once */
     const prepare = (button: HTMLButtonElement) => {
@@ -104,6 +107,7 @@ const first = siteLook('friendly').tint
     for (const button of themes) for (const event of ['pointerenter', 'focus']) button.addEventListener(event, () => prepare(button), { once: true })
 
     const pickTheme = (button: HTMLButtonElement) => {
+      open(false)
       // The chosen one again keeps its tint
       const now = currentPick()
       if (button.dataset.pickStyle !== now.style) pickLook({ style: button.dataset.pickStyle as Style, tint: button.dataset.ownTint as Tint }, button)
