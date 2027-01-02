@@ -43,7 +43,7 @@ import { showLaidPaper } from '@/lib/paper-texture'
 import type { OwnGroup } from '@/lib/settings-index'
 
 /**
- * Settings › Appearance: the whole look in one place. Theme comes first: the ready-made ones two by two and under them the ones
+ * Settings › Appearance: the whole look in one place. Theme comes first: the ready-made ones and under them the ones
  * people made, with light or dark for any of them and the tint for the ready-made ones. Only an own theme opens the panel
  * that takes it apart (colour, shape, fonts and texture, one group at a time), so with the others there is little to decide. Text (its
  * size, for all of Lodoc, and the font of notes) and Layout (the sidebar) are the same in every theme. Each setting is one row with
@@ -79,8 +79,9 @@ export function AppearanceSettings() {
             onChange={pickTheme}
             // The current look for the chosen one, the others as choosing them would make it
             options={STYLES.map((s) => ({ value: s.id as string, name: s.name, hint: s.hint, preview: <StylePreview look={s.id === theme ? a : withTheme(a, s.id)} /> }))}
-            columns={2}
-            // Two by two: a place that is left over says there is more to have than these
+            columns={4}
+            pairs
+            // Four places: the one that is left over says there is more to have than these
             onAdd={STYLES.length % 2 ? newTheme : undefined}
             addLabel="Make your own"
             addHint="Fonts, shape, colours and texture"

@@ -9,7 +9,7 @@ order: 7
 Looking for one setting? Press `Ctrl` + `K` and type its name, like *serif*, *dark* or *text size*: Settings opens right at it. A setting that only your own themes have says so in the list.
 
 <figure class="shot">
-  <img src="../img/appearance-light.jpg" class="dark:hidden" alt="Settings on Appearance, with the ready-made themes two by two in a sage tint, and Make your own beside them" width="1280" height="800" loading="lazy" />
+  <img src="../img/appearance-light.jpg" class="dark:hidden" alt="Settings on Appearance, with the ready-made themes in a sage tint, and Make your own beside them" width="1280" height="800" loading="lazy" />
   <img src="../img/appearance-dark.jpg" class="hidden dark:block" alt="" width="1280" height="800" loading="lazy" />
 </figure>
 

@@ -265,6 +265,7 @@ export function PreviewTiles<T extends string>({
   onChange,
   options,
   columns = options.length,
+  pairs = false,
   onAdd,
   addLabel,
   addHint,
@@ -281,6 +282,8 @@ export function PreviewTiles<T extends string>({
    * phone; where even the names don't fit they become rows
    */
   columns?: number
+  /** Two by two, with their lines, until there is room for all `columns` of them in one row (the themes) */
+  pairs?: boolean
   /** A last tile with a plus that adds an option: a button, not a choice */
   onAdd?: () => void
   addLabel?: string
@@ -289,7 +292,7 @@ export function PreviewTiles<T extends string>({
   wrap?: (value: T, tile: ReactNode) => ReactNode
 }) {
   // Side by side with their names only, in a narrow space
-  const hinted = columns > 2 && options.some((o) => o.hint)
+  const hinted = !pairs && columns > 2 && options.some((o) => o.hint)
   const narrowColumns = hinted ? columns : 2
   return (
     <div className="@container w-full">
@@ -299,7 +302,11 @@ export function PreviewTiles<T extends string>({
         onValueChange={(v) => v && onChange(v as T)}
         aria-label={label}
         spacing={0}
-        className={cn('grid w-full grid-cols-(--cols-narrow) items-stretch gap-2 @md:grid-cols-(--cols) @md:gap-2.5 roomy:@md:gap-3.5', hinted && '@max-[14.5rem]:grid-cols-1')}
+        className={cn(
+          'grid w-full grid-cols-(--cols-narrow) items-stretch gap-2 @md:gap-2.5 roomy:@md:gap-3.5',
+          pairs ? '@min-[40rem]:grid-cols-(--cols)' : '@md:grid-cols-(--cols)',
+          hinted && '@max-[14.5rem]:grid-cols-1',
+        )}
         style={
           {
             '--cols': `repeat(${columns}, minmax(0, 1fr))`,
@@ -320,7 +327,8 @@ export function PreviewTiles<T extends string>({
                 className={cn(
                   'relative block aspect-[16/7] w-full overflow-hidden border-b bg-muted/40',
                   // Wide tiles are low, so what comes under them stays in view
-                  columns === 2 && '@md:aspect-[3/1]',
+                  (pairs || columns === 2) && '@md:aspect-[3/1]',
+                  pairs && '@min-[40rem]:aspect-[16/7]',
                   hinted && '@max-md:aspect-[3/2] @max-[14.5rem]:w-24 @max-[14.5rem]:shrink-0 @max-[14.5rem]:border-r @max-[14.5rem]:border-b-0',
                 )}
               >
