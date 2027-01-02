@@ -13,7 +13,8 @@ A note is made of blocks: paragraphs, headings, lists, checklists, quotes, callo
 
 ## Blocks and shortcuts
 
-- Type `/` at the start of a line to pick a block.
+- Type `/` at the start of a line to pick a block. In front of a line that has text, it changes that line: `/h3` makes it a heading.
+- `/today` puts in the date, `/now` the date with the time. On an empty line a bullet follows for what you want to write down.
 - Markdown shortcuts work as you type: `#`, `##` or `###` and a space for a heading, `-` for a list, `1.` for a numbered list, `[]` for a checklist, `>` for a quote.
 - Select text to make it bold, italic, a link and more. `Ctrl` + `K` turns selected text into a link.
 - Typed arrows become arrows: `->` →, `<-` ←, `<->` ↔, `=>` ⇒. Press `Backspace` right after to keep what you typed.

@@ -24,7 +24,7 @@ import {
   type BlockTypeSelectItem,
 } from '@blocknote/react'
 import { ImagePlus, List, ListChecks, Redo2, Undo2, type LucideIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBottomUi } from '@/hooks/useBottomUi'
 import { blockTypeItems } from './Callout'
@@ -51,35 +51,61 @@ export function MobileFormatBar({ onAddImages }: { onAddImages?: () => void }) {
   )
 }
 
+/** The bar's buttons after Undo, in order. What a phone needs most comes first, and the bar scrolls sideways for the
+    rest. In an empty line that is what kind of line it will be; once there is text, how it looks. */
+const ORDER = {
+  empty: ['type', 'bullet', 'check', 'images', 'bold', 'italic', 'indent', 'outdent', 'link', 'underline', 'strike', 'color', 'redo'],
+  text: ['bold', 'italic', 'bullet', 'check', 'type', 'indent', 'outdent', 'link', 'images', 'underline', 'strike', 'color', 'redo'],
+} as const
+
 function Bar({ onAddImages }: { onAddImages?: () => void }) {
   const portalElement = usePortalElement()
+  const editor = useBlockNoteEditor()
+  const bar = useRef<HTMLDivElement>(null)
+  const order = useEditorState({
+    editor,
+    selector: ({ editor }) => {
+      const { content } = editor.getTextCursorPosition().block
+      return !editor.getSelection() && Array.isArray(content) && !content.length ? 'empty' : 'text'
+    },
+  })
+  // In another order, the first buttons are the ones that matter: back to them
+  useLayoutEffect(() => {
+    bar.current?.querySelector('.bn-toolbar')?.scrollTo({ left: 0 })
+  }, [order])
   if (!portalElement) return null
+  // No text alignment, which is rarely used in notes
+  const buttons: Record<(typeof ORDER)['empty'][number], ReactNode> = {
+    type: <PhoneBlockTypeSelect />,
+    bullet: <ListButton type="bulletListItem" />,
+    check: <ListButton type="checkListItem" />,
+    images: onAddImages && <ImageButton onClick={onAddImages} />,
+    bold: <BasicTextStyleButton basicTextStyle="bold" />,
+    italic: <BasicTextStyleButton basicTextStyle="italic" />,
+    indent: <NestBlockButton />,
+    outdent: <UnnestBlockButton />,
+    link: <CreateLinkButton />,
+    underline: <BasicTextStyleButton basicTextStyle="underline" />,
+    strike: <BasicTextStyleButton basicTextStyle="strike" />,
+    color: <ColorStyleButton />,
+    redo: <HistoryButton action="redo" />,
+  }
   return createPortal(
-    <div className="bn-mobile-formatting-toolbar note-format-bar">
-      {/* What a phone needs most comes first: undo (there is no Ctrl+Z), lists and indenting, then styles.
-          No text alignment, which is rarely used in notes. The bar scrolls sideways for the rest. */}
+    <div ref={bar} className="bn-mobile-formatting-toolbar note-format-bar" data-order={order}>
       <FormattingToolbar>
+        {/* Always first, as there is no Ctrl+Z */}
         <HistoryButton action="undo" />
-        <HistoryButton action="redo" />
-        <PhoneBlockTypeSelect />
-        <ListButton type="bulletListItem" />
-        <ListButton type="checkListItem" />
-        <NestBlockButton />
-        <UnnestBlockButton />
-        <BasicTextStyleButton basicTextStyle="bold" />
-        <BasicTextStyleButton basicTextStyle="italic" />
-        <CreateLinkButton />
-        {onAddImages && <ImageButton onClick={onAddImages} />}
-        <TableCellMergeButton />
+        {/* Only there while an image or file (or several table cells) is selected */}
         <FileCaptionButton />
         <FileReplaceButton />
-        <FileRenameButton />
         <FileDeleteButton />
+        <FileRenameButton />
         <FileDownloadButton />
         <FilePreviewButton />
-        <BasicTextStyleButton basicTextStyle="underline" />
-        <BasicTextStyleButton basicTextStyle="strike" />
-        <ColorStyleButton />
+        <TableCellMergeButton />
+        {ORDER[order].map((id) => (
+          <Fragment key={id}>{buttons[id]}</Fragment>
+        ))}
       </FormattingToolbar>
     </div>,
     portalElement,
