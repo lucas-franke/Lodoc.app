@@ -6,8 +6,9 @@ import { WIDE_SCREEN } from '@/lib/appearance'
 
 /** Where the cursor should sit, from the top of the visible part of the page */
 const TOP_GAP = 24
-/** Cursors in the upper part of what's visible are left where they are */
-const UPPER_PART = 0.4
+/** Room kept below the cursor: a few lines to write in; under the title only what comes next */
+const ROOM = 112
+const TITLE_ROOM = 40
 /** The room a "/", "@" or "#" menu wants beside the cursor: its first label and three rows, and the gaps around it */
 const MENU_ROOM = 200
 
@@ -25,8 +26,9 @@ function caretRect(): DOMRect | undefined {
 }
 
 /**
- * Scrolls `scroller` so the cursor is near the top of what's visible: the part of the page not covered by
- * the on-screen keyboard (the visual viewport), so it stays in view while typing.
+ * Scrolls `scroller` so the cursor is near the top of what's visible: the part of the page not covered by the on-screen
+ * keyboard (the visual viewport) or the format bar, so it stays in view while typing. Only when there is too little
+ * room below it: a new note keeps its cover in view while its title is written.
  */
 function bringCaretToTop(scroller: HTMLElement) {
   const caret = caretRect()
@@ -34,15 +36,16 @@ function bringCaretToTop(scroller: HTMLElement) {
   const box = scroller.getBoundingClientRect()
   const vv = window.visualViewport
   const top = Math.max(box.top, vv?.offsetTop ?? 0)
-  const bottom = Math.min(box.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight)
-  const inUpperPart = caret.top >= top && caret.top <= top + (bottom - top) * UPPER_PART
-  if (!inUpperPart) scroller.scrollBy({ top: caret.top - top - TOP_GAP })
+  const bar = document.querySelector('.note-format-bar .bn-toolbar')?.getBoundingClientRect()
+  const bottom = Math.min(box.bottom, bar?.top ?? Infinity, vv ? vv.offsetTop + vv.height : window.innerHeight)
+  const room = document.activeElement instanceof HTMLTextAreaElement ? TITLE_ROOM : ROOM
+  if (caret.top < top || caret.bottom + room > bottom) scroller.scrollBy({ top: caret.top - top - TOP_GAP })
 }
 
 /**
- * On phones the keyboard takes half the screen, and a cover pushes a new note's title down into it. While
- * the page has focus, the cursor is brought to the top: when a field is focused and when the keyboard
- * opens. Wider screens keep the browser's own behaviour.
+ * On phones the keyboard takes half the screen, and a cover pushes a new note's text down into it. While
+ * the page has focus, a cursor without room below it is brought to the top: when a field is focused and when the
+ * keyboard opens. Wider screens keep the browser's own behaviour.
  */
 export function useCaretNearTop(page: RefObject<HTMLElement | null>, enabled: boolean) {
   useEffect(() => {

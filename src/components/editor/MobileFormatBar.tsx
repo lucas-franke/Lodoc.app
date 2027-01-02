@@ -23,7 +23,7 @@ import {
   useVirtualKeyboard,
   type BlockTypeSelectItem,
 } from '@blocknote/react'
-import { List, ListChecks, Redo2, Undo2, type LucideIcon } from 'lucide-react'
+import { ImagePlus, List, ListChecks, Redo2, Undo2, type LucideIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useBottomUi } from '@/hooks/useBottomUi'
@@ -36,21 +36,22 @@ import { blockTypeItems } from './Callout'
  * `bn-mobile-formatting-toolbar` class follows the `--bn-vv-*` viewport variables that `useVirtualKeyboard`
  * keeps up to date) and its "mobile" mode, in which the menus don't take focus from the text, so the
  * keyboard stays open. Render inside `BlockNoteView` with its own formatting toolbar turned off.
+ * `onAddImages`: what the image button does (left out without it).
  */
-export function MobileFormatBar() {
+export function MobileFormatBar({ onAddImages }: { onAddImages?: () => void }) {
   useVirtualKeyboard()
   useBottomUi('format-bar')
   return (
     // Rendered at the body level: a fixed bar inside the scrolling page can be painted behind it on iOS
     <PortalElementOverride target={document.body}>
       <UIModeContext.Provider value="mobile">
-        <Bar />
+        <Bar onAddImages={onAddImages} />
       </UIModeContext.Provider>
     </PortalElementOverride>
   )
 }
 
-function Bar() {
+function Bar({ onAddImages }: { onAddImages?: () => void }) {
   const portalElement = usePortalElement()
   if (!portalElement) return null
   return createPortal(
@@ -68,6 +69,7 @@ function Bar() {
         <BasicTextStyleButton basicTextStyle="bold" />
         <BasicTextStyleButton basicTextStyle="italic" />
         <CreateLinkButton />
+        {onAddImages && <ImageButton onClick={onAddImages} />}
         <TableCellMergeButton />
         <FileCaptionButton />
         <FileReplaceButton />
@@ -81,6 +83,13 @@ function Bar() {
       </FormattingToolbar>
     </div>,
     portalElement,
+  )
+}
+
+function ImageButton({ onClick }: { onClick: () => void }) {
+  const Components = useComponentsContext()!
+  return (
+    <Components.FormattingToolbar.Button className="bn-button" label="Add images" mainTooltip="Add images" icon={<ImagePlus className="size-4" />} onClick={onClick} />
   )
 }
 

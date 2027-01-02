@@ -1039,6 +1039,13 @@ html [data-sonner-toaster] [data-sonner-toast]:has([data-close-button]) [data-co
 :root {
   --page-fade: 1.5rem;
 }
+/* The texture fades out there too: the system's bar is one plain colour, and a texture that ran to the edge would stop
+   at it in a hard line */
+@variant narrow {
+  :root[data-texture]:not([data-texture='none']) [data-texture-surface]::after {
+    mask-image: linear-gradient(to top, transparent, #000 6rem);
+  }
+}
 :root[data-bottom-ui='page-bar'] {
   --page-fade: 7.5rem;
 }

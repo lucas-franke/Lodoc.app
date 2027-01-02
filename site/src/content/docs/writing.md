@@ -17,7 +17,7 @@ A note is made of blocks: paragraphs, headings, lists, checklists, quotes, callo
 - Markdown shortcuts work as you type: `#`, `##` or `###` and a space for a heading, `-` for a list, `1.` for a numbered list, `[]` for a checklist, `>` for a quote.
 - Select text to make it bold, italic, a link and more. `Ctrl` + `K` turns selected text into a link.
 - Typed arrows become arrows: `->` →, `<-` ←, `<->` ↔, `=>` ⇒. Press `Backspace` right after to keep what you typed.
-- Paste or drop images straight into a note. They are made smaller as they come in, so notes stay light.
+- Paste or drop images straight into a note, or type `/image` and pick one or several. They are made smaller as they come in, so notes stay light.
 
 ## Callouts
 

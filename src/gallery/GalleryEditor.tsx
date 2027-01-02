@@ -55,7 +55,7 @@ export function GalleryEditor({ content, compact = false }: { content: StoredBlo
         <SuggestionMenuController
           triggerCharacter="/"
           floatingUIOptions={formatBar ? ABOVE_FORMAT_BAR : undefined}
-          getItems={async (query) => slashItems(editor as never, query, formatBar)}
+          getItems={async (query) => slashItems(editor as never, query, { brief: formatBar })}
         />
         {formatBar ? <MobileFormatBar /> : <FormattingToolbarController formattingToolbar={Toolbar} />}
       </BlockNoteView>
