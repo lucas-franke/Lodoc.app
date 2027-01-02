@@ -1,6 +1,7 @@
-import { Dices, RotateCcw } from 'lucide-react'
+import { Copy, Dices, Link, Pencil, RotateCcw, Share, Trash2 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
+import type { MenuEntry } from '@/components/ItemMenu'
 import { Button } from '@/components/ui/button'
 import {
   chooseTheme,
@@ -12,16 +13,17 @@ import {
   useAppearance,
 } from '@/hooks/useAppearance'
 import { crossfade, playOnce } from '@/lib/joy'
+import { holdKeyboard } from '@/lib/keyboard'
 import { notify } from '@/lib/notify'
 import { themeLink } from '@/lib/theme-link'
-import { addTheme, deleteTheme, ownThemeOf, randomAppearance, renameTheme, resetSection, restoreTheme, sameLook, themeValues, type Appearance, type AppearanceSection } from '@/lib/appearance'
+import { addTheme, deleteTheme, randomAppearance, renameTheme, resetSection, restoreTheme, sameLook, themeValues, type Appearance, type AppearanceSection } from '@/lib/appearance'
 
 /** Phones and tablets have a share sheet people know; on a computer the link is simply copied */
-export const canShare = () => 'share' in navigator && window.matchMedia('(pointer: coarse)').matches
+const canShare = () => 'share' in navigator && window.matchMedia('(pointer: coarse)').matches
 
 /**
  * Editing the look in Settings › Appearance: choosing a theme, changing a setting, resetting a panel, the own themes
- * (new, rename, duplicate, share, delete), and Randomize (for an own theme) and Reset all with an Undo beside them until the next change. Light or dark is next-themes'
+ * (new, rename, and a menu for each with duplicate, share and delete), and Randomize (for an own theme) and Reset all with an Undo beside them until the next change. Light or dark is next-themes'
  * own, so it is kept beside the rest.
  */
 export function useLookEditing() {
@@ -52,20 +54,24 @@ export function useLookEditing() {
     replaceAppearance(addTheme(getAppearance()))
     setUndo(null)
   }
-  const rename = (name: string) => {
-    const now = getAppearance()
-    if (now.own) replaceAppearance(renameTheme(now, now.own, name))
+  // The rest of what can be done with an own theme takes its id, as it needn't be the one in use
+  const themeById = (id: string) => getAppearance().ownThemes.find((t) => t.id === id)
+  const rename = (id: string, name: string) => {
+    replaceAppearance(renameTheme(getAppearance(), id, name))
     setUndo(null)
   }
-  const duplicate = () => {
+  /** The copy of the theme in use takes its place, to go on with; the copy of another is only added */
+  const duplicate = (id: string) => {
     const now = getAppearance()
-    const theme = ownThemeOf(now)
-    if (theme) replaceAppearance(addTheme(now, themeValues(theme), theme.name))
+    const theme = themeById(id)
+    if (!theme) return
+    const added = addTheme(now, themeValues(theme), theme.name)
+    replaceAppearance(now.own === id ? added : { ...now, ownThemes: added.ownThemes })
     setUndo(null)
   }
   /** The theme's link: to the system's share sheet on a phone, else copied */
-  const share = async () => {
-    const theme = ownThemeOf(getAppearance())
+  const share = async (id: string) => {
+    const theme = themeById(id)
     if (!theme) return
     const url = themeLink({ name: theme.name, values: themeValues(theme) })
     try {
@@ -79,15 +85,31 @@ export function useLookEditing() {
       if ((e as Error).name !== 'AbortError') notify("The link couldn't be copied: the browser didn't allow it", { level: 'error' })
     }
   }
-  const remove = () => {
+  const remove = (id: string) => {
     const before = getAppearance()
-    const theme = ownThemeOf(before)
+    const theme = themeById(id)
     if (!theme) return
     const index = before.ownThemes.indexOf(theme)
     replaceAppearance(deleteTheme(before, theme.id))
     setUndo(null)
-    notify(`Deleted the theme "${theme.name}"`, { undo: { run: () => replaceAppearance(restoreTheme(getAppearance(), theme, index)) } })
+    notify(`Deleted the theme "${theme.name}"`, { undo: { run: () => replaceAppearance(restoreTheme(getAppearance(), theme, index, before.own === id)) } })
   }
+  /** An own theme's menu: on its card (right-click, or press and hold) and under ⋯ in its panel */
+  const themeEntries = (id: string, onRename: () => void): MenuEntry[] => [
+    {
+      type: 'item',
+      label: 'Rename',
+      icon: Pencil,
+      onSelect: () => {
+        holdKeyboard()
+        onRename()
+      },
+    },
+    { type: 'item', label: 'Duplicate', icon: Copy, onSelect: () => duplicate(id) },
+    { type: 'item', label: canShare() ? 'Share…' : 'Copy link', icon: canShare() ? Share : Link, onSelect: () => void share(id) },
+    { type: 'separator' },
+    { type: 'item', label: 'Delete', icon: Trash2, destructive: true, onSelect: () => remove(id) },
+  ]
 
   /** A panel's Reset, only while its settings differ from the defaults (resetSection). Theme includes light or dark. */
   const resetFor = (section: AppearanceSection) => {
@@ -152,5 +174,5 @@ export function useLookEditing() {
     </>
   )
 
-  return { a, mode, setMode, change, choose, pickTheme, newTheme, rename, duplicate, share, remove, resetFor, randomizeAction, resetAllAction }
+  return { a, mode, setMode, change, choose, pickTheme, newTheme, rename, themeEntries, resetFor, randomizeAction, resetAllAction }
 }

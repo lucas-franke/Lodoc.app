@@ -1,6 +1,7 @@
-import { Blend, Copy, Ellipsis, Link, Monitor, Moon, MousePointerClick, PaintBucket, Palette, Pencil, Share, Shapes, Sun, Trash2, Type, Waves, type LucideIcon } from 'lucide-react'
+import { Blend, Ellipsis, Monitor, Moon, MousePointerClick, PaintBucket, Palette, Shapes, Sun, Type, Waves, type LucideIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { RowContextMenu, RowDropdownMenu } from '@/components/ItemMenu'
 import {
   PreviewTiles,
   Segmented,
@@ -13,16 +14,9 @@ import {
 } from '@/components/settings/controls'
 import { FontSample, SidebarGlyph, StylePreview, TexturePreview, ThemeCard } from '@/components/settings/previews'
 import { showOwnGroup, useOwnGroup } from '@/components/settings/own-group'
-import { canShare, useLookEditing } from '@/components/settings/useLookEditing'
+import { useLookEditing } from '@/components/settings/useLookEditing'
 import { RenameInput } from '@/components/sidebar/RenameInput'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { useRootData } from '@/hooks/useRootData'
 import { useWideScreen } from '@/hooks/useWideScreen'
 import {
@@ -43,12 +37,11 @@ import {
   type OwnTheme,
 } from '@/lib/appearance'
 import { TINT_FACES } from '@/lib/buddies'
-import { holdKeyboard, isTouchScreen } from '@/lib/keyboard'
 import { showLaidPaper } from '@/lib/paper-texture'
 import type { OwnGroup } from '@/lib/settings-index'
 
 /**
- * Settings › Appearance: the whole look in one place. Theme comes first: three ready-made ones and under them the ones
+ * Settings › Appearance: the whole look in one place. Theme comes first: the ready-made ones two by two and under them the ones
  * people made, with light or dark for any of them and the tint for the ready-made ones. Only an own theme opens the panel
  * that takes it apart (colour, shape, fonts and texture, one group at a time), so with the others there is little to decide. Text (its
  * size, for all of Lodoc, and the font of notes) and Layout (the sidebar) are the same in every theme. Each setting is one row with
@@ -58,7 +51,9 @@ import type { OwnGroup } from '@/lib/settings-index'
  */
 export function AppearanceSettings() {
   const editing = useLookEditing()
-  const { a, mode, setMode, choose, pickTheme, newTheme, resetFor, resetAllAction } = editing
+  const { a, mode, setMode, choose, pickTheme, newTheme, rename, themeEntries, resetFor, resetAllAction } = editing
+  // The own theme whose name is being changed on its card
+  const [renaming, setRenaming] = useState<string | null>(null)
   const wide = useWideScreen()
   const theme = themeOf(a)
   const own = ownThemeOf(a)
@@ -81,18 +76,43 @@ export function AppearanceSettings() {
             onChange={pickTheme}
             // The current look for the chosen one, the others as choosing them would make it
             options={STYLES.map((s) => ({ value: s.id as string, name: s.name, hint: s.hint, preview: <StylePreview look={s.id === theme ? a : withTheme(a, s.id)} /> }))}
+            columns={2}
+            // Two by two: a place that is left over says there is more to have than these
+            onAdd={STYLES.length % 2 ? newTheme : undefined}
+            addLabel="Make your own"
+            addHint="Fonts, shape, colours and texture"
           />
         </SettingRow>
-        <SettingRow label="Your themes" setting="ownThemes" stacked>
+        <SettingRow label="Your themes" hint="More customization in custom themes" setting="ownThemes" stacked>
           <PreviewTiles
             label="Your themes"
             value={theme}
             onChange={pickTheme}
-            options={a.ownThemes.map((t) => ({ value: t.id, name: t.name, preview: <ThemeCard theme={t} /> }))}
+            options={a.ownThemes.map((t) => ({
+              value: t.id,
+              name: t.name,
+              preview: <ThemeCard theme={t} />,
+              nameEditor: renaming === t.id ? (
+                <RenameInput
+                  initial={t.name}
+                  onDone={(name) => {
+                    setRenaming(null)
+                    if (name !== null && name !== t.name) rename(t.id, name)
+                  }}
+                />
+              ) : undefined,
+            }))}
+            // Right-click, or press and hold, for the theme's menu, whether it is in use or not
+            wrap={(id, tile) => (
+              <RowContextMenu entries={themeEntries(id, () => setRenaming(id))} title={a.ownThemes.find((t) => t.id === id)?.name}>
+                <div className="grid min-w-0" data-own-theme={id}>
+                  {tile}
+                </div>
+              </RowContextMenu>
+            )}
             columns={4}
             onAdd={newTheme}
             addLabel="New theme"
-            addHint={a.ownThemes.length ? undefined : 'Mix your own'}
           />
         </SettingRow>
         <SettingRow label="Mode" setting="mode">
@@ -236,10 +256,8 @@ function GroupTabs({ value }: { value: OwnGroup }) {
 
 /** The own theme in use, group by group: everything a ready-made one decides for you, and Randomize for a surprise */
 function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnType<typeof useLookEditing> }) {
-  const { a, change, choose, rename, duplicate, share, remove, resetFor, randomizeAction } = editing
+  const { a, change, choose, rename, themeEntries, resetFor, randomizeAction } = editing
   const [renaming, setRenaming] = useState(false)
-  // Rename starts once the menu has closed: until then it holds the focus, and the name's field would lose it at once
-  const renameNext = useRef(false)
   // High contrast leaves the gradient out (lib/appearance.ts), so its switch would do nothing then: it says so
   const high = useRootData('contrast') === 'high'
   const style = styleOf(a.style)
@@ -254,7 +272,7 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
             initial={theme.name}
             onDone={(name) => {
               setRenaming(false)
-              if (name !== null && name !== theme.name) rename(name)
+              if (name !== null && name !== theme.name) rename(theme.id, name)
             }}
           />
         )
@@ -263,51 +281,16 @@ function OwnThemePanel({ theme, editing }: { theme: OwnTheme; editing: ReturnTyp
       actions={
         <>
           {randomizeAction}
-          {/* On touch the menu doesn't trap the focus, so the keyboard can open during the tap (holdKeyboard) */}
-          <DropdownMenu modal={!isTouchScreen()}>
-            <DropdownMenuTrigger asChild>
+          <RowDropdownMenu
+            entries={themeEntries(theme.id, () => setRenaming(true))}
+            title={theme.name}
+            align="end"
+            trigger={
               <Button variant="ghost" size="icon-xs" aria-label={`More for ${theme.name}`} className="order-last">
                 <Ellipsis />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-44"
-              onCloseAutoFocus={(e) => {
-                if (!renameNext.current) return
-                e.preventDefault()
-                renameNext.current = false
-                setRenaming(true)
-              }}
-            >
-              <DropdownMenuItem
-                onSelect={() => {
-                  holdKeyboard()
-                  renameNext.current = true
-                }}
-              >
-                <Pencil /> Rename
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={duplicate}>
-                <Copy /> Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void share()}>
-                {canShare() ? (
-                  <>
-                    <Share /> Share…
-                  </>
-                ) : (
-                  <>
-                    <Link /> Copy link
-                  </>
-                )}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={remove}>
-                <Trash2 /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            }
+          />
         </>
       }
     >

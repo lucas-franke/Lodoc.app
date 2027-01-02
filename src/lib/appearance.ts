@@ -219,10 +219,11 @@ export function deleteTheme(a: Appearance, id: string): Appearance {
   return a.own === id ? withTheme(next, a.style) : next
 }
 
-/** A deleted theme back in its place, and in use (Undo) */
-export function restoreTheme(a: Appearance, theme: OwnTheme, index: number): Appearance {
+/** A deleted theme back in its place (Undo); `use`: and in use again, as it was */
+export function restoreTheme(a: Appearance, theme: OwnTheme, index: number, use = true): Appearance {
   const others = a.ownThemes.filter((t) => t.id !== theme.id)
-  return withTheme({ ...a, ownThemes: [...others.slice(0, index), theme, ...others.slice(index)] }, theme.id)
+  const next = { ...a, ownThemes: [...others.slice(0, index), theme, ...others.slice(index)] }
+  return use ? withTheme(next, theme.id) : next
 }
 
 /** What each panel of Settings › Appearance resets, besides Theme and the own theme (resetSection) */

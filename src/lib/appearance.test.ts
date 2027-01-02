@@ -219,6 +219,10 @@ describe('own themes', () => {
     const gone = deleteTheme(a, theme.id)
     expect([themeOf(gone), gone.corners, gone.ownThemes.length]).toEqual(['tactile', 'rounded', 2])
     expect(restoreTheme(gone, theme, 1)).toEqual(a)
+    // One that wasn't in use comes back without taking over
+    const other = restoreTheme(gone, theme, 1, false)
+    expect(other.ownThemes).toEqual(a.ownThemes)
+    expect(other.own).toBe(gone.own)
   })
 
   it('Reset keeps the buttons and takes the rest from them, the tint too', () => {

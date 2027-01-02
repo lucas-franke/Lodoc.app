@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Lock, Plus } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -268,24 +268,28 @@ export function PreviewTiles<T extends string>({
   onAdd,
   addLabel,
   addHint,
+  wrap,
 }: {
   label: string
   value: T
   onChange: (value: T) => void
-  /** `hint`: a short line under the name (the themes) */
-  options: (Option<T> & { preview: ReactNode; hint?: string })[]
+  /** `hint`: a short line under the name (the themes). `nameEditor`: a field in place of the name while it is changed */
+  options: (Option<T> & { preview: ReactNode; hint?: string; nameEditor?: ReactNode })[]
   /**
-   * Tiles per row where there is room. In a narrow space tiles with a line of words (the ready-made themes) stay side
-   * by side but show only their name (the line is still read out), which keeps them low on a phone; where even the
-   * names don't fit they become rows. The others go two in a row
+   * Tiles per row where there is room, and two in a narrow space. Only three with a line of words (the themes in First
+   * steps) stay side by side there and show only their name (the line is still read out), which keeps them low on a
+   * phone; where even the names don't fit they become rows
    */
   columns?: number
   /** A last tile with a plus that adds an option: a button, not a choice */
   onAdd?: () => void
   addLabel?: string
   addHint?: string
+  /** Around a tile, e.g. a menu for it */
+  wrap?: (value: T, tile: ReactNode) => ReactNode
 }) {
-  const hinted = options.some((o) => o.hint)
+  // Side by side with their names only, in a narrow space
+  const hinted = columns > 2 && options.some((o) => o.hint)
   const narrowColumns = hinted ? columns : 2
   return (
     <div className="@container w-full">
@@ -305,20 +309,18 @@ export function PreviewTiles<T extends string>({
       >
         {options.map((o) => {
           const chosen = o.value === value
-          return (
-            <ToggleGroupItem
-              key={o.value}
-              value={o.value}
-              aria-label={o.ariaLabel}
-              className={cn(
-                'settings-tile h-auto min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-[calc(var(--radius)+0.125rem)]! border border-control-border bg-background p-0! text-left font-normal select-none hover:bg-background hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-foreground branded:data-[state=on]:border-brand branded:data-[state=on]:ring-brand',
-                hinted && '@max-[14.5rem]:flex-row @max-[14.5rem]:items-center',
-              )}
-            >
+          const className = cn(
+            'settings-tile h-auto min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-[calc(var(--radius)+0.125rem)]! border border-control-border bg-background p-0! text-left font-normal select-none hover:bg-background hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-foreground branded:data-[state=on]:border-brand branded:data-[state=on]:ring-brand',
+            hinted && '@max-[14.5rem]:flex-row @max-[14.5rem]:items-center',
+          )
+          const content = (
+            <>
               <span
                 aria-hidden
                 className={cn(
                   'relative block aspect-[16/7] w-full overflow-hidden border-b bg-muted/40',
+                  // Wide tiles are low, so what comes under them stays in view
+                  columns === 2 && '@md:aspect-[3/1]',
                   hinted && '@max-md:aspect-[3/2] @max-[14.5rem]:w-24 @max-[14.5rem]:shrink-0 @max-[14.5rem]:border-r @max-[14.5rem]:border-b-0',
                 )}
               >
@@ -330,15 +332,30 @@ export function PreviewTiles<T extends string>({
                 )}
               </span>
               <span className={cn('block min-w-0 px-2.5 py-1.5 roomy:px-3.5 roomy:py-2.5', hinted && '@max-md:px-1.5')}>
-                <span className={cn('block truncate text-sm roomy:text-[0.9375rem]', chosen && 'font-medium', hinted && '@max-md:text-center @max-md:text-[0.8125rem]')}>{o.name}</span>
+                {o.nameEditor ? (
+                  <span className="flex">{o.nameEditor}</span>
+                ) : (
+                  <span className={cn('block truncate text-sm roomy:text-[0.9375rem]', chosen && 'font-medium', hinted && '@max-md:text-center @max-md:text-[0.8125rem]')}>{o.name}</span>
+                )}
                 {o.hint && (
-                  <span className="mt-0.5 line-clamp-3 text-xs leading-snug whitespace-normal text-muted-foreground @max-md:sr-only roomy:text-[0.8125rem]">
+                  <span className={cn('mt-0.5 line-clamp-3 text-xs leading-snug whitespace-normal text-muted-foreground roomy:text-[0.8125rem]', hinted && '@max-md:sr-only')}>
                     {o.hint}
                   </span>
                 )}
               </span>
+            </>
+          )
+          // A field can't be in a button: while the name is changed, the tile is none
+          const tile = o.nameEditor ? (
+            <div key={o.value} data-state={chosen ? 'on' : 'off'} className={cn('flex', className)}>
+              {content}
+            </div>
+          ) : (
+            <ToggleGroupItem key={o.value} value={o.value} aria-label={o.ariaLabel} className={className}>
+              {content}
             </ToggleGroupItem>
           )
+          return wrap && !o.nameEditor ? <Fragment key={o.value}>{wrap(o.value, tile)}</Fragment> : tile
         })}
         {onAdd && (
           <button
