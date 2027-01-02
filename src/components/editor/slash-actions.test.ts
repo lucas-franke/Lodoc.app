@@ -1,6 +1,6 @@
 import { BlockNoteEditor } from '@blocknote/core'
 import { describe, expect, it } from 'vitest'
-import { convertLine, insertDate, LINE_BLOCKS } from './slash-actions'
+import { convertLine, LINE_BLOCKS } from './slash-actions'
 
 /** An editor without a page, with the cursor `at` the start or end of its first line */
 function editorWith(type: string, text: string, at: 'start' | 'end' = 'start') {
@@ -34,22 +34,5 @@ describe('a block chosen in front of a line', () => {
       expect(convertLine(editor, LINE_BLOCKS.heading_3)).toBe(false)
       expect(lines(editor)).toEqual(before)
     }
-  })
-})
-
-describe('a date from the menu', () => {
-  it('starts an entry on a line of its own: a bullet follows, with the cursor in it', () => {
-    const editor = editorWith('paragraph', '')
-    insertDate(editor, '2 Jan 2027')
-    expect(lines(editor)).toEqual(['paragraph: 2 Jan 2027', 'bulletListItem: ', 'paragraph: Below'])
-    expect(editor.getTextCursorPosition().block.type).toBe('bulletListItem')
-  })
-  it('is only the date within a text or a list', () => {
-    const text = editorWith('paragraph', 'Due ', 'end')
-    insertDate(text, '2 Jan 2027')
-    expect(lines(text)).toEqual(['paragraph: Due 2 Jan 2027', 'paragraph: Below'])
-    const list = editorWith('bulletListItem', '')
-    insertDate(list, '2 Jan 2027')
-    expect(lines(list)).toEqual(['bulletListItem: 2 Jan 2027', 'paragraph: Below'])
   })
 })

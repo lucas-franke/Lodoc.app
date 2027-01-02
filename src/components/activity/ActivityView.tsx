@@ -12,6 +12,7 @@ import type { ActivityEntry } from '@/db/schema'
 import { useEscapeToLeave } from '@/hooks/useEscapeToLeave'
 import { activityHash, type ActivityTab } from '@/hooks/useRoute'
 import { runUndo, useUndos } from '@/lib/activity-undo'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { formatDateTime, formatLongDate, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { syncStatus } from '@/sync/runner'
@@ -35,6 +36,8 @@ type DeviceInfo = { id: string; name: string; type: DeviceType }
  * and the Trash tab. "Back to …" (or Escape) returns to where you came from.
  */
 export function ActivityView({ tab }: { tab: ActivityTab }) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   const trashCount = useLiveQuery(() => db.trash.count(), [], 0)
   useEscapeToLeave()
   return (

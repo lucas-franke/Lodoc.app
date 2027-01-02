@@ -5,6 +5,7 @@ import { boardTitle } from '@/db/boards'
 import { createNote, noteTitle } from '@/db/notes'
 import { findInTrash, restoreTrash, trashedItem, TRASH_DAYS } from '@/db/trash'
 import { activityHash, openNote, type RouteType } from '@/hooks/useRoute'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { formatRelative } from '@/lib/format'
 import { notify } from '@/lib/notify'
 
@@ -16,6 +17,8 @@ const ICONS = { note: FileText, folder: Folder, board: LayoutGrid } as const
  * spot (the page then shows it, since the address is still its own). Gone for good: the way back to the overview.
  */
 export function MissingPage({ type, id }: { type: RouteType; id: string }) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   // null: not in the Trash; undefined: still looking (nothing is shown for that moment)
   const entry = useLiveQuery(async () => (await findInTrash(type, id)) ?? null, [type, id], undefined)
   if (entry === undefined) return null

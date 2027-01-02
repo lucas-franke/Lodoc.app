@@ -31,7 +31,7 @@ Folders can hold notes, boards and other folders. Notes outside any folder are l
 
 ## Today's journal
 
-One note per day: **Today's journal** on the overview, in the command palette, or `Ctrl` + `Alt` + `J`. It's made from the journal template the first time each day, and opens the same note again after that. Journal notes go into a *Journal* folder, or wherever you moved the last one.
+One note per day: **Today's journal** on the overview, in the command palette, or `Ctrl` + `Alt` + `J`. It's made from the journal template (or one of yours, chosen in **Settings › Editor**) the first time each day, and opens the same note again after that. Journal notes go into a *Journal* folder, or wherever you moved the last one.
 
 ## The scratchpad
 

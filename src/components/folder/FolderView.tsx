@@ -19,6 +19,7 @@ import { useNoteSort } from '@/hooks/useNoteSort'
 import { useSectionOpen } from '@/hooks/useSectionOpen'
 import { openNote } from '@/hooks/useRoute'
 import { sortFolders } from '@/lib/folder-tree'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { formatDate, formatDateTime, formatRelative, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { CardRow } from './CardRow'
@@ -27,6 +28,8 @@ import { SortMenu } from './SortMenu'
 
 /** A folder opened as a page: its subfolders, boards and notes as preview cards. */
 export function FolderView({ folder }: { folder: Folder }) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   const folders = useFolders() ?? []
   const notes = useListedNotes() ?? []
   const boards = useBoards() ?? []

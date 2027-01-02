@@ -4,7 +4,7 @@ import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from '
 import { CalendarDays, Clock, Lightbulb } from 'lucide-react'
 import { formatDate, formatDateTime } from '@/lib/format'
 import type { editorSchema } from './schema'
-import { convertLine, insertDate, LINE_BLOCKS } from './slash-actions'
+import { convertLine, LINE_BLOCKS } from './slash-actions'
 
 export type Editor = BlockNoteEditor<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>
 
@@ -38,7 +38,7 @@ function allItems(editor: Editor, pickImages?: () => void): DefaultReactSuggesti
     aliases,
     group: 'Date and time',
     icon,
-    onItemClick: () => insertDate(editor, text),
+    onItemClick: () => editor.insertInlineContent(text),
   })
   return [
     ...items,

@@ -39,18 +39,3 @@ export function convertLine(editor: Editor, to: TextBlock): boolean {
   editor.setTextCursorPosition(block.id, 'start')
   return true
 }
-
-/**
- * Puts a date in at the cursor. On a line of its own it starts an entry: an empty bullet follows, with the cursor in
- * it. Within a text, and in a list, it is just the date.
- */
-export function insertDate(editor: Editor, text: string) {
-  const { block } = editor.getTextCursorPosition()
-  const ownLine = Array.isArray(block.content) && !block.content.length && !/ListItem$/.test(block.type)
-  if (!ownLine) return editor.insertInlineContent(text)
-  editor.transact(() => {
-    editor.updateBlock(block, { content: text })
-    const [bullet] = editor.insertBlocks([{ type: 'bulletListItem' }], block, 'after')
-    editor.setTextCursorPosition(bullet, 'start')
-  })
-}

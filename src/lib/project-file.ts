@@ -4,6 +4,7 @@ import { saveFile } from './save-file'
 import { logChange } from '@/db/activity'
 import { parseAppearance, type Appearance } from './appearance'
 import { getAppearance } from '@/hooks/useAppearance'
+import { getEditorSettings, parseEditorSettings, type EditorSettings } from './editor-settings'
 import { coverAssetId, type Asset, type Board, type Folder, type Note, type TrashEntry } from '@/db/schema'
 import { forgetOverviewNote } from '@/db/notes'
 import { boardEdgeSchema, boardNodeSchema, cardViewSchema } from './board-schema'
@@ -71,10 +72,11 @@ const assetFileSchema = z.object({
 const THEMES = ['light', 'dark', 'system'] as const
 type Theme = (typeof THEMES)[number]
 
-/** Light/dark and the Appearance panel. A damaged part is skipped rather than failing the whole import. */
+/** Light/dark, the Appearance panel and, since 0.11, the Editor one (older versions skip it). A damaged part is skipped rather than failing the whole import. */
 const settingsSchema = z.object({
   theme: z.enum(THEMES).optional().catch(undefined),
   appearance: z.record(z.string(), z.unknown()).optional().catch(undefined),
+  editor: z.record(z.string(), z.unknown()).optional().catch(undefined),
 })
 
 const projectSchema = z.object({
@@ -90,7 +92,7 @@ const projectSchema = z.object({
   settings: settingsSchema.optional().catch(undefined),
 })
 
-export type ProjectSettings = { theme?: Theme; appearance?: Appearance }
+export type ProjectSettings = { theme?: Theme; appearance?: Appearance; editor?: EditorSettings }
 
 export type ProjectFile = {
   folders: Folder[]
@@ -138,7 +140,7 @@ export async function buildProjectBlob(): Promise<Blob> {
   const assets = await Promise.all(
     used.flatMap((a) => (a ? [a] : [])).map(async ({ blob, ...a }) => ({ ...a, data: await blobToBase64(blob) })),
   )
-  const settings: ProjectSettings = { theme: currentTheme(), appearance: getAppearance() }
+  const settings: ProjectSettings = { theme: currentTheme(), appearance: getAppearance(), editor: getEditorSettings() }
   const data = { app: 'localnotes', version: FORMAT_VERSION, exportedAt: Date.now(), settings, folders, notes, boards, assets }
   return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
 }
@@ -194,6 +196,7 @@ export async function readProjectFile(file: File): Promise<ProjectFile> {
   const settings: ProjectSettings | undefined = savedSettings && {
     theme: savedSettings.theme,
     appearance: savedSettings.appearance && parseAppearance(savedSettings.appearance),
+    editor: savedSettings.editor && parseEditorSettings(savedSettings.editor),
   }
   let restored: Asset[]
   try {

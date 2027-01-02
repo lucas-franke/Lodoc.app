@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isImageFile } from '@/db/assets'
 import { addNoteTag, isFreshNote, noteWordCount, removeNoteTag, updateNote } from '@/db/notes'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { formatDateTime, formatRelative, plural } from '@/lib/format'
 import { blobToDataUrl, compressImage, NOTE_IMAGE } from '@/lib/image-compress'
 import { useCaptionEditor } from './CaptionEditor'
@@ -131,6 +132,10 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
     // Accessible name for the editable area (screen readers otherwise announce just "edit text")
     domAttributes: { editor: { 'aria-label': pad ? 'Scratchpad' : 'Note content' } },
   })
+
+  // Set on the page's element, as the editor itself is made once per note and the setting can change while it is open
+  const { spelling } = useEditorSettings()
+  useEffect(() => void editor.domElement?.setAttribute('spellcheck', String(spelling)), [editor, spelling])
 
   // The headings for the outline, kept in step with the editor (only re-rendered when they change)
   const [outline, setOutline] = useState<OutlineItem[]>(() => outlineOf(editor.document as never))
@@ -289,6 +294,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
           }}
           placeholder="Untitled"
           aria-label="Note title"
+          spellCheck={spelling}
           autoFocus={!note.title}
           className={cn(
             'block w-full resize-none overflow-hidden bg-transparent font-page tracking-tight text-balance outline-none placeholder:text-muted-foreground [field-sizing:content]',
@@ -367,6 +373,8 @@ function NoteToolbar() {
 
 /** A quiet line under the title: when it was edited and how long it is; for a brand-new empty note, that it isn't kept. */
 function PageInfo({ note, title, outline }: { note: Note; title: string; outline: OutlineItem[] }) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   const empty = !title.trim() && note.content.length === 0
   return (
     <div className="-mt-3 mb-3 flex items-center gap-2 px-(--page-gutter) text-xs text-muted-foreground" data-page-info>

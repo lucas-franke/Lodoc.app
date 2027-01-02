@@ -4,6 +4,7 @@ import { AboutSettings } from '@/components/settings/AboutSettings'
 import { AccessibilitySettings } from '@/components/settings/AccessibilitySettings'
 import { AppearanceSettings } from '@/components/settings/AppearanceSettings'
 import { BackupSettings } from '@/components/settings/BackupSettings'
+import { EditorSettings } from '@/components/settings/EditorSettings'
 import { showOwnGroup } from '@/components/settings/own-group'
 import { SECTION_META } from '@/components/settings/section-meta'
 import { ShortcutsSettings } from '@/components/settings/ShortcutsSettings'
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils'
 
 const BODY: Record<SettingsSection, ComponentType> = {
   appearance: AppearanceSettings,
+  editor: EditorSettings,
   accessibility: AccessibilitySettings,
   backup: BackupSettings,
   shortcuts: ShortcutsSettings,
