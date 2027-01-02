@@ -1,4 +1,4 @@
-import { ArchiveRestore, Info, Keyboard, Palette, type LucideIcon } from 'lucide-react'
+import { ArchiveRestore, Info, Keyboard, Palette, PenLine, type LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { UniversalAccess } from '@/components/icons/UniversalAccess'
 import type { SettingsSection } from '@/hooks/useRoute'
@@ -18,6 +18,12 @@ export const SECTION_META: Record<
     description: 'Theme and colours, text size and the sidebar',
     icon: Palette,
     keywords: 'theme custom own share look color mode pages notes typography writing paper texture',
+  },
+  editor: {
+    title: 'Editor',
+    description: "What you can type in a note, dates and times, and today's journal",
+    icon: PenLine,
+    keywords: 'writing typing notes general preferences date time language region journal emoji tags links templates',
   },
   accessibility: {
     title: 'Accessibility',

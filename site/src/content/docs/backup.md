@@ -16,8 +16,8 @@ That section starts with **Where your notes are kept safe**: each place in a row
 
 - **Export… → Backup file** saves notes, folders, boards and their images as one file, `lodoc-2026-10-20.json`. The backup button in the sidebar shows when you made the last one.
 - **Import… → Backup file** reads such a file, shows what it holds next to what Lodoc holds now, and asks how to bring it in:
-  - **Merge** adds it to what you have. If a note or board is in both, the more recently edited one is kept. What you deleted here since stays deleted, and your look stays as it is.
-  - **Replace all…** removes everything first, the Trash included, and takes the file's notes and look. It asks once more and names what will be deleted. The message that follows offers **Undo**, which brings everything back as long as you haven't closed or reloaded Lodoc.
+  - **Merge** adds it to what you have. If a note or board is in both, the more recently edited one is kept. What you deleted here since stays deleted, and your look and settings stay as they are.
+  - **Replace all…** removes everything first, the Trash included, and takes the file's notes, look and [Editor settings](../writing/#editor-settings). It asks once more and names what will be deleted. The message that follows offers **Undo**, which brings everything back as long as you haven't closed or reloaded Lodoc.
 - While Lodoc is still empty, a backup is imported right away, without the question.
 
 ## Automatic backup

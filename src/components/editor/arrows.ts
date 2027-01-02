@@ -2,8 +2,10 @@ import { createExtension } from '@blocknote/core'
 import { Extension, InputRule } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import { getEditorSettings } from '@/lib/editor-settings'
 
 // Typed arrows become arrow characters as you write (like Figma): -> → , <- ← , <-> ↔ , => ⇒ , <=> ⇔ .
+// Can be turned off in Settings › Editor; asked with every arrow, so an open note follows at once.
 // Backspace right after a replacement brings back what was typed (BlockNote's Backspace undoes input rules
 // first). Code blocks and inline code are left alone: tiptap skips input rules there, and an inline code span
 // that is still being typed (an opening ` with no closing one yet on the line) counts as code too.
@@ -68,6 +70,7 @@ export const arrowsExtension = createExtension({
             new InputRule({
               find,
               handler: ({ state, range }) => {
+                if (!getEditorSettings().arrows) return null
                 const lineStart = state.selection.$from.start()
                 const before = state.doc.textBetween(lineStart, range.from)
                 if ((before.match(/`/g)?.length ?? 0) % 2) return null

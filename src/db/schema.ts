@@ -131,6 +131,24 @@ export interface Board {
   pinned?: boolean
 }
 
+/** An own theme as sync carries it (sync/themes.ts): its name and values (lib/appearance.ts OwnTheme), and when it was changed */
+export interface ThemeRecord {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  [value: string]: unknown
+}
+
+/** One of the devices that sync, and the own theme it uses (null: a ready-made one). Each device writes only its own */
+export interface DeviceRecord {
+  id: string
+  name: string
+  type: 'desktop' | 'phone' | 'tablet' | 'service'
+  theme: string | null
+  updatedAt: number
+}
+
 /** Image bytes, kept out of the board document so boards stay small. */
 export interface Asset {
   id: string

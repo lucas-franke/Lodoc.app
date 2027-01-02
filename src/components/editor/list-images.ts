@@ -1,4 +1,5 @@
 import type { BlockNoteEditor } from '@blocknote/core'
+import { FilePanelExtension } from '@blocknote/core/extensions'
 
 // Loosely typed: these helpers only look at block types, not at the note schema
 type Editor = BlockNoteEditor<any, any, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -35,24 +36,39 @@ export function nestImagesAddedInLists(editor: Editor) {
   // Blocks just moved here: their own insertion must not move them again (e.g. into a sub-list)
   const moved = new Set<string>()
   return editor.onChange((_, { getChanges }) => {
+    const added: string[] = []
     for (const change of getChanges()) {
       if (!['local', 'paste', 'drop'].includes(change.source.type) || !FILE_BLOCKS.has(change.block.type)) continue
       if (moved.has(change.block.id)) continue
       const fromList = change.type === 'insert' || (change.type === 'update' && LIST_ITEMS.has(change.prevBlock.type))
-      if (!fromList) continue
-      const { id } = change.block
-      moved.add(id)
-      setTimeout(() => moved.delete(id))
-      // Not while BlockNote is still reporting this change
-      queueMicrotask(() => {
-        const block = editor.getBlock(id)
-        const item = block && editor.getPrevBlock(block)
-        if (!block || !item || !LIST_ITEMS.has(item.type)) return
-        editor.transact(() => {
-          editor.removeBlocks([id])
-          editor.updateBlock(item.id, { children: [...item.children, block] })
-        })
-      })
+      if (fromList) added.push(change.block.id)
     }
+    if (!added.length) return
+    for (const id of added) moved.add(id)
+    setTimeout(() => added.forEach((id) => moved.delete(id)))
+    // Not while BlockNote is still reporting this change
+    queueMicrotask(() => {
+      // Several at once come in any order: one that stands below another can only follow it once that one has moved
+      for (let next: string | undefined = ''; next !== undefined; ) {
+        next = added.find((id) => nestUnderItem(editor, id))
+        if (next !== undefined) added.splice(added.indexOf(next), 1)
+      }
+    })
   })
+}
+
+/** Moves the image right below a list item under it; false when it isn't there */
+function nestUnderItem(editor: Editor, id: string) {
+  const block = editor.getBlock(id)
+  const item = block && editor.getPrevBlock(block)
+  if (!block || !item || !LIST_ITEMS.has(item.type)) return false
+  // The panel to choose its file closes with every change: open again after this one
+  const panel = editor.getExtension(FilePanelExtension)
+  const choosing = panel?.store.state === id
+  editor.transact(() => {
+    editor.removeBlocks([id])
+    editor.updateBlock(item.id, { children: [...item.children, block] })
+  })
+  if (choosing) panel.showMenu(id)
+  return true
 }

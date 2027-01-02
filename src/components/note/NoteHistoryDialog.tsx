@@ -13,7 +13,7 @@ import { db } from '@/db/db'
 import { noteTitle, noteWordCount } from '@/db/notes'
 import type { Note, NoteVersion } from '@/db/schema'
 import { listVersions, loadVersion, restoreVersion } from '@/db/versions'
-import { formatDateTime, formatRelative, plural } from '@/lib/format'
+import { formatDateTime, formatRelative, formatTime, plural } from '@/lib/format'
 import { openNoteHistory } from '@/lib/note-history'
 import { notify } from '@/lib/notify'
 import { repairContent } from '@/lib/repair-content'
@@ -69,7 +69,7 @@ export default function NoteHistoryDialog({ noteId }: { noteId: string }) {
                       {formatRelative(v.at)}
                     </span>
                     <span className="block text-xs font-normal whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(v.at).split(', ')[1]} · {plural(noteWordCount({ ...v } as unknown as Note), 'word')}
+                      {formatTime(v.at)} · {plural(noteWordCount({ ...v } as unknown as Note), 'word')}
                     </span>
                   </button>
                 </li>

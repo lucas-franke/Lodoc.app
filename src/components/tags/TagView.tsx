@@ -14,6 +14,7 @@ import { useNoteCardView } from '@/hooks/useNoteCardView'
 import { useNoteSort } from '@/hooks/useNoteSort'
 import { openTag } from '@/hooks/useRoute'
 import { useAppEvent } from '@/lib/app-events'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { plural } from '@/lib/format'
 import { notify } from '@/lib/notify'
 import { tagMenuEntries, takeTagRename } from './tag-actions'
@@ -24,6 +25,8 @@ import { tagMenuEntries, takeTagRename } from './tag-actions'
  * or takes it off all of them.
  */
 export function TagView({ tag }: { tag: string }) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   const notes = useListedNotes()
   const [cardView, setCardView] = useNoteCardView()
   const [sort, setSort] = useNoteSort()

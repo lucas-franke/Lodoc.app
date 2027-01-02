@@ -33,6 +33,21 @@ export const replaceAppearance = (next: Appearance) => set(next)
 /** One panel of Settings › Appearance back to its defaults */
 export const resetAppearanceSection = (section: AppearanceSection) => set(resetSection(current, section))
 export const getAppearance = () => current
+export function onAppearanceChange(listener: () => void) {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+/**
+ * A change that came from another device (sync/themes.ts). Every open tab hears of it, and each has its own theme in
+ * use: what is saved is the saved look with the change, not this tab's whole look over that of another.
+ */
+export function updateFromSync(update: (a: Appearance) => Appearance) {
+  const saved = update(readAppearance())
+  current = update(current)
+  applyAppearance(current)
+  saveAppearance(saved)
+  listeners.forEach((l) => l())
+}
 
 /** A new Lodoc starts in the theme picked on the website's About page, if one was; one that has been used stays as it is */
 export function startWithSiteLook() {

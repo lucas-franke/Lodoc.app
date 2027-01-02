@@ -83,7 +83,8 @@ export function renameDevice(name: string) {
   listeners.forEach((l) => l())
 }
 
-const subscribe = (l: () => void) => {
+/** Hears when this device gets another name */
+export const onDeviceRenamed = (l: () => void) => {
   listeners.add(l)
   return () => void listeners.delete(l)
 }
@@ -94,5 +95,5 @@ const nothing = () => null
 export function useThisDevice(enabled?: true): Device
 export function useThisDevice(enabled: boolean): Device | null
 export function useThisDevice(enabled = true): Device | null {
-  return useSyncExternalStore(enabled ? subscribe : none, enabled ? thisDevice : nothing)
+  return useSyncExternalStore(enabled ? onDeviceRenamed : none, enabled ? thisDevice : nothing)
 }

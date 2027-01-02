@@ -13,11 +13,13 @@ A note is made of blocks: paragraphs, headings, lists, checklists, quotes, callo
 
 ## Blocks and shortcuts
 
-- Type `/` at the start of a line to pick a block.
+- Type `/` at the start of a line to pick a block. In front of a line that has text, it changes that line: `/h3` makes it a heading.
+- `/today` puts in the date, `/now` the date with the time, in the format you choose in [Settings › Editor](#editor-settings).
+- `:` and the start of a word finds an emoji, like `:smile`.
 - Markdown shortcuts work as you type: `#`, `##` or `###` and a space for a heading, `-` for a list, `1.` for a numbered list, `[]` for a checklist, `>` for a quote.
 - Select text to make it bold, italic, a link and more. `Ctrl` + `K` turns selected text into a link.
-- Typed arrows become arrows: `->` →, `<-` ←, `<->` ↔, `=>` ⇒. Press `Backspace` right after to keep what you typed.
-- Paste or drop images straight into a note. They are made smaller as they come in, so notes stay light.
+- Typed arrows become arrows: `->` →, `<-` ←, `<->` ↔, `=>` ⇒. Press `Backspace` right after to keep what you typed, or turn it off in [Settings › Editor](#editor-settings).
+- Paste or drop images straight into a note, or type `/image` and pick one or several. They are made smaller as they come in, so notes stay light.
 
 ## Callouts
 
@@ -42,7 +44,7 @@ A tag's page sorts and filters its notes like a folder. The ⋯ beside the tag's
 
 ## Covers
 
-Every note gets a colour gradient as its cover. Click the cover to pick another gradient, an illustration, upload an image, drop an image file on it, or remove it. The illustrations are little scenes with Lodoc's small shapes: shopping, a calendar, a board, the beach, reading and a quiet night. They have their own colours in dark mode. **Shuffle** picks another gradient or illustration at random. On cards, a gradient the note got by itself is a thin band of colour at the top; one you picked, an illustration or an image is the card's cover. If you'd rather have covers only where you chose one, turn off *Automatic covers* in [Appearance](../appearance/).
+Every note gets a colour gradient as its cover. Click the cover to pick another gradient, an illustration, upload an image, drop an image file on it, or remove it. The illustrations are little scenes with Lodoc's small shapes: shopping, a calendar, a board, the beach, reading and a quiet night. They have their own colours in dark mode. **Shuffle** picks another gradient or illustration at random. On cards, a gradient the note got by itself is a thin band of colour at the top; one you picked, an illustration or an image is the card's cover.
 
 ## Templates
 
@@ -56,11 +58,22 @@ A template can leave things open, written as in Obsidian. They are filled in whe
 - `{{date}}` and `{{time}}`: today's date and the time, also in a format of your own, such as `{{date:DD.MM.YYYY}}` or `{{date:dddd}}`.
 - `{{yesterday}}` and `{{tomorrow}}`: the days around it.
 
-To put a template into a note you already have, type `/` and its name. To have **Today's journal** start from one, choose **Use for Today's journal** in its menu.
+To put a template into a note you already have, type `/` and its name. To have **Today's journal** start from one, choose **Use for Today's journal** in its menu, or pick it in **Settings › Editor**.
 
 ## History
 
 Lodoc keeps earlier versions of each note: when you change a note, the version it had before is kept, at most every 10 minutes. Choose **History…** in a note's menu to see them and put one back. What the note said just before is kept too, so restoring can be undone. History stays on this device for 90 days and isn't part of backups.
+
+## Editor settings
+
+**Settings › Editor** shows the characters that open a menu while you write, and has the settings for writing:
+
+- **Typed arrows**: whether `->` becomes →.
+- **Check spelling**: whether your browser underlines words it doesn't know, in notes and on boards.
+- **Date** and **Time**: how they are written, from `2 Jan 2027` to `2027-01-02`, and with 24 hours or AM and PM. This counts everywhere in Lodoc: for `/today` and `/now`, the titles of new meeting notes, things you share to Lodoc, and when a note was edited. Dates already in your notes are text and stay as they are. `{{date}}` and `{{time}}` in templates have formats of their own, see [Templates](#templates).
+- **Today's journal**: the template a new day starts from.
+
+These settings are for the device you are on; only the journal's template is the same on all devices you [sync](../sync/). A backup contains them, and only *Replace* takes them over.
 
 ## Little helpers
 

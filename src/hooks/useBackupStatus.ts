@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { emitAppEvent, useAppEvent } from '@/lib/app-events'
 import { useAutoBackup } from '@/lib/auto-backup'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { formatRelative } from '@/lib/format'
 import { notify } from '@/lib/notify'
 import { exportProject, getLastExport } from '@/lib/project-file'
@@ -17,6 +18,8 @@ const DAY = 24 * 60 * 60 * 1000
  * the server counts like an export, so with one each day no reminder comes.
  */
 export function useBackupStatus(hasNotes: boolean) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   const [lastExport, setLastExport] = useState(getLastExport)
   // "Now" for the status text; refreshed when a menu opens and after an export
   const [now, setNow] = useState(Date.now)

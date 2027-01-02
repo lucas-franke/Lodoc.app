@@ -2,6 +2,7 @@ import { NodeResizer, NodeToolbar, Position, useStore, type NodeProps } from '@x
 import { Pencil, Spline, Trash2 } from 'lucide-react'
 import { useRef, type CSSProperties } from 'react'
 import type { BoardNode } from '@/db/schema'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { cn } from '@/lib/utils'
 import { severalSelected, useBoard } from '../board-context'
 import { BoardToolbar, ColorSwatches, ToolbarButton, ToolbarDivider } from '../BoardToolbar'
@@ -21,6 +22,7 @@ export function StickyNode({ id, data, selected }: NodeProps<BoardFlowNode>) {
   const { text, color } = data as StickyItem
   const board = useBoard()
   const editing = board.editingId === id
+  const { spelling } = useEditorSettings()
   const several = useStore(severalSelected)
   const field = useRef<HTMLTextAreaElement>(null)
   useFocusWhenEditing(field, editing)
@@ -57,6 +59,7 @@ export function StickyNode({ id, data, selected }: NodeProps<BoardFlowNode>) {
           <textarea
             ref={field}
             aria-label="Sticky note"
+            spellCheck={spelling}
             placeholder="Write something…"
             defaultValue={text}
             className="board-sticky-text nodrag nowheel nopan h-full w-full resize-none bg-transparent outline-none placeholder:text-current/45"

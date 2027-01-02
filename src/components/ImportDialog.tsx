@@ -3,6 +3,7 @@ import { useTheme } from 'next-themes'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { clearUndos } from '@/lib/activity-undo'
+import { getEditorSettings, updateEditorSettings } from '@/lib/editor-settings'
 import { notify } from '@/lib/notify'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -23,16 +24,16 @@ import { getAppearance, replaceAppearance } from '@/hooks/useAppearance'
 import { useConfirm } from '@/hooks/useConfirm'
 
 /**
- * Brings a backup in and says so. Replace takes the file's look too and its message offers Undo, which puts back
- * everything the replace removed (and the look); it stays until closed. `fresh`: Lodoc held nothing, so there is
- * nothing to undo. A merge (bringing notes over from another device) keeps this device's look; files from before
- * settings were saved keep the current look either way.
+ * Brings a backup in and says so. Replace takes the file's look and editor settings too and its message offers Undo, which puts back
+ * everything the replace removed (and the settings); it stays until closed. `fresh`: Lodoc held nothing, so there is
+ * nothing to undo. A merge (bringing notes over from another device) keeps this device's settings; files from before
+ * settings were saved keep the current ones either way.
  */
 export function useRunImport() {
   const { theme, setTheme } = useTheme()
   return async (project: ProjectFile, mode: ImportMode, { fresh = false } = {}) => {
     const what = describeProject(project)
-    const before = { theme, appearance: getAppearance() }
+    const before = { theme, appearance: getAppearance(), editor: getEditorSettings() }
     try {
       const replaced = await importProject(project, mode)
       if (mode === 'merge' || !replaced) {
@@ -42,6 +43,7 @@ export function useRunImport() {
       const { settings } = project
       if (settings?.appearance) replaceAppearance(settings.appearance)
       if (settings?.theme) setTheme(settings.theme)
+      if (settings?.editor) updateEditorSettings(settings.editor)
       openNote(null)
       if (fresh) {
         notify(`Imported ${what} from a backup`, { level: 'success', logged: true })
@@ -61,6 +63,7 @@ export function useRunImport() {
               await undoReplace(replaced)
               replaceAppearance(before.appearance)
               if (before.theme) setTheme(before.theme)
+              updateEditorSettings(before.editor)
               notify('Everything is back as it was before the replace', { level: 'success', logged: true })
             } catch (error) {
               notify(`Undo failed: ${error instanceof Error ? error.message : String(error)}`, { level: 'error' })
@@ -105,7 +108,7 @@ export function ImportDialog({ project, onClose }: { project: ProjectFile | null
     ])
     confirm({
       title: 'Replace everything?',
-      description: `${lost.charAt(0).toUpperCase() + lost.slice(1)} will be deleted and replaced with ${describeProject(project)} from the file.${takesLook ? " The file's look (theme, colors, fonts) is taken over too." : ''}`,
+      description: `${lost.charAt(0).toUpperCase() + lost.slice(1)} will be deleted and replaced with ${describeProject(project)} from the file.${takesLook ? ` The file's look (theme, colors, fonts) ${project.settings?.editor ? 'and its Editor settings are' : 'is'} taken over too.` : ''}`,
       action: 'Replace everything',
       cancel: 'Back',
       onConfirm: () => void run('replace'),
@@ -138,7 +141,7 @@ export function ImportDialog({ project, onClose }: { project: ProjectFile | null
         )}
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground">Merge</span> adds the file to what you have. Where a note or board
-          exists in both, the newer edit wins. Your look stays as it is.
+          exists in both, the newer edit wins. Your look and settings stay as they are.
         </p>
         <DialogFooter>
           <Button variant="outline" disabled={busy || !current} onClick={askReplace}>

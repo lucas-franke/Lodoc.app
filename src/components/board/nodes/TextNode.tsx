@@ -2,6 +2,7 @@ import { NodeResizer, NodeToolbar, Position, useStore, type NodeProps } from '@x
 import { Spline, Trash2 } from 'lucide-react'
 import { Fragment, useRef } from 'react'
 import type { BoardNode } from '@/db/schema'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { cn } from '@/lib/utils'
 import { severalSelected, useBoard } from '../board-context'
 import { BoardToolbar, ToolbarButton, ToolbarDivider } from '../BoardToolbar'
@@ -40,6 +41,7 @@ export function TextNode({ id, data, selected }: NodeProps<BoardFlowNode>) {
   const { text, size } = data as TextItem
   const board = useBoard()
   const editing = board.editingId === id
+  const { spelling } = useEditorSettings()
   const textarea = useRef<HTMLTextAreaElement>(null)
   const sizeClass = SIZES.find((s) => s.size === size)?.className
   const several = useStore(severalSelected)
@@ -82,6 +84,7 @@ export function TextNode({ id, data, selected }: NodeProps<BoardFlowNode>) {
           <textarea
             ref={textarea}
             aria-label="Text"
+            spellCheck={spelling}
             placeholder="Type something…"
             defaultValue={text}
             className={cn('nodrag nowheel nopan h-full w-full resize-none bg-transparent font-page outline-none', sizeClass)}

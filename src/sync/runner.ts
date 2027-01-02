@@ -8,6 +8,7 @@ import { mirrorSyncConfig, targetOf } from './config-store'
 import { anySignal, CouchError, createCouch, type Couch, type CouchConfig } from './couch'
 import { forgetSyncState, isApplyingRemote, dbHooks, dexieStore, setSyncTarget } from './db-store'
 import { docId, syncOnce, type Kind, type SyncResult } from './engine'
+import { startThemeSync, stopThemeSync } from './themes'
 import { backupDay, backUpToServer, downloadServerBackup, listServerBackups, type ServerBackup } from './server-backup'
 
 // When sync runs: soon after something is edited, when the app opens or comes back to the front, when the device is
@@ -93,7 +94,7 @@ export const syncStatus = {
 
 // ---- what changed here since the last round ----
 
-const KIND_OF_TABLE: Record<string, Kind> = { notes: 'note', folders: 'folder', boards: 'board', assets: 'asset', activity: 'activity' }
+const KIND_OF_TABLE: Record<string, Kind> = { notes: 'note', folders: 'folder', boards: 'board', assets: 'asset', activity: 'activity', themes: 'theme', devices: 'device' }
 /** Records written here since the last round; 'all' compares every record (after start, or a whole table changed) */
 let dirty: Set<string> | 'all' = 'all'
 
@@ -260,6 +261,7 @@ function begin(next: SyncConfig) {
   setLogEdits(true)
   dirty = 'all'
   listen()
+  startThemeSync()
   // Settings saved before the worker's copy existed get it now
   void mirrorSyncConfig(next)
   void enablePeriodicBackgroundSync()
@@ -381,6 +383,7 @@ export async function disconnectSync() {
   if (saved) saveSyncConfig({ ...saved, password: undefined, enabled: false })
   config = null
   couch = null
+  stopThemeSync()
   void disablePeriodicBackgroundSync()
   setLogEdits(false)
   await forgetSyncState()

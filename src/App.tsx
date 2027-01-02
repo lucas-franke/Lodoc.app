@@ -229,6 +229,8 @@ export default function App() {
 
         <main
           ref={mainRef}
+          // Under a phone's sidebar the page takes no taps or focus
+          inert={sidebarOpen && !wide}
           className="relative flex min-w-0 flex-1 flex-col"
           data-board={onBoard ? '' : undefined}
           // the texture covers the page; a board (header included) stays plain so it reads as one canvas with dots

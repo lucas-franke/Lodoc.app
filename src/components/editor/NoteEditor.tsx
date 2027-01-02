@@ -1,5 +1,5 @@
 import { isTouchDevice, type PartialBlock } from '@blocknote/core'
-import { DesktopFormattingToolbarController, FormattingToolbar, FormattingToolbarController, SuggestionMenuController, useCreateBlockNote, useDictionary } from '@blocknote/react'
+import { DesktopFormattingToolbarController, FilePanelController, FormattingToolbar, FormattingToolbarController, SuggestionMenuController, useCreateBlockNote, useDictionary } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
 import '@blocknote/shadcn/style.css'
 import { en } from '@blocknote/core/locales'
@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isImageFile } from '@/db/assets'
 import { addNoteTag, isFreshNote, noteWordCount, removeNoteTag, updateNote } from '@/db/notes'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { formatDateTime, formatRelative, plural } from '@/lib/format'
 import { blobToDataUrl, compressImage, NOTE_IMAGE } from '@/lib/image-compress'
 import { useCaptionEditor } from './CaptionEditor'
@@ -22,6 +23,8 @@ import { registerFlush } from '@/lib/pending-saves'
 import { blockTypeItems } from './Callout'
 import { AddCoverButton, CoverBanner } from './CoverBanner'
 import { noteLinkItems } from './note-link-items'
+import { cursorBelow, insertImages } from './insert-images'
+import { NoteFilePanel } from './NoteFilePanel'
 import { NoteBacklinks } from './NoteLinks'
 import { NoteOutline, OutlineButton } from './NoteOutline'
 import { outlineOf, type OutlineItem } from '@/lib/outline'
@@ -130,6 +133,10 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
     domAttributes: { editor: { 'aria-label': pad ? 'Scratchpad' : 'Note content' } },
   })
 
+  // Set on the page's element, as the editor itself is made once per note and the setting can change while it is open
+  const { spelling } = useEditorSettings()
+  useEffect(() => void editor.domElement?.setAttribute('spellcheck', String(spelling)), [editor, spelling])
+
   // The headings for the outline, kept in step with the editor (only re-rendered when they change)
   const [outline, setOutline] = useState<OutlineItem[]>(() => outlineOf(editor.document as never))
   const updateOutline = () => {
@@ -157,20 +164,28 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
     e.preventDefault()
     const atStart = e.clientY < (editor.domElement?.getBoundingClientRect().top ?? 0)
     const blocks = editor.document
-    let ref = atStart ? blocks[0] : blocks[blocks.length - 1]
-    let placement: 'before' | 'after' = atStart ? 'before' : 'after'
-    for (const file of files) {
-      const image = { type: 'image' as const, props: { name: file.name } }
-      // An empty line is replaced instead of being left next to the image
-      const empty = Array.isArray(ref.content) && ref.content.length === 0
-      const block = empty ? editor.updateBlock(ref, image) : editor.insertBlocks([image], ref, placement)[0]
-      ref = block
-      placement = 'after'
-      editor
-        .uploadFile!(file, block.id)
-        .then((url) => editor.updateBlock(block.id, { props: { url: url as string } }))
-        .catch(() => editor.removeBlocks([block.id]))
-    }
+    insertImages(editor, files, atStart ? blocks[0] : blocks[blocks.length - 1], atStart ? 'before' : 'after')
+  }
+
+  /**
+   * Touch screens: "/image" and the format bar's image button open the system's own picker (photos, camera, files)
+   * right away, for as many as you like. The field is here and not in the bar, which goes while the picker is open.
+   * Nothing is put into the note until something was picked, at the line the cursor was in.
+   */
+  const picker = useRef<HTMLInputElement>(null)
+  const pickAt = useRef<string | null>(null)
+  const pickImages = () => {
+    pickAt.current = editor.getTextCursorPosition().block.id
+    picker.current?.click()
+  }
+  const onPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])].filter(isImageFile)
+    e.target.value = ''
+    const at = (pickAt.current && editor.getBlock(pickAt.current)) || editor.document[editor.document.length - 1]
+    if (!files.length) return
+    const images = insertImages(editor, files, at)
+    // Once they are where they stay (in a list they move under their item: list-images.ts)
+    window.setTimeout(() => cursorBelow(editor, images[images.length - 1].id))
   }
 
   const pageRef = useRef<HTMLDivElement>(null)
@@ -279,6 +294,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
           }}
           placeholder="Untitled"
           aria-label="Note title"
+          spellCheck={spelling}
           autoFocus={!note.title}
           className={cn(
             'block w-full resize-none overflow-hidden bg-transparent font-page tracking-tight text-balance outline-none placeholder:text-muted-foreground [field-sizing:content]',
@@ -295,6 +311,8 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
         formattingToolbar={false}
         // "/" is our own menu below, with callouts (slash-items.tsx)
         slashMenu={false}
+        // For images the panel below takes several files
+        filePanel={false}
         theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
         onChange={() => {
           if (!compact) updateOutline()
@@ -309,7 +327,7 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
           triggerCharacter="/"
           floatingUIOptions={formatBar ? ABOVE_FORMAT_BAR : undefined}
           getItems={async (query) => [
-            ...slashItems(editor, query, formatBar && !wide),
+            ...slashItems(editor, query, { brief: formatBar && !wide, pickImages: isTouchDevice() ? pickImages : undefined }),
             ...(await templateItems(editor, query, { noteId: note.id, title })),
           ]}
         />
@@ -330,8 +348,10 @@ export function NoteEditor({ note, embedded = false, pad = false }: { note: Note
           floatingUIOptions={formatBar ? ABOVE_FORMAT_BAR : undefined}
           getItems={(query) => tagMenuItems(query, (tag) => editor.insertInlineContent(['#' + tag + ' ']))}
         />
-        {formatBar ? (wide || typing) && <MobileFormatBar /> : <SelectionToolbar formattingToolbar={NoteToolbar} />}
+        {formatBar ? (wide || typing) && <MobileFormatBar onAddImages={pickImages} /> : <SelectionToolbar formattingToolbar={NoteToolbar} />}
+        <FilePanelController filePanel={NoteFilePanel} />
       </BlockNoteView>
+      <input ref={picker} type="file" accept="image/*" multiple hidden data-testid="image-picker" onChange={onPicked} />
       {caption.field}
       {!compact && <NoteBacklinks noteId={note.id} />}
       {!compact && <NoteOutline items={outline} />}
@@ -353,6 +373,8 @@ function NoteToolbar() {
 
 /** A quiet line under the title: when it was edited and how long it is; for a brand-new empty note, that it isn't kept. */
 function PageInfo({ note, title, outline }: { note: Note; title: string; outline: OutlineItem[] }) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   const empty = !title.trim() && note.content.length === 0
   return (
     <div className="-mt-3 mb-3 flex items-center gap-2 px-(--page-gutter) text-xs text-muted-foreground" data-page-info>

@@ -16,6 +16,7 @@ import { useNoteCardView } from '@/hooks/useNoteCardView'
 import { openNote } from '@/hooks/useRoute'
 import { sortFolders } from '@/lib/folder-tree'
 import { resolveCover } from '@/lib/cover'
+import { useEditorSettings } from '@/lib/editor-settings'
 import { formatRelative } from '@/lib/format'
 import { openTodaysJournal } from '@/lib/journal'
 import { readLastNote } from '@/lib/last-note'
@@ -24,6 +25,8 @@ const RECENT_COUNT = 8
 
 /** The start page: shows an overview of everything once there is something to show. */
 export function HomeView({ empty }: { empty: React.ReactNode }) {
+  // The dates here follow a change in Settings, which opens over the page
+  useEditorSettings()
   const notes = useListedNotes()
   const folders = useFolders()
   const boards = useBoards()

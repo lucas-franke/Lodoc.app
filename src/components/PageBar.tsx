@@ -9,12 +9,13 @@ import { useBottomUi } from '@/hooks/useBottomUi'
 export function PageBar({ newNoteLabel, onSearch, onNewNote }: { newNoteLabel: string; onSearch: () => void; onNewNote: () => void }) {
   useBottomUi('page-bar')
   return (
-    // The strip itself lets taps through to the page
+    // Nothing here switches pointer events back on: an open menu turns them off for the page, and a tap on it must not
+    // reach these buttons as well
     <div
       role="group"
       aria-label="Search and new note"
       data-page-bar
-      className="icons-lg pointer-events-none absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-lg gap-2 px-3 pb-2 duration-150 animate-in fade-in-0 *:pointer-events-auto"
+      className="icons-lg absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-lg gap-2 px-3 pb-2 duration-150 animate-in fade-in-0"
     >
       <button
         type="button"
