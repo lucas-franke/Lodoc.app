@@ -5,13 +5,13 @@ import { forgetOverviewNote, noteTitle } from '@/db/notes'
 import type { Note } from '@/db/schema'
 import { announceNoteReplaced, keepVersion } from '@/db/versions'
 import { boardSchema, folderSchema, noteSchema } from '@/lib/project-file'
-import type { Kind, LocalRecord, LocalStore, SyncHooks } from './engine'
+import { packSeq, unpackSeq, type Kind, type LocalRecord, type LocalStore, type SyncHooks } from './engine'
 
 // The app's side of sync: the engine's LocalStore over the Dexie database, and what happens around a change from
 // the server (checking it, keeping the loser of a conflict in the note's history, telling an open editor).
 
 const tableOf = (kind: Kind) =>
-  ({ note: db.notes, folder: db.folders, board: db.boards, asset: db.assets, activity: db.activity })[kind] as unknown as import('dexie').Table<LocalRecord, string>
+  ({ note: db.notes, folder: db.folders, board: db.boards, asset: db.assets, activity: db.activity, theme: db.themes, device: db.devices })[kind] as unknown as import('dexie').Table<LocalRecord, string>
 
 /** Activity's messages (what a toast said) belong to the device that showed them; changes and deletions are synced */
 const synced = (kind: Kind, record: LocalRecord | undefined) => (kind === 'activity' && record?.kind === 'message' ? undefined : record)
@@ -28,7 +28,7 @@ export const isApplyingRemote = () => applyingRemote
 
 export const dexieStore: LocalStore = {
   async atomic(fn) {
-    return db.transaction('rw', [db.notes, db.folders, db.boards, db.assets, db.activity, db.syncDocs, db.syncMeta], async () => {
+    return db.transaction('rw', [db.notes, db.folders, db.boards, db.assets, db.activity, db.themes, db.devices, db.syncDocs, db.syncMeta], async () => {
       applyingRemote = true
       try {
         return await fn()
@@ -52,8 +52,8 @@ export const dexieStore: LocalStore = {
   getState: (key) => db.syncDocs.get(key),
   setState: async (state) => void (await db.syncDocs.put(state)),
   allStates: () => db.syncDocs.toArray(),
-  getSeq: async () => (await db.syncMeta.get(SEQ))?.value,
-  setSeq: async (value) => void (await db.syncMeta.put({ key: SEQ, value })),
+  getSeq: async () => unpackSeq((await db.syncMeta.get(SEQ))?.value),
+  setSeq: async (value) => void (await db.syncMeta.put({ key: SEQ, value: packSeq(value) })),
 }
 
 /**
@@ -99,7 +99,18 @@ const activitySchema = z.object({
     .optional(),
 })
 
-const schemas = { note: noteSchema, folder: folderSchema, board: boardSchema, asset: assetSchema, activity: activitySchema }
+/** What makes it a theme here; its values are checked where they are used (sync/themes.ts), so ones from a newer version survive */
+const themeRecordSchema = z.object({ id: z.string().min(1), name: z.string().max(200), createdAt: z.number(), updatedAt: z.number() })
+
+const deviceSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().max(100),
+  type: z.enum(['desktop', 'phone', 'tablet', 'service']).catch('desktop'),
+  theme: z.string().nullable(),
+  updatedAt: z.number(),
+})
+
+const schemas = { theme: themeRecordSchema, device: deviceSchema, note: noteSchema, folder: folderSchema, board: boardSchema, asset: assetSchema, activity: activitySchema }
 
 export const dbHooks: SyncHooks = {
   validate(kind, data) {

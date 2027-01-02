@@ -273,8 +273,8 @@ export function PreviewTiles<T extends string>({
   label: string
   value: T
   onChange: (value: T) => void
-  /** `hint`: a short line under the name (the themes). `nameEditor`: a field in place of the name while it is changed */
-  options: (Option<T> & { preview: ReactNode; hint?: string; nameEditor?: ReactNode })[]
+  /** `hint`: a short line under the name (the themes). `note`: a small line for now, not about what it is. `nameEditor`: a field in place of the name while it is changed */
+  options: (Option<T> & { preview: ReactNode; hint?: string; note?: ReactNode; nameEditor?: ReactNode })[]
   /**
    * Tiles per row where there is room, and two in a narrow space. Only three with a line of words (the themes in First
    * steps) stay side by side there and show only their name (the line is still read out), which keeps them low on a
@@ -337,6 +337,7 @@ export function PreviewTiles<T extends string>({
                 ) : (
                   <span className={cn('block truncate text-sm roomy:text-[0.9375rem]', chosen && 'font-medium', hinted && '@max-md:text-center @max-md:text-[0.8125rem]')}>{o.name}</span>
                 )}
+                {o.note && <span className="mt-0.5 flex min-w-0 items-start gap-1 text-xs text-muted-foreground">{o.note}</span>}
                 {o.hint && (
                   <span className={cn('mt-0.5 line-clamp-3 text-xs leading-snug whitespace-normal text-muted-foreground roomy:text-[0.8125rem]', hinted && '@max-md:sr-only')}>
                     {o.hint}

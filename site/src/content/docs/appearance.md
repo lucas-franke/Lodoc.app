@@ -64,6 +64,10 @@ Choose **Make your own**, or **New theme** under **Your themes**, and nothing ch
 
 **Randomize** at the top of the panel mixes a theme for you, with **Undo** beside it. **Reset** goes back to what the chosen buttons come with. The **⋯** menu beside them has the rest: **Rename**, **Duplicate**, **Copy link** and **Delete**, which you can take back with **Undo** in the message. A right-click on the theme's card (on a phone, press and hold) opens the same menu, also for a theme you don't use at the moment.
 
+### On all your devices
+
+With [sync](../sync/), your own themes are on every device, and a change to one arrives wherever it is used. Each device keeps the theme you picked there, and light or dark, text size and sidebar too. A theme's card says when another device has it in use, like *In use on Pixel*. Delete a theme and it goes everywhere; a device that was using it gets a ready-made one, with **Undo**.
+
 ### Share a theme
 
 **Copy link** in the **⋯** menu (**Share…** on a phone) gives you a link to send. Whoever opens it sees the theme first, and it is only added when they choose **Add to my themes**. After that it is theirs: later changes to yours don't reach it.

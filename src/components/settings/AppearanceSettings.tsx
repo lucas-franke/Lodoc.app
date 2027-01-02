@@ -1,4 +1,4 @@
-import { Blend, Ellipsis, Monitor, Moon, MousePointerClick, PaintBucket, Palette, Shapes, Sun, Type, Waves, type LucideIcon } from 'lucide-react'
+import { Blend, Ellipsis, Monitor, Moon, MousePointerClick, PaintBucket, Palette, Shapes, Smartphone, Sun, Tablet, Type, Waves, type LucideIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { RowContextMenu, RowDropdownMenu } from '@/components/ItemMenu'
@@ -17,7 +17,9 @@ import { showOwnGroup, useOwnGroup } from '@/components/settings/own-group'
 import { useLookEditing } from '@/components/settings/useLookEditing'
 import { RenameInput } from '@/components/sidebar/RenameInput'
 import { Button } from '@/components/ui/button'
+import type { DeviceRecord } from '@/db/schema'
 import { useRootData } from '@/hooks/useRootData'
+import { useThemeDevices } from '@/hooks/useThemeDevices'
 import { useWideScreen } from '@/hooks/useWideScreen'
 import {
   FONTS,
@@ -55,6 +57,7 @@ export function AppearanceSettings() {
   // The own theme whose name is being changed on its card
   const [renaming, setRenaming] = useState<string | null>(null)
   const wide = useWideScreen()
+  const devices = useThemeDevices()
   const theme = themeOf(a)
   const own = ownThemeOf(a)
   // Laid paper on the cards of own themes is drawn by a shader, just after the page has appeared, so the work doesn't
@@ -92,6 +95,7 @@ export function AppearanceSettings() {
               value: t.id,
               name: t.name,
               preview: <ThemeCard theme={t} />,
+              note: devices.has(t.id) && <InUseOn devices={devices.get(t.id)!} />,
               nameEditor: renaming === t.id ? (
                 <RenameInput
                   initial={t.name}
@@ -181,6 +185,22 @@ export function AppearanceSettings() {
       {/* At the end: the one that changes everything above, with its Undo beside it */}
       <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 border-t pt-5">{resetAllAction}</div>
     </div>
+  )
+}
+
+const DEVICE_ICONS: Record<DeviceRecord['type'], LucideIcon> = { desktop: Monitor, phone: Smartphone, tablet: Tablet, service: Monitor }
+
+/** On an own theme's card: the other devices that have it in use, with sync on */
+function InUseOn({ devices }: { devices: DeviceRecord[] }) {
+  const Icon = DEVICE_ICONS[devices[0].type]
+  const text = `In use on ${devices.map((d) => d.name).join(', ')}`
+  return (
+    <>
+      <Icon aria-hidden className="mt-px size-3.5 shrink-0" />
+      <span className="line-clamp-2 min-w-0 leading-snug break-words whitespace-normal" title={text}>
+        {text}
+      </span>
+    </>
   )
 }
 

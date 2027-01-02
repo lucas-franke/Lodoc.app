@@ -16,7 +16,7 @@ import { crossfade, playOnce } from '@/lib/joy'
 import { holdKeyboard } from '@/lib/keyboard'
 import { notify } from '@/lib/notify'
 import { themeLink } from '@/lib/theme-link'
-import { addTheme, deleteTheme, randomAppearance, renameTheme, resetSection, restoreTheme, sameLook, themeValues, type Appearance, type AppearanceSection } from '@/lib/appearance'
+import { addTheme, deleteTheme, randomAppearance, renameTheme, resetSection, restoreLook, restoreTheme, sameLook, themeValues, type Appearance, type AppearanceSection } from '@/lib/appearance'
 
 /** Phones and tablets have a share sheet people know; on a computer the link is simply copied */
 const canShare = () => 'share' in navigator && window.matchMedia('(pointer: coarse)').matches
@@ -139,7 +139,7 @@ export function useLookEditing() {
   }
   const undoReset = () => {
     if (!undo) return
-    replaceAppearance(undo.appearance)
+    replaceAppearance(restoreLook(getAppearance(), undo.appearance))
     if (undo.mode) setTheme(undo.mode)
     setUndo(null)
   }

@@ -106,6 +106,8 @@ const ownThemeSchema = z.object({
   ...themeFields,
 })
 export type OwnTheme = z.infer<typeof ownThemeSchema>
+/** An own theme from elsewhere (sync), with defaults for values this version doesn't know and nothing besides */
+export const parseOwnTheme = (saved: Record<string, unknown>): OwnTheme => ownThemeSchema.parse(olderTexture(saved))
 
 const schema = z.object({
   /** The theme in use, value by value. Of a ready-made theme only the tint can differ from what it comes with */
@@ -224,6 +226,24 @@ export function restoreTheme(a: Appearance, theme: OwnTheme, index: number, use 
   const others = a.ownThemes.filter((t) => t.id !== theme.id)
   const next = { ...a, ownThemes: [...others.slice(0, index), theme, ...others.slice(index)] }
   return use ? withTheme(next, theme.id) : next
+}
+
+/** Own themes that another device added, changed or deleted. One in use here follows; deleted, a ready-made one takes over */
+export function takeThemes(a: Appearance, changed: readonly OwnTheme[], deleted: readonly string[]): Appearance {
+  let next = a
+  for (const id of deleted) next = deleteTheme(next, id)
+  for (const theme of changed) {
+    const known = next.ownThemes.some((t) => t.id === theme.id)
+    next = { ...next, ownThemes: known ? next.ownThemes.map((t) => (t.id === theme.id ? theme : t)) : [...next.ownThemes, theme] }
+  }
+  return changed.some((t) => t.id === next.own) ? withTheme(next, next.own!) : next
+}
+
+/** The look from before (Undo of Randomize and Reset all), with the own themes that came, went or changed since left as they are now */
+export function restoreLook(now: Appearance, before: Appearance): Appearance {
+  const own = ownThemeOf(before)
+  const ownThemes = now.ownThemes.map((t) => (t.id === own?.id ? own : t))
+  return { ...before, ownThemes: own && !ownThemes.includes(own) ? [...ownThemes, own] : ownThemes }
 }
 
 /** What each panel of Settings › Appearance resets, besides Theme and the own theme (resetSection) */

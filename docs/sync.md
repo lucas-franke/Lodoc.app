@@ -42,7 +42,7 @@ One CouchDB document per record, with the id `<kind>:<record id>`:
 {
   "_id": "note:0b6c…",
   "_rev": "3-a1f…",
-  "kind": "note",        // folder | asset | note | board
+  "kind": "note",        // folder | asset | note | board | activity | theme | device
   "lodoc": 1,            // the document format, so a later format can be told apart
   "updatedAt": 1796570200681,
   "data": { /* the record exactly as in Dexie */ }
@@ -54,7 +54,7 @@ deduplicated and streamed by CouchDB, and they don't show up in the `_changes` f
 
 Deleting a record deletes its document. CouchDB keeps a tombstone, so other devices learn about the deletion.
 
-Not synced: settings and the look, Activity's messages, the Trash, and note history. These are per device by design,
+Not synced: settings and the look (but own themes are, see below), Activity's messages, the Trash, and note history. These are per device by design,
 and the history is where conflict losers go (see below).
 
 ### Daily backups (`backup:<day>`)
@@ -71,6 +71,22 @@ are kept (`pruneServerBackups`, deletions through `_bulk_docs`). After a failed 
 checks this. Settings lists them (`_all_docs` over the `backup:` range) and restores one through the usual import
 dialog (merge or replace). On by default; `serverBackup: false` in the sync settings turns it off. Only the app makes
 them, not the service worker: the backup file needs the look from `localStorage`.
+
+### Own themes (`theme:<id>`, `device:<id>`)
+
+The look is drawn from `localStorage`, before the first frame; sync works on the database. While sync is on,
+`src/sync/themes.ts` carries own themes between the two: `mergeThemes()` (`theme-merge.ts`, pure) compares the look, the
+`themes` table and what both agreed on last (`lodoc:sync:themes`), so an edit made here can be told from one that came
+in, also after the app was closed. Themes then sync like any record, the later edit wins, and an edit beats a deletion.
+A theme in use follows changes from elsewhere; deleted elsewhere, the ready-made theme with its buttons takes over, with
+Undo.
+
+Which theme is in use stays per device. Each device writes one `device:<id>` document (name, type, the own theme in
+use), so the others can show "In use on Pixel"; one that hasn't been written for 30 days is no longer shown.
+
+**New kinds and the feed.** An older version passes over documents of kinds it doesn't know, but its reading position
+moves past them. So the position is stored with the kinds known then (`packSeq`), and one stored by a version that knew
+fewer doesn't count: the feed is read from the start once, and known revisions are passed over.
 
 ### Activity across devices
 

@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { DBCoreMutateRequest } from 'dexie'
-import type { ActivityEntry, Asset, Board, Folder, Note, NoteVersion, TrashEntry, VersionImage } from './schema'
+import type { ActivityEntry, Asset, Board, DeviceRecord, Folder, Note, NoteVersion, ThemeRecord, TrashEntry, VersionImage } from './schema'
 import type { DocState } from '@/sync/engine'
 
 // The database keeps its original name (from before the app was called Lodoc), or existing notes would vanish.
@@ -15,6 +15,8 @@ export const db = new Dexie('localnotes') as Dexie & {
   activity: EntityTable<ActivityEntry, 'id'>
   versions: EntityTable<NoteVersion, 'id'>
   versionImages: EntityTable<VersionImage, 'hash'>
+  themes: EntityTable<ThemeRecord, 'id'>
+  devices: EntityTable<DeviceRecord, 'id'>
   syncDocs: EntityTable<DocState, 'key'>
   syncMeta: EntityTable<{ key: string; value: string }, 'key'>
 }
@@ -66,6 +68,13 @@ db.version(6).stores({
 db.version(7).stores({
   syncDocs: 'key',
   syncMeta: 'key',
+})
+
+// v8: with sync on, the own themes as sync carries them, and which theme each device uses (sync/themes.ts). What is
+// drawn stays in localStorage. Purely additive.
+db.version(8).stores({
+  themes: 'id',
+  devices: 'id',
 })
 
 // Writes to the tables that sync carries are announced (with the keys written, or null when a whole range went, e.g.

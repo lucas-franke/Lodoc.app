@@ -13,12 +13,12 @@ import { hashValue } from './stable'
 //
 // The engine knows nothing of Dexie or the browser: it works on a LocalStore (db-store.ts in the app, a Map in tests).
 
-export type Kind = 'folder' | 'note' | 'board' | 'asset' | 'activity'
+export type Kind = 'folder' | 'note' | 'board' | 'asset' | 'activity' | 'theme' | 'device'
 /**
  * Folders first, so notes arrive in folders that exist; images before the notes and boards showing them; Activity's
- * lines last, after what they name
+ * lines after what they name. Themes come before the devices that say which one they use
  */
-export const KINDS: Kind[] = ['folder', 'asset', 'note', 'board', 'activity']
+export const KINDS: Kind[] = ['folder', 'asset', 'note', 'board', 'activity', 'theme', 'device']
 
 export type LocalRecord = { id: string; updatedAt?: number } & Record<string, unknown>
 
@@ -73,6 +73,18 @@ export function parseDocId(docId: string): { kind: Kind; id: string } | null {
   if (at < 0) return null
   const kind = docId.slice(0, at) as Kind
   return KINDS.includes(kind) ? { kind, id: docId.slice(at + 1) } : null
+}
+
+/**
+ * How far the server's feed was read, as it is stored: with the kinds that were understood then. A version that knows
+ * more of them must read the feed again from the start, or it would never see the documents the one before it passed
+ * over. What is known already is recognised by its revision, so nothing is written again.
+ */
+const SEQ_SEPARATOR = '|'
+export const packSeq = (seq: string) => KINDS.join(',') + SEQ_SEPARATOR + seq
+export function unpackSeq(stored: string | undefined): string | undefined {
+  const prefix = KINDS.join(',') + SEQ_SEPARATOR
+  return stored?.startsWith(prefix) ? stored.slice(prefix.length) : undefined
 }
 
 /** The fingerprint of a record; an image counts by its details and the size and type of its bytes (they never change) */

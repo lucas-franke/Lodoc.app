@@ -98,7 +98,7 @@ The backups sit in the same database, as `backup:2026-12-21` documents; sync its
 - **If something is wrong,** the sidebar shows an amber **Sync** row above *Backup*: when your server refuses the login, when something could not be sent, or when nothing has synced for a week. Click it to see what it is. Did you change the password on the server? **Enter password** is right there. While all is well, or you are just offline for a while, there is no such row.
 - **Edited on two devices at once?** The newer edit is kept. For a note, the other version goes into the note's history (*History…* in the note's menu), so you can compare and bring it back. For a board, the newer change wins; for a folder, the change that reached the server first.
 - An edit beats a deletion: if one device deleted a note while another edited it, the note stays.
-- Synced: notes, folders, boards and their images, and Activity's list of changes. Not synced: your look and other settings, Activity's messages, the Trash and note history, which stay on each device.
+- Synced: notes, folders, boards and their images, [your own themes](../appearance/#your-own-themes), and Activity's list of changes. Not synced: which theme you use, light or dark and other settings, Activity's messages, the Trash and note history, which stay on each device.
 - **Who changed what:** while sync is on and you use more than one device, each line in *Activity* says which device the change was made on, and you can show one device's changes only. With sync on, editing a note or board also adds an "Edited" line (one per stretch of work), so you can see which notes another device changed. Name this device in *Settings › Backup & sync*.
 
 ## Good to know
